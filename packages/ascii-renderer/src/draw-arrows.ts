@@ -1809,7 +1809,19 @@ function computeOtherLabelPlacements(
       // entry): one of the pair being shifted marks a spread group (#1716).
       (shifts.has(edge) || shifts.has(other))
     if (sibling && i > at) continue
-    out.push(...(resolveLabelPlacement(graph, other, sibling) ?? []))
+    // #3239: a fan-in (or fan-out) shares one run, so two labels that both
+    // slide off it land on the same row. An earlier edge into the same node is
+    // taken where it is drawn, so this label slides clear of it.
+    // Not for a reciprocal vertical pair: `strokeShiftFor` asks its partner's
+    // aware placement, which would close a cycle back to this edge.
+    const joined =
+      i < at &&
+      (other.to === edge.to) !== (other.from === edge.from) &&
+      other.from !== other.to &&
+      edge.from !== edge.to &&
+      !verticalPairPartner(graph, other) &&
+      !verticalPairPartner(graph, edge)
+    out.push(...(resolveLabelPlacement(graph, other, sibling || joined) ?? []))
   }
   return out
 }
