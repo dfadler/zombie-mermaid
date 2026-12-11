@@ -1,5 +1,27 @@
 # Changelog
 
+## 5.18.1
+
+### Patch Changes
+
+- [#3257](https://github.com/dfadler/zombie-mermaid/pull/3257) [`37c7f02`](https://github.com/dfadler/zombie-mermaid/commit/37c7f02e493ce9eccdca3b6c40eea93b1fcf5deb) Thanks [@dfadler](https://github.com/dfadler)! - Fix, ASCII: when two labelled edges end in one node and share a run, both labels no longer slide onto the same row and overwrite each other (`aaA0A` and `A0AA` came out as `a0AA`); the second label now slides clear of the first.
+
+- [#3240](https://github.com/dfadler/zombie-mermaid/pull/3240) [`d869d77`](https://github.com/dfadler/zombie-mermaid/commit/d869d77765c5e63f52d565f0073b283c9df8609a) Thanks [@dfadler](https://github.com/dfadler)! - Output change, ASCII: in a left-to-right or right-to-left diagram, three or more edges that leave one subgraph for one target now go round the target as mermaid@12.3.0 routes them (`Five`, `Six` and `Nine Cluster Exit Siblings`, `Cluster Exit Siblings with No Other Exit`): the first siblings rise beside the cluster, run over the target and drop beside it, the last ones dip under it the same way, and the middle one stays straight, nested so none cross. The cluster's exits sit two rows apart and the target's entries one apart, as mermaid's ports are, so the drop is the longer leg. Top-down and bottom-up diagrams are unchanged.
+
+- [#3261](https://github.com/dfadler/zombie-mermaid/pull/3261) [`5d2cbff`](https://github.com/dfadler/zombie-mermaid/commit/5d2cbffcf940c00666256b9ef4ab603f6172c6c5) Thanks [@dfadler](https://github.com/dfadler)! - Output change, ASCII: in a left-to-right or right-to-left diagram with ELK layout hints, a forward edge that drops beside its target may now share the run along its source's row with a sibling that leaves the same port and turns elsewhere (`Edges Into and Out of Subgraphs` C->W, which rises in the column C->X falls in), as mermaid@12.3.0 draws it, instead of dropping beside the source. Top-down and bottom-up diagrams are unchanged.
+
+- [#3260](https://github.com/dfadler/zombie-mermaid/pull/3260) [`9be6213`](https://github.com/dfadler/zombie-mermaid/commit/9be621374252974c0494fa2d286cec2b03134dab) Thanks [@dfadler](https://github.com/dfadler)! - Output change, ASCII: in a left-to-right or right-to-left diagram with ELK layout hints, the return stroke of a facing pair on a decision that has a third edge (`Git Branching Workflow` G->F, `fail`) now runs along the decision's own row and turns one row beside its target, as mermaid@12.3.0 draws it, instead of dipping into a lane below. Its label sits on the long run. A lone pair and larger groups are unchanged, and so are top-down and bottom-up diagrams.
+
+- [#3254](https://github.com/dfadler/zombie-mermaid/pull/3254) [`42a88fa`](https://github.com/dfadler/zombie-mermaid/commit/42a88fa5682dc1d2c867ffe989e1d8e59b80b3fe) Thanks [@dfadler](https://github.com/dfadler)! - Output change, ASCII: in a left-to-right or right-to-left diagram with ELK layout hints, a back edge that leaves a decision's side face and rises beside its target (`Git Branching Workflow` E->B, `approved`) now leaves the decision's lower slant one row further down, so the riser beside the target is the longer leg and the edge reads as bending beside the target, as mermaid@12.3.0 draws it. Top-down and bottom-up diagrams are unchanged.
+
+- [#3253](https://github.com/dfadler/zombie-mermaid/pull/3253) [`fab448e`](https://github.com/dfadler/zombie-mermaid/commit/fab448ee5a6a6174cf36f6f375dd7a9d647a1960) Thanks [@dfadler](https://github.com/dfadler)! - Output change, SVG: a flowchart with a subgraph now lays its edge labels out in the boxes mermaid@12.3.0 uses (the text's width by a 24px line, laid out as 16px text, whatever size is drawn) and spaces parallel edges 20px apart as mermaid does, instead of 70px. In `Five Cluster Exit Siblings` (LR) the target now sits level with Start and the exits straddle its ports, as in mermaid; before, it sat 43px above them. `Nine Cluster Exit Siblings` (TD) puts the target 336px below the cluster, as mermaid does. Flowcharts without a subgraph are unchanged.
+- Updated dependencies [[`37c7f02`](https://github.com/dfadler/zombie-mermaid/commit/37c7f02e493ce9eccdca3b6c40eea93b1fcf5deb), [`d869d77`](https://github.com/dfadler/zombie-mermaid/commit/d869d77765c5e63f52d565f0073b283c9df8609a), [`5d2cbff`](https://github.com/dfadler/zombie-mermaid/commit/5d2cbffcf940c00666256b9ef4ab603f6172c6c5), [`9be6213`](https://github.com/dfadler/zombie-mermaid/commit/9be621374252974c0494fa2d286cec2b03134dab), [`42a88fa`](https://github.com/dfadler/zombie-mermaid/commit/42a88fa5682dc1d2c867ffe989e1d8e59b80b3fe), [`fab448e`](https://github.com/dfadler/zombie-mermaid/commit/fab448ee5a6a6174cf36f6f375dd7a9d647a1960), [`d869d77`](https://github.com/dfadler/zombie-mermaid/commit/d869d77765c5e63f52d565f0073b283c9df8609a)]:
+  - @zombie-mermaid/ascii-renderer@5.18.1
+  - @zombie-mermaid/svg-renderer@5.18.1
+  - @zombie-mermaid/mcp@5.18.1
+  - @zombie-mermaid/core@5.18.1
+  - @zombie-mermaid/mermaid-parser@5.18.1
+
 ## 5.18.0
 
 ### Minor Changes

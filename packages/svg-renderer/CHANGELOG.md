@@ -1,5 +1,16 @@
 # @zombie-mermaid/svg-renderer
 
+## 5.18.1
+
+### Patch Changes
+
+- [#3253](https://github.com/dfadler/zombie-mermaid/pull/3253) [`fab448e`](https://github.com/dfadler/zombie-mermaid/commit/fab448ee5a6a6174cf36f6f375dd7a9d647a1960) Thanks [@dfadler](https://github.com/dfadler)! - Output change, SVG: a flowchart with a subgraph now lays its edge labels out in the boxes mermaid@12.3.0 uses (the text's width by a 24px line, laid out as 16px text, whatever size is drawn) and spaces parallel edges 20px apart as mermaid does, instead of 70px. In `Five Cluster Exit Siblings` (LR) the target now sits level with Start and the exits straddle its ports, as in mermaid; before, it sat 43px above them. `Nine Cluster Exit Siblings` (TD) puts the target 336px below the cluster, as mermaid does. Flowcharts without a subgraph are unchanged.
+
+- [#3240](https://github.com/dfadler/zombie-mermaid/pull/3240) [`d869d77`](https://github.com/dfadler/zombie-mermaid/commit/d869d77765c5e63f52d565f0073b283c9df8609a) Thanks [@dfadler](https://github.com/dfadler)! - Internal layout option `layoutEdgeLabelFontSize` boxes flowchart edge labels at a font size other than the drawn one (mermaid@12.3.0 boxes them at 16px). Off by default, so no SVG or ASCII output changes.
+- Updated dependencies []:
+  - @zombie-mermaid/core@5.18.1
+  - @zombie-mermaid/mermaid-parser@5.18.1
+
 ## 5.18.0
 
 ### Minor Changes
