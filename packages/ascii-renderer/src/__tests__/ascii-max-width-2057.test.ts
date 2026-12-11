@@ -118,7 +118,7 @@ describe('maxWidth measures what the screen shows (review on #2119)', () => {
         colorMode: 'auto',
         maxWidth: maxLineWidth(html, true),
       })
-      expect(out).toContain('&amp;') // html mode was used and did not throw
+      expect(out).toContain('&amp;') // Html mode was used and did not throw
     } finally {
       g.process = saved
       delete g.document
