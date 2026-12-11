@@ -981,8 +981,30 @@ function computePortShifts(graph: AsciiGraph): Map<AsciiEdge, PortShift> {
   if (graph.edgeHints) {
     longerRisers(graph, result)
     planJogRows(graph, result)
+    shortenDenseRisers(graph, result)
   }
   return result
+}
+
+/**
+ * A back stroke of a facing pair that bends beside its target (`denseRiser`):
+ * its riser is one grid row down, which draws as many rows as that grid row is
+ * tall. Mermaid's is a few pixels, so pull the run into the target and the
+ * riser's far end one row from the source's.
+ */
+function shortenDenseRisers(
+  graph: AsciiGraph,
+  result: Map<AsciiEdge, PortShift>,
+): void {
+  for (const edge of graph.edges) {
+    if (!edge.denseRiser || edge.path.length !== 4) continue
+    const shift = result.get(edge) ?? { start: 0, end: 0 }
+    const d = drawnPath(graph, edge, shift)
+    const by = Math.max(0, d[2]!.y - d[1]!.y - 1)
+    const points = shift.points ?? edge.path.map(() => ({ x: 0, y: 0 }))
+    for (const k of [2, 3]) points[k]!.y -= by
+    result.set(edge, { ...shift, points })
+  }
 }
 
 /**

@@ -296,6 +296,8 @@ export interface AsciiEdge {
   hintedLane?: boolean
   /** Routed between ELK's faces (the hint held), not the grid's own. */
   hintedFaces?: boolean
+  /** A back stroke of a facing pair whose riser beside the target is one drawn row long (#3231). */
+  denseRiser?: boolean
   /** A back edge that enters by the gutter cell below its target's bottom face, clear of a frame. */
   gutterBack?: boolean
   parallelLane?: { index: number; total: number; usedOffsets: Set<number> }

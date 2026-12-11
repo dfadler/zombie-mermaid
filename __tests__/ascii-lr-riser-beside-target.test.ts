@@ -39,11 +39,14 @@ describe('G->A in Git Branching Workflow (LR/RL)', () => {
     expect(rows[rows.length - 1]).toMatch(/[└┘]/)
   })
 
-  it.each(['LR', 'RL'])('%s: only G->F keeps a bend side', (d) => {
-    const c = measureSample(sample('Git Branching Workflow', d))
-    // G->F (a lane of the F<->G pair, #3231) is not placed yet.
-    expect(c.bends - c.bendOk).toBe(1)
-  })
+  it.each(['LR', 'RL'])(
+    '%s: every bend in the sample lands on its real side',
+    (d) => {
+      const c = measureSample(sample('Git Branching Workflow', d))
+      // E->B (#3230) and G->F (#3231) were the last two misses.
+      expect(c.bends - c.bendOk).toBe(0)
+    },
+  )
 
   it('LR: E->B leaves the decision lower than B takes it, riser the longer leg (#3230)', () => {
     const rows = draw(sample('Git Branching Workflow', 'LR'))
@@ -56,6 +59,16 @@ describe('G->A in Git Branching Workflow (LR/RL)', () => {
     const rise = rows.findIndex((l) => /◄──┐/.test(l))
     expect(run - at).toBeLessThan(run - rise)
     expect(rows[at]![left]).toBe('┌')
+  })
+
+  it('LR: G->F runs along its own row and turns one row beside F (#3231)', () => {
+    const rows = draw(sample('Git Branching Workflow', 'LR'))
+    // Real mermaid@12.3.0: [822,296] [588,296] [588,282] [568,282], a 14px riser beside F (up there: G sits 19px lower than F, which the grid's one row cannot show).
+    const at = rows.findIndex((l) => /┌─+fail─+< Tests\? >/.test(l))
+    expect(at).toBeGreaterThan(0)
+    expect(rows[at + 1]).toMatch(/◄─+┘/)
+    // F->G above it stays straight.
+    expect(rows[at - 1]).toMatch(/├─+►╱/)
   })
 })
 

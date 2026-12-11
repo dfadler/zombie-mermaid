@@ -30,11 +30,13 @@ describe('a decision’s entry face gives three ends a cell each (#2913)', () =>
     const out = draw(dir('LR'), true)
     // mermaid@12.3.0 ends F->G above the vertex (y 257 against G's 296), so
     // the arrowhead lands on the upper slant; the fail stroke starts on the
-    // vertex and the pass stroke on the lower slant.
+    // vertex, one row down (#3231), and the pass stroke on the lower slant.
     expect(out).toMatch(/►╱ {4}╲/)
     expect(out).not.toMatch(/[┴┬]─►/)
-    expect(out).toMatch(/┌─+< Tests\? >/)
-    expect(out).toMatch(/┼─+╲/)
+    expect(out).toMatch(/┌─+fail─+< Tests\? >/)
+    // Real draws pass below fail, so the two no longer cross.
+    expect(out).toMatch(/┌─+╲/)
+    expect(out).not.toMatch(/┼/)
   })
 
   it('RL is the mirror of LR', () => {

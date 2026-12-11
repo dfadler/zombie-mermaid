@@ -1564,6 +1564,39 @@ export function reserveUnderRow(graph: AsciiGraph, edge: AsciiEdge): void {
 }
 
 /**
+ * The back stroke of a facing pair between a decision and a neighbour that ELK
+ * bends beside its target (`bend` past the middle), on a decision with a third
+ * edge: it takes its own row beside the forward stroke, with a riser one row
+ * long at the target, as mermaid@12.3.0 draws it (#3231). Ceiling: a lone pair
+ * keeps the shared stem, and a bigger group the rows `denseFacingPair` gives it.
+ */
+function hintedBackPair(graph: AsciiGraph, edge: AsciiEdge): boolean {
+  const bend = graph.edgeHints?.get(edge)?.bend
+  const [f, t] = [edge.from, edge.to]
+  if (
+    bend === undefined ||
+    bend < 0.5 ||
+    // The slant ports of ASCII-only borders are not spread yet (`attachesAt`
+    // reads only the box-drawing slants), so that charset keeps its lane.
+    graph.config.useAscii ||
+    f === t ||
+    (f.shape !== 'diamond' && t.shape !== 'diamond') ||
+    requireGridCoord(f).x <= requireGridCoord(t).x ||
+    requireGridCoord(f).y !== requireGridCoord(t).y
+  )
+    return false
+  const between = (o: AsciiEdge): boolean =>
+    (o.from === f && o.to === t) || (o.from === t && o.to === f)
+  const decision = f.shape === 'diamond' ? f : t
+  return (
+    graph.edges.filter(between).length === 2 &&
+    graph.edges.filter(
+      (o) => o.from !== o.to && (o.from === decision || o.to === decision),
+    ).length >= 3
+  )
+}
+
+/**
  * A dense reciprocal group (#2645): three or more unlabeled edges between two
  * neighbours on one row, some each way, as in a multigraph. Mermaid draws
  * every one as a stroke of its own between the facing side faces, so the
@@ -1633,8 +1666,10 @@ export function denseFacingPair(
   // slant (#2913); a pair keeps its shared-stem routing.
   const diamondPair =
     edge.from.shape === 'diamond' || edge.to.shape === 'diamond'
+  // ... except a pair whose back stroke ELK bends beside its target (#3231).
+  const hintedBack = group.some((o) => hintedBackPair(graph, o))
   return (
-    (group.length >= (diamondPair ? 3 : 2) && hinted) ||
+    (group.length >= (diamondPair && !hintedBack ? 3 : 2) && hinted) ||
     (!hintedOnly &&
       group.length >= 6 &&
       edge.from.shape === 'rectangle' &&
@@ -2831,10 +2866,23 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
     edge.startDir = out
     edge.endDir = into
     edge.faceLane = false
-    edge.path = [
-      gridCoordDirection(requireGridCoord(edge.from), out),
-      gridCoordDirection(requireGridCoord(edge.to), into),
-    ]
+    const a = gridCoordDirection(requireGridCoord(edge.from), out)
+    const b = gridCoordDirection(requireGridCoord(edge.to), into)
+    // ELK bends a back stroke of a facing pair beside its target (`bend` past
+    // the middle): the run stays on the source's row and a riser one row long
+    // meets the target's face, as in mermaid@12.3.0 (#3231). port-offsets.ts
+    // draws that riser one row, not the grid row's height.
+    const riser =
+      back && a.y === b.y && a.x - b.x > 2 && hintedBackPair(graph, edge)
+    edge.denseRiser = riser
+    edge.path = riser
+      ? [
+          a,
+          { x: b.x + 1, y: a.y },
+          { x: b.x + 1, y: a.y + 1 },
+          { x: b.x, y: a.y + 1 },
+        ]
+      : [a, b]
     return
   }
 
@@ -3469,6 +3517,12 @@ export function determineLabelLine(
   }
 
   const lenLabel = displayWidth(edge.text)
+
+  // A riser beside the target (#3231) is one row: the label rides the long run.
+  if (edge.denseRiser) {
+    applyLabelLine(graph, edge, [edge.path[0]!, edge.path[1]!], lenLabel)
+    return
+  }
 
   // A side-entry route into a centered fan-in child (see determinePath) is
   // an L whose horizontal leg is a single gap wide; the label goes on the
