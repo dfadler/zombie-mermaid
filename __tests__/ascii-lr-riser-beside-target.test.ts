@@ -94,3 +94,28 @@ describe('B->Z in Edges Into and Out of Subgraphs (LR/RL)', () => {
     expect(rows.join('\n')).toContain('►│  Log')
   })
 })
+
+describe('C->W in Edges Into and Out of Subgraphs (LR/RL, #3232)', () => {
+  it('LR: the drop sits beside Reply, in the column C->X drops from', () => {
+    const rows = draw(sample('Edges Into and Out of Subgraphs', 'LR'))
+    // Real mermaid@12.3.0: C->W rises at x 852 (20px before Reply) and C->X
+    // falls at the same x, so one column carries both down to Cache.
+    const w = rows.findIndex((l) => /┌─►│ Reply/.test(l))
+    const x = rows.findIndex((l) => /└─►│ Cache/.test(l))
+    expect(w).toBeGreaterThan(0)
+    const col = rows[w]!.indexOf('┌')
+    expect(rows[x]![col]).toBe('└')
+    for (let r = w + 1; r < x; r++) expect(rows[r]![col]).toMatch(/[│┤]/)
+  })
+
+  it('RL: mirrors', () => {
+    expect(
+      draw(sample('Edges Into and Out of Subgraphs', 'RL')).join('\n'),
+    ).toMatch(/Reply │◄─┐/)
+  })
+
+  it.each(['LR', 'RL'])('%s: C->W bends beside the target', (d) => {
+    const c = measureSample(sample('Edges Into and Out of Subgraphs', d))
+    expect(c.bends - c.bendOk).toBe(0)
+  })
+})

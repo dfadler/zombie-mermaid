@@ -2400,7 +2400,11 @@ function dropBesideTarget(
   to: GridCoord,
 ): GridCoord[] | null {
   // Cells other edges of this source already run along: a stroke laid over one
-  // reads as one connector (the source's own port cell is shared).
+  // reads as one connector (the source's own port cell is shared). The run
+  // along the source's own row is the exception: siblings leave one port on
+  // that row and part where each turns, as mermaid@12.3.0 draws `Edges Into
+  // and Out of Subgraphs` C->W and C->X, which drop in one column, one up and
+  // one down (#3232). The owner of the cell (16,7) there is C->X's own corner.
   const taken = new Set(
     graph.edges.flatMap((o) =>
       o === edge || o.from !== edge.from
@@ -2423,7 +2427,8 @@ function dropBesideTarget(
         .every(
           (c) =>
             (c.x === from.x + 1 && c.y === from.y) ||
-            (isFree(graph.grid, c) && !taken.has(gridKey(c))),
+            (isFree(graph.grid, c) &&
+              (!taken.has(gridKey(c)) || c.y === from.y)),
         )
     )
       return path
