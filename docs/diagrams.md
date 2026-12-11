@@ -202,15 +202,26 @@ renderMermaidSVG(source, { honorThemeVariables: false }) // opt out
 
 - **The caller wins.** A `bg`, `fg`, `line`, `surface` or `border` you pass is
   never replaced (for ASCII, a key in `theme`).
-- **Invalid values are ignored, never thrown**: the same colour check as
-  `style`/`classDef` colours, plus no `url()`/`var()`/`env()`/`calc()`,
-  since the value comes from diagram text. Mermaid itself throws on an
-  invalid `primaryColor` and paints a bad `pie1` `#333`.
-- **Not derived.** Mermaid computes secondary/tertiary colours, a gradient
-  node border and the other pie slices from `primaryColor`; zombie-mermaid
-  does not. Under `theme: "base"` a lone `primaryColor` fills the nodes and
-  nothing else changes. `primaryBorderColor` is a solid stroke here, where
-  Mermaid 12.1.0/12.2.0 start a border gradient with it.
+- **A colour mermaid cannot parse throws, as it does.** A `primaryColor` (any
+  theme), `lineColor` or `primaryTextColor` (`theme: base`) that is not a hex,
+  `rgb()`, `hsl()`, CSS name or `transparent` throws a `MermaidParseError`,
+  `Unsupported color format: "<value>"` (#3163); `honorThemeVariables: false`
+  never throws. Every other invalid value (`primaryBorderColor`, `pie1`, ...)
+  is ignored: the same colour check as `style`/`classDef` colours, plus no
+  `url()`/`var()`/`env()`/`calc()`, since the value comes from diagram text.
+  Mermaid paints a bad `pie1` `#333`.
+- **Not derived.** Mermaid computes secondary/tertiary colours and the other
+  pie slices from `primaryColor`; zombie-mermaid does not. Under
+  `theme: "base"` a lone `primaryColor` fills the nodes and derives the border
+  (#3165), nothing else.
+- **Border gradient (#3164).** Under `theme: "base"`, flowchart and state draw
+  the node and subgraph border as mermaid 12.3.0 does: a left-to-right
+  gradient from the border colour (`primaryBorderColor`, or the one derived
+  from `primaryColor`) to `primaryColor` with its hue shifted -120°,
+  saturation -40 and lightness -10 (`#fff4dd` when unset). A named
+  `primaryColor` leaves the border solid. Mermaid's `gradientStart` and
+  `gradientStop` variables are not read, and class and ER, which do not read
+  `themeVariables`, keep a solid border. ASCII has no gradient.
 - **`primaryTextColor` becomes `fg`**, so it also moves the colours derived
   from `fg` when `line`/`border` are not given.
 - **ASCII** maps `lineColor`, `primaryBorderColor`, `primaryTextColor` and
@@ -349,7 +360,7 @@ motion was intended.
 own class (`class A foo` or `A:::foo`) overrides it property by property, and
 an explicit `style A ...` directive overrides both.
 
-<!-- mermaid-audited-version: 12.2.0 (read by .github/workflows/upstream-watch.yml; bump when the coverage audit is redone) -->
+<!-- mermaid-audited-version: 12.3.0 (read by .github/workflows/upstream-watch.yml; bump when the coverage audit is redone) -->
 
 ### Known limitations
 
@@ -1200,8 +1211,12 @@ Another
   its date and a `vert` marker is a `┆` (`:`) line through every row.
 - **The axis** repeats the SVG's ticks and `axisFormat`, dropping a label that
   would run into the one before it. A legend below names the glyphs in use.
-- Not drawn: `excludes` shading and the today line (output must not depend on
-  the clock). `accTitle` and `accDescr` are not printed.
+- **`excludes`** days show `·` (ASCII mode: `,`) on the cells no bar covers, as
+  the SVG shades them; a run is shaded only when a non-excluded day follows it.
+- **`todayMarker`** draws a `│` (`|`) column when the current date is inside the
+  chart's range, as the SVG does; for any other period the output does not
+  depend on the clock. `todayMarker off` removes it. The legend names both.
+- `accTitle` and `accDescr` are not printed.
 
 ## Timelines
 
@@ -1781,16 +1796,399 @@ Bio-conversion  310.78
   ASCII mode).
 - Bars use the theme accent. A cycle throws "circular link", as the SVG does.
 
+## Treemap diagrams
+
+`treemap-beta` (or `treemap`) follows [Mermaid's syntax](https://mermaid.ai/open-source/syntax/treemap.html)
+and its renderer's layout, which is [d3-hierarchy](https://d3js.org/d3-hierarchy/treemap)'s
+squarified treemap. Checked against `mermaid@12.3.0` (read from its source and rendered headless).
+
+```mermaid
+treemap-beta
+"Products"
+    "Electronics"
+        "Phones": 800
+        "Laptops": 600
+    "Clothing"
+        "Men": 300
+        "Women": 400
+"Services": 200
+```
+
+Supported: indented rows (a quoted name alone is a section, `"Name": value` a leaf; `,` also
+separates and a value may hold commas, `1,500.5`), single or double quotes, `title`,
+`classDef name styles;` with `:::name` after a section's name or a leaf's value, and `%%`
+comments. As in Mermaid, a depth is the length of the blank run before a name, a leaf never
+holds children, siblings sort by value (largest first), a section's value is the sum of its
+leaves, a section with no children is a leaf of value 0, and a bare word, `;`, a negative value
+or an indented trailing comment is a parse error. A `classDef` applies `fill`, `stroke` and
+`stroke-width` to the cell and `color` to its text; other properties and the `treemap` init
+keys (`padding`, `nodeWidth`, `nodeHeight`, `showValues`, `valueFormat`, `diagramPadding`) are
+not read yet, so the canvas is always Mermaid's default 1000 x 400. See
+[Known differences](known-differences.md#treemap-diagrams).
+
+The SVG ports d3's layout (same squarify, padding and rounding, so cells land on the same
+pixels) and Mermaid's drawing: a header and body per section, then the leaf cells, with labels
+fitted by shrinking the font and dropping what does not fit. `pnpm run treemap:oracle` compares
+cell positions, shown labels and the viewBox with real mermaid.js.
+
+### ASCII treemap diagrams
+
+Mermaid has no text mode for treemaps and nested rectangles sized by area do not survive a
+character grid, so the ASCII output is this library's own design: the tree as an indented
+list, largest first, each row with its total and a bar for its share of the whole treemap.
+
+```text
+Products        2,100  ██████████████████
+├─ Electronics  1,400  ████████████
+│  ├─ Phones      800  ██████▏
+│  └─ Laptops     600  █████
+└─ Clothing       700  ██████
+   ├─ Women       400  ███
+   └─ Men         300  ██▏
+Services          200  █▏
+```
+
+- A bar is the node's share of the grand total across 20 cells, and a positive value always
+  gets at least a thin bar (`▏`, `|` in ASCII mode); a zero value gets none.
+- A `title` is centred above the list; `accTitle` and `accDescr` are not printed.
+
+## Ishikawa diagrams
+
+`ishikawa` (or `ishikawa-beta`) follows [Mermaid's syntax](https://mermaid.ai/open-source/syntax/ishikawa.html)
+and its renderer's layout. `pnpm run ishikawa:oracle` compares the gallery samples and
+a set of edge cases with `mermaid@12.3.0`: element order and count, all text, every
+bone's vector and every y relative to the spine agree exactly; x positions and the
+frame follow text widths, so they agree within a few percent (see
+[Known differences](known-differences.md#ishikawa-fishbone-diagrams)).
+
+```mermaid
+ishikawa-beta
+    Blurry Photo
+    Process
+        Out-of-focus
+        Shutter speed too slow
+    User
+        Shaky hands
+        Wrong settings
+    Equipment
+        Dirty lens
+        Low-end sensor
+```
+
+Supported: the first line under the header is the effect (the head); each line
+indented by the same amount under it is a category, and anything indented deeper
+is a cause of the line above it, to any depth. Categories alternate above and
+below the spine, the first pair nearest the head; a cause one level down hangs
+from its parent bone as a slanted bone, the next as a stub again. `<br>` breaks a
+label, a long cause wraps at 15 characters and a long effect in the head, `%%`
+comment lines and blank lines are skipped, except that a blank line directly before the effect
+is an error, as in Mermaid. `ishikawa.diagramPadding` is read.
+`look: handDrawn` draws rough strokes with `handDrawnSeed` (SVG); the hachure fill of the head and label boxes is not drawn.
+
+### ASCII Ishikawa diagrams
+
+Mermaid has no text mode for ishikawa diagrams, so the ASCII output is this
+library's own: a fishbone on a character grid, the effect boxed at the right end
+of the spine, categories (`[ Name ]`) alternating above (`╲`, `\` in ASCII mode)
+and below (`╱`, `/`) it, and each cause on its own row joined to its bone by a
+leader line. A cause one level down is marked with `└` and indented.
+
+```text
+        [ Equipment ]                   [ Process ]
+Dirty lens ────╲       Out-of-focus ──────────╲
+Low-end sensor ─╲      Shutter speed too slow ─╲      ┌──────────────┐
+─────────────────┴───────────────────────┬──────┴────►│ Blurry Photo │
+                       Shaky hands ─────╱             └──────────────┘
+                       Wrong settings ─╱
+                                  [ User ]
+```
+
+## Event Modeling
+
+`eventmodeling` follows [Mermaid's syntax](https://mermaid.ai/open-source/syntax/eventmodeling.html)
+and its renderer's layout, read from `mermaid@12.3.0` and `@mermaid-js/parser@2.0.1`.
+`pnpm run eventmodeling:oracle` compares the gallery samples lane by lane, box by box and
+arrow by arrow with `mermaid@12.3.0`.
+
+```mermaid
+eventmodeling
+tf 01 ui CartScreen
+tf 02 cmd AddItem { description: string }
+tf 03 evt ItemAdded
+tf 04 rmo CartItems
+tf 05 ui CartPage
+```
+
+Supported: `tf` / `timeframe` and `rf` / `resetframe` (a reset frame draws no arrow from the
+frame before it), a frame number of one to three digits, the entity types `ui`,
+`pcr` / `processor`, `cmd` / `command`, `rmo` / `readmodel` and `evt` / `event`, and a
+`Namespace.Name` identifier. `->> NN` points a frame at the named earlier frames instead of
+the nearest earlier frame of another swimlane. Data follows a frame as inline `{ ... }`,
+`"..."` or `'...'` (with an optional `` `json` `` type prefix) or as `[[Name]]` pointing at a
+`data Name { ... }` block. `entity`, `note` and `gwt` statements parse and, as in Mermaid
+12.3.0, draw nothing. As in Mermaid, `title`, `accTitle` and `accDescr` are syntax errors,
+keywords are lowercase, a repeated frame number is "Duplicate event modeling frame ID", and
+an unknown `->>` target, a source of the wrong kind or a missing `data` block is ignored
+without an error.
+
+The SVG uses Mermaid's geometry: boxes at least 80px (at most 450px wide), lanes 10px
+apart, boxes overlapping their predecessor's right edge, 19px per text line. Text widths are
+Trebuchet MS bold advances plus kerning, not a browser measurement. See
+[Known differences](known-differences.md#event-modeling).
+
+### ASCII Event Modeling
+
+Mermaid has no text mode for event models, so the ASCII output is this library's own, but it
+keeps the form of Mermaid's drawing: swimlanes are horizontal bands named in the left margin,
+time runs left to right, and each frame is a box in its lane with its entity type in the top
+border. Mermaid overlaps neighbouring boxes; a character grid cannot, so each frame takes the
+next column.
+
+```text
+UI/Automation        ┌─ ui ──┐
+                     │ Cart  ├───────────┐
+                     └───────┘           │
+                                         │
+─────────────────────────────────────────│───────
+                                         ▼
+Command/Read Model                ┌─ command ──┐
+                                  │ Add        │
+                                  └────────────┘
+```
+
+- An arrow leaves the right side of its source and turns down (or up) into the top (or
+  bottom) of its target; in one lane it runs into the target's left side. It runs behind any
+  box it passes.
+- Text wraps at 24 columns; data is listed under the name.
+- Frames that share a namespace share one lane.
+
+## Wardley maps
+
+`wardley-beta` follows [Mermaid's syntax](https://mermaid.ai/open-source/syntax/wardley.html)
+and its renderer's geometry. `pnpm run wardley:oracle` compares the gallery samples and some
+edge cases with `mermaid@12.3.0`: the viewBox and every line, circle, rectangle, path and text
+agree to 0.01px (the width of the annotations box, which Mermaid measures in the browser,
+within 10%). The parser accepts and rejects the same 46 probe sources as Mermaid's own
+(`packages/mermaid-parser/src/__tests__/wardley-parser.test.ts`).
+
+```mermaid
+wardley-beta
+  title Tea Shop
+  anchor Business [0.95, 0.63]
+  anchor Public [0.95, 0.78]
+  component Cup of Tea [0.79, 0.61] label [-85, 7]
+  component Cup [0.73, 0.78]
+  component Tea [0.63, 0.81]
+  component Hot Water [0.52, 0.80]
+  component Water [0.38, 0.82]
+  component Kettle [0.43, 0.35] label [-57, 4]
+  evolve Kettle 0.62
+  component Power [0.10, 0.71] label [-27, 20]
+  Business -> Cup of Tea
+  Public -> Cup of Tea
+  Cup of Tea -> Cup
+  Cup of Tea -> Tea
+  Cup of Tea -> Hot Water
+  Hot Water -> Water
+  Hot Water -> Kettle
+  Kettle -> Power
+```
+
+Supported, one statement per line: `title`, `size [w, h]`, `evolution A@0.2 -> B@0.5 / C -> ...`,
+`anchor`, `component` (with `label [dx, dy]`, `(build)`, `(buy)`, `(outsource)`, `(market)` and
+`inertia`), links (`->`, `-->`, `-.->`, `>`, the flow ports `+>` `+<` `+<>` and `+'text'>` arrows,
+and a `; label`), `evolve`, `pipeline ... { component ... [evolution] }`, `note`, `annotations`,
+`annotation`, `accelerator`, `deaccelerator`, `%%` comments, `accTitle` and `accDescr`. As in
+Mermaid, a coordinate is a decimal (`0.5`, not `.5` or `50`), read as a fraction of the chart up
+to 1 and as a percentage above it, a bare keyword is not a name, a name starts with a letter
+or `_` (or is quoted), and `[visibility, evolution]` is the order of the two numbers.
+
+The SVG uses Mermaid's geometry: a 900 x 600 canvas (or `size`) with 48px padding, the stage
+labels under the evolution axis (the four default stages, or the `evolution` stages and their
+`@` boundaries), and every element projected from its percentages. Colours come from the theme.
+See [Known differences](known-differences.md#wardley-maps).
+
+### ASCII Wardley maps
+
+Mermaid has no text mode for Wardley maps, so the ASCII output is this library's own design:
+the same axes on a 72 x 22 character grid.
+
+```text
+                                Tea Shop
+
+Visibility
+│                  ┊                 ┊                ┊
+│                  ┊                 ┊    Business   Public
+│                  ┊                 ┊      ●╲Cup of Tea
+│                  ┊      ●╲Kettle┄┄┄┄┄┄┄┄┄┄┄▸        ┊    ● Water
+└──────────────────┴─────────────────┴────────────────┴──────────────────
+       Genesis         Custom Built        Product         Commodity  Evolution
+```
+
+- A component is `●` with its name, an anchor is its name alone, and `(buy)` and the other
+  strategies follow the name; `inertia` adds `┃`. A pipeline is a box round its components with
+  the parent `□` above it. Links are straight lines, dotted for `-.->`, with an arrowhead for a
+  flow; `evolve` is a dotted arrow towards the target.
+- Annotations are `(n)` marks, listed under the map when the diagram has an `annotations [x, y]`
+  line; accelerators and deaccelerators are `>>` and `<<` before their name.
+- `size` sets the grid's height (72 columns wide, 22 rows for the default 900 x 600 chart) and a
+  `label [dx, dy]` offset moves the label by that many pixels, in grid cells; the pipeline's dotted join is SVG only.
+- `accTitle` and `accDescr` are not printed.
+
+## Use case diagrams
+
+`usecase-beta` follows [Mermaid's syntax](https://mermaid.ai/open-source/syntax/useCaseDiagram.html).
+Mermaid 12.3.0 detects only the `usecase-beta` header (`usecase` and `useCaseDiagram` are not
+diagrams there either). `pnpm run usecase:oracle` renders the gallery samples in
+`mermaid@12.3.0`: node sizes and text and every relationship (order, label, dotted or solid,
+which boxes it joins) agree. Box positions and the drawing size are reported, not gated:
+Mermaid lays the diagram out with dagre and this library with ELK. The parser is checked
+against Mermaid's own on 117 sources (`pnpm run usecase:parser-fixture` rebuilds the record).
+
+```mermaid
+usecase-beta
+    actor Admin
+    actor Customer
+    systemBoundary Shop
+        Browse
+        Checkout
+        Pay[Pay by card]
+    end
+    Customer --> Browse
+    Customer --> Checkout
+    Checkout ..> : include Pay
+    Admin --"manages"--> Browse
+    note for Checkout "needs login"
+```
+
+Supported: `actor` lists (`actor A, B(Label), "Quoted name"`), use cases (`Name`, `Name(label)`
+as an ellipse, `Name[label]` as a rectangle, a quoted name), `systemBoundary Name(title) … end`
+holding actors and use cases, `direction`, associations (`-->`, `<--`, `--`, with a label as
+`-- text -->` or `--"text"-->`), `..> : include` and `..> : extend` between use cases, `--|>`
+generalization between two actors or two use cases, `note for Id "text"`, `%%` comment lines and
+`accTitle`/`accDescr` (the accessible name is not drawn). As in Mermaid a statement is one
+line, a name that is both an actor and a use case is an error, and a boundary cannot nest.
+
+Not supported yet, each an error saying so: `@{ ... }` metadata (actor `type`/`icon`/`business`,
+use case `business`), `<<stereotype>>`, `:::class`, `classDef`/`class`/`style`, `json` nodes,
+`--o`/`--x` markers, `id@` edge ids and markdown strings (tracked in
+[#3131](https://github.com/dfadler/zombie-mermaid/issues/3131)). The SVG
+uses this library's theme colours, not Mermaid's purple and yellow.
+
+ASCII draws an actor as a box holding a three-line stick figure over its name, a use case as
+a rounded box, a boundary as a titled frame and a generalization head as `▷`.
+
+## Block diagrams
+
+`block` and `block-beta` follow [Mermaid's syntax](https://mermaid.ai/open-source/syntax/block.html)
+and its grid layout. `pnpm run block:oracle` compares every block's rectangle, its corner radius,
+each link's path and label place, and the drawing size with `mermaid@12.3.0` on the gallery samples (all agree).
+
+```mermaid
+block-beta
+  columns 3
+  a["Alpha long label here"] b:2 c
+  d e f
+  block:grp:2
+    columns 2
+    x y z
+  end
+  space g
+```
+
+Supported in this first version: `columns N` / `columns auto`, blocks (`id`, `id["text"]`,
+`id("text")` for rounded corners), `id:2` column spans, `space` and `space:N`, `block:id:N ... end`
+groups with their own `columns` and the anonymous `block ... end`, `<br>` line breaks, `%%`
+comments, `accTitle` / `accDescr` and front matter. As in Mermaid, every cell in a group takes the
+size of the widest block (a block spanning N columns counts as 1/N of its width), a group grows
+its children to fill it, and a repeated id changes the first block instead of adding one. A label
+in `[ ]` or `( )` must be quoted.
+
+Links join two blocks and declare them: `a --> b`, `a --- b`, `a ==> b` (thick), `a -.- b`
+(dotted), `a --x b`, `a --o b`, `a <--> b` and `a -- "text" --> b`. As in Mermaid, a link is drawn
+from the first block's centre through the midpoint to the second's, clipped to each block's edge,
+so a link between two neighbours in a row folds back over itself. A link label must be quoted.
+
+```mermaid
+block-beta
+  columns 3
+  a space b
+  c space d
+  a --> b
+  a -- "label" --> d
+  c ==> d
+  b -.- d
+```
+
+Styling: `classDef name fill:#f9f,stroke:#333,color:#fff` defines a class, `class a,b name` applies
+it and `style a fill:#969,stroke-width:4px` styles one block (declare the block above its `style`).
+`fill`, `stroke`, `stroke-width` and the other properties go on the block's rectangle, `color` on
+its label; a `style` item replaces the same property from a class. `block.padding` (front matter
+`config: block: padding: 20` or `%%{init: {"block": {"padding": 20}}}%%`, default 8) sets the space
+between cells and inside each block. A markdown label (`["`**x**`"]`) is a parse error in
+Mermaid 12.3.0, so it is one here.
+
+Node shapes follow Mermaid's delimiters: `a("x")` round, `a(("x"))` circle, `a((("x")))` double
+circle, `a{"x"}` diamond, `a{{"x"}}` hexagon, `a(["x"])` stadium, `a[["x"]]` subroutine,
+`a[("x")]` cylinder, `a>"x"]` asymmetric, `a[/"x"/]` and `a[\"x"\]` leaning boxes, `a[/"x"\]` and
+`a[\"x"/]` trapezoids. A pair of delimiters Mermaid has no shape for (`a("x"]`) is a square block,
+as there. A block arrow is `a<["x"]>(right, down)`; the directions are `right`, `left`, `up`,
+`down`, `x` (right and left) and `y` (up and down), and a block spanning columns stretches a
+`right`-only or `left`-only arrow across them. As in Mermaid a direction is matched by its exact
+text, so a space inside `(right down)` leaves `right ` meaning nothing and only `down` counts. The
+polygons, the cylinder and the double circle grow to fill a cell wider than their label, the
+circle, diamond, stadium and block arrow keep their own size in the middle of it, and a leaning
+box or a double circle reaches past its cell the way Mermaid's does. A link is clipped to the
+shape's own outline (a circle's rim, a polygon's edge, a cylinder's ellipse). Mermaid 12.3.0
+crashes on a link to or from a diamond (`this.calcIntersect is not a function`); here it draws.
+
+```mermaid
+block-beta
+  columns 4
+  a["square"] b("round") c(["stadium"]) d[["subroutine"]]
+  e[("cylinder")] f(("circle")) g{"diamond"} h{{"hexagon"}}
+  i>"asymmetric"]
+```
+
+Colours follow the theme, see [Known differences](known-differences.md#block-diagrams).
+
+### ASCII block diagrams
+
+Mermaid has no text mode for block diagrams. A grid has a direct text form, so the output is
+this library's own: every block is a box, all boxes in a group share one cell size as in the SVG,
+and a `block ... end` group is a larger box around its cells.
+
+```text
+┌─────────┐ ┌─────────────────┐
+│  Alpha  │ │        b        │
+└─────────┘ └─────────────────┘
+╭─────────╮ ┌─────────┐
+│    c    │ │    d    │
+╰─────────╯ └─────────┘
+```
+
+- Round blocks use `╭╮╰╯` corners (`+` in ASCII mode); `space` leaves its cell empty.
+- Every other shape is the same box with the delimiters the flowchart renderer gives it: `◯` circle,
+  `◎` double circle, `◇` diamond, `⌜⌝⌞⌟` hexagon, `(` `)` stadium, a second bar inside each side
+  for a subroutine, a rim line under the top of a cylinder, `>` in the left side of an asymmetric
+  block, `/` and `\` corners for the leaning boxes and trapezoids. A block arrow is a plain box
+  with `▶` `◀` `▲` `▼` (`>` `<` `^` `v`) in the middle of each side it points to.
+- Colours and `block.padding` are ignored (the box grid has fixed spacing).
+- Cells are one column apart and touch vertically (a diagram with links leaves 4 columns and 2 rows
+  between cells, more for a long link label); labels are centred in both directions.
+- A link is a straight line in that room between blocks that share a row or a column, else one
+  elbow (or, when a block is in the way of both elbows, a route down the gap beside the first
+  block), and never overwrites a box; a link inside a group may cross the group's frame area. The end gets `▶` (`>`), `x` or `o`; `==` draws `═` / `║` and
+  `-.-` `┄` / `┆`. Where two links would run over each other the first one drawn wins.
+- Frames use the line colour, labels the foreground.
+
 ## Unsupported upstream diagram types
 
-These Mermaid diagram types are not rendered; `renderMermaidSVG` and the CLI reject them with "Invalid mermaid header". Checked against `mermaid@12.2.0` (npm `latest`, 2026-10-13) by parsing each header with `mermaid.parse`. Use case diagrams (added in Mermaid 12.0.0) are out of scope for now: upstream still gates them behind `usecase-beta` (plain `usecase` is not detected) and there is no demand here yet. Support is tracked in [#2085](https://github.com/dfadler/zombie-mermaid/issues/2085).
+These Mermaid diagram types are not rendered; `renderMermaidSVG` and the CLI reject them with "Invalid mermaid header". Checked against `mermaid@12.2.0` (npm `latest`, 2026-10-13) by parsing each header with `mermaid.parse`. Support for these is tracked in [#2085](https://github.com/dfadler/zombie-mermaid/issues/2085).
 
-| Type                                                                  | Header                                                                                                          |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Use case                                                              | `usecase-beta`                                                                                                  |
-| Treemap                                                               | `treemap-beta`                                                                                                  |
-| Tree view, Venn, Wardley, Ishikawa, Cynefin, Railroad, Event modeling | `treeView-beta`, `venn-beta`, `wardley-beta`, `ishikawa-beta`, `cynefin-beta`, `railroad-beta`, `eventmodeling` |
-| Block                                                                 | `block-beta` (12.2.0 rejects it with an empty body; header name per upstream docs)                              |
+| Type                               | Header                                                        |
+| ---------------------------------- | ------------------------------------------------------------- |
+| Tree view, Venn, Cynefin, Railroad | `treeView-beta`, `venn-beta`, `cynefin-beta`, `railroad-beta` |
 
 ## Accessibility
 

@@ -9,6 +9,7 @@ import { C4InitLayout } from '@zombie-mermaid/core';
 import { ClassInitLayout } from '@zombie-mermaid/core';
 import { Direction } from '@zombie-mermaid/core';
 import { ErInitLayout } from '@zombie-mermaid/core';
+import { InitConfig } from '@zombie-mermaid/core';
 import { JourneyInitConfig } from '@zombie-mermaid/core';
 import { MermaidGraph } from '@zombie-mermaid/core';
 import { NodeInteraction } from '@zombie-mermaid/core';
@@ -24,6 +25,7 @@ import { Statement } from '@zombie-mermaid/core';
 import { StyleDirectives } from '@zombie-mermaid/core';
 import { ThemeVariables } from '@zombie-mermaid/core';
 import { toDirection } from '@zombie-mermaid/core';
+import { TreemapInitConfig } from '@zombie-mermaid/core';
 import { XyChartInitConfig } from '@zombie-mermaid/core';
 
 // @public
@@ -160,10 +162,12 @@ export function architectureToGraph(diagram: ArchitectureDiagram): MermaidGraph;
 
 // @public (undocumented)
 export interface AxisTick {
+    fontSize?: number;
     label: string;
     labelX: number;
     // (undocumented)
     labelY: number;
+    rotate?: number;
     textAnchor: 'start' | 'middle' | 'end';
     tx: number;
     // (undocumented)
@@ -187,6 +191,87 @@ export interface Block {
     startIndex: number;
     type: 'loop' | 'alt' | 'opt' | 'par' | 'critical' | 'break' | 'rect';
 }
+
+// @public
+export type BlockArrow = '' | 'arrow_point' | 'arrow_cross' | 'arrow_circle';
+
+// @public
+export interface BlockDiagram {
+    classDefs: Record<string, string[]>;
+    edges: BlockEdge[];
+    padding: number;
+    root: BlockNode;
+}
+
+// @public
+export interface BlockEdge {
+    // (undocumented)
+    arrowTypeEnd: BlockArrow;
+    arrowTypeStart: BlockArrow | 'arrow_open';
+    // (undocumented)
+    end: string;
+    id: string;
+    // (undocumented)
+    label: string;
+    // (undocumented)
+    pattern: 'solid' | 'dotted';
+    // (undocumented)
+    start: string;
+    // (undocumented)
+    thickness: 'normal' | 'thick';
+}
+
+// @public
+export interface BlockGeometry {
+    clip: {
+        width: number;
+        height: number;
+        points?: {
+            x: number;
+            y: number;
+        }[];
+        r?: number;
+        rx?: number;
+        ry?: number;
+    };
+    d?: string;
+    extent: {
+        minX: number;
+        minY: number;
+        maxX: number;
+        maxY: number;
+    };
+    inner?: number;
+    // (undocumented)
+    kind: 'circle' | 'doublecircle' | 'polygon' | 'cylinder';
+    labelDx: number;
+    // (undocumented)
+    labelDy: number;
+    points?: {
+        x: number;
+        y: number;
+    }[];
+    r?: number;
+}
+
+// @public
+export interface BlockNode {
+    children: BlockNode[];
+    classes: string[];
+    columns?: number;
+    directions: string[];
+    id: string;
+    label: string;
+    // (undocumented)
+    shape: BlockShape;
+    styles: string[];
+    // (undocumented)
+    type: 'node' | 'space' | 'composite';
+    widthInColumns: number;
+}
+
+// @public
+export type BlockShape = 'square' | 'round' | 'circle' | 'doublecircle' | 'diamond' | 'hexagon' | 'stadium' | 'subroutine' | 'cylinder' | 'rect_left_inv_arrow' | 'lean_right' | 'lean_left' | 'trapezoid' | 'inv_trapezoid' | 'block_arrow';
 
 // @public (undocumented)
 export interface C4Boundary {
@@ -356,6 +441,22 @@ export interface ClassRelationship {
     type: RelationshipType;
 }
 
+// @public
+export interface DataLabel {
+    // (undocumented)
+    baseline: 'middle' | 'hanging' | 'auto';
+    // (undocumented)
+    fontSize: number;
+    // (undocumented)
+    text: string;
+    // (undocumented)
+    textAnchor: 'start' | 'middle' | 'end';
+    // (undocumented)
+    x: number;
+    // (undocumented)
+    y: number;
+}
+
 // @public (undocumented)
 export interface ErAttribute {
     comment?: string;
@@ -393,6 +494,38 @@ export interface ErRelationship {
 }
 
 // @public
+export interface EventModeling {
+    // (undocumented)
+    dataBlocks: EventModelingDataBlock[];
+    // (undocumented)
+    frames: EventModelingFrame[];
+}
+
+// @public
+export interface EventModelingDataBlock {
+    // (undocumented)
+    name: string;
+    value: string;
+}
+
+// @public
+export type EventModelingEntityType = 'ui' | 'processor' | 'command' | 'readmodel' | 'event';
+
+// @public
+export interface EventModelingFrame {
+    dataInline?: string;
+    dataRef?: string;
+    // (undocumented)
+    entityType: EventModelingEntityType;
+    id: string;
+    identifier: string;
+    name: string;
+    namespace?: string;
+    reset: boolean;
+    sources: string[];
+}
+
+// @public
 export interface ExpandedNodeMeta {
     [key: string]: string | undefined;
     constraint?: string;
@@ -421,6 +554,9 @@ export function formatD3Time(ms: number, fmt: string): string;
 
 // @public
 export function formatDayjs(ms: number, fmt: string): string;
+
+// @public
+export function formatTreemapValue(v: number): string;
 
 // @public
 export interface GanttChart {
@@ -556,6 +692,7 @@ export interface GitGraphConfig {
     theme?: string;
     // (undocumented)
     titleTopMargin: number;
+    useMaxWidth: boolean;
 }
 
 // @public (undocumented)
@@ -584,6 +721,24 @@ export function isDarkBackground(bgHex: string): boolean;
 
 // @public
 export function isExcludedDate(chart: Pick<GanttChart, 'includes' | 'excludes' | 'weekend' | 'dateFormat'>, ms: number): boolean;
+
+// @public
+export interface Ishikawa {
+    diagramPadding?: number;
+    handDrawn?: {
+        seed: number;
+    };
+    // (undocumented)
+    root?: IshikawaNode;
+}
+
+// @public
+export interface IshikawaNode {
+    // (undocumented)
+    children: IshikawaNode[];
+    // (undocumented)
+    text: string;
+}
 
 // @public
 export function isoWeekday(ms: number): number;
@@ -807,6 +962,9 @@ export function packGanttSection(tasks: GanttTask[], offset: number, orders: Map
 export function parseArchitecture(lines: Statement[]): ArchitectureDiagram;
 
 // @public
+export function parseBlock(text: string): BlockDiagram;
+
+// @public
 export function parseBoxHeader(header: string): {
     color?: string;
     label: string;
@@ -825,6 +983,9 @@ export function parseDayjs(str: string, fmt: string, now?: Date): number | undef
 export function parseErDiagram(lines: Statement[]): ErDiagram;
 
 // @public
+export function parseEventModeling(text: string): EventModeling;
+
+// @public
 export function parseExpandedMeta(body: string): ExpandedNodeMeta;
 
 // @public
@@ -835,6 +996,9 @@ export function parseGenericTypes(input: string): string;
 
 // @public
 export function parseGitGraph(text: string): GitGraph;
+
+// @public
+export function parseIshikawa(text: string): Ishikawa;
 
 // @public
 export function parseJourney(text: string): Journey;
@@ -871,6 +1035,15 @@ export function parseSequenceDiagram(lines: Statement[], text?: string): Sequenc
 
 // @public
 export function parseTimeline(text: string): Timeline;
+
+// @public
+export function parseTreemap(text: string): Treemap;
+
+// @public (undocumented)
+export function parseUsecase(source: string): UsecaseDiagram;
+
+// @public
+export function parseWardley(text: string): WardleyMap;
 
 // @public
 export function parseXYChart(lines: Statement[], config?: XyChartInitConfig): XYChart;
@@ -948,6 +1121,7 @@ export interface PositionedAxis {
         x: number;
         y: number;
         rotate?: number;
+        fontSize?: number;
     };
 }
 
@@ -985,6 +1159,75 @@ export interface PositionedBlock {
     x: number;
     // (undocumented)
     y: number;
+}
+
+// @public
+export interface PositionedBlockDiagram {
+    // (undocumented)
+    edges: PositionedBlockEdge[];
+    nodes: PositionedBlockNode[];
+    viewBox: {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+    };
+}
+
+// @public
+export interface PositionedBlockEdge {
+    // (undocumented)
+    arrowTypeEnd: BlockArrow;
+    // (undocumented)
+    arrowTypeStart: BlockEdge['arrowTypeStart'];
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    label: string;
+    // (undocumented)
+    labelWidth: number;
+    labelX: number;
+    // (undocumented)
+    labelY: number;
+    path: string;
+    // (undocumented)
+    pattern: 'solid' | 'dotted';
+    points: {
+        x: number;
+        y: number;
+    }[];
+    // (undocumented)
+    thickness: 'normal' | 'thick';
+}
+
+// @public
+export interface PositionedBlockNode {
+    classes: string[];
+    css: [string, string][];
+    geometry?: BlockGeometry;
+    // (undocumented)
+    height: number;
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    shape: BlockShape;
+    // (undocumented)
+    text: PositionedBlockText;
+    // (undocumented)
+    type: 'node' | 'composite';
+    // (undocumented)
+    width: number;
+    // (undocumented)
+    x: number;
+    // (undocumented)
+    y: number;
+}
+
+// @public
+export interface PositionedBlockText {
+    // (undocumented)
+    lines: string[];
+    width: number;
 }
 
 // @public (undocumented)
@@ -1223,6 +1466,68 @@ export interface PositionedErRelationship {
     }>;
 }
 
+// @public
+export interface PositionedEventModeling {
+    // (undocumented)
+    boxes: PositionedEventModelingBox[];
+    // (undocumented)
+    lanes: PositionedEventModelingLane[];
+    laneWidth: number;
+    // (undocumented)
+    relations: PositionedEventModelingRelation[];
+    // (undocumented)
+    viewBox: {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+    };
+}
+
+// @public
+export interface PositionedEventModelingBox {
+    // (undocumented)
+    dataLines: string[];
+    // (undocumented)
+    frame: EventModelingFrame;
+    // (undocumented)
+    height: number;
+    lane: number;
+    nameLines: string[];
+    // (undocumented)
+    width: number;
+    // (undocumented)
+    x: number;
+    // (undocumented)
+    y: number;
+}
+
+// @public
+export interface PositionedEventModelingLane {
+    // (undocumented)
+    height: number;
+    index: number;
+    // (undocumented)
+    label: string;
+    // (undocumented)
+    y: number;
+}
+
+// @public
+export interface PositionedEventModelingRelation {
+    from: number;
+    // (undocumented)
+    to: number;
+    // (undocumented)
+    x1: number;
+    // (undocumented)
+    x2: number;
+    // (undocumented)
+    y1: number;
+    // (undocumented)
+    y2: number;
+}
+
 // @public (undocumented)
 export interface PositionedGanttAxis {
     // (undocumented)
@@ -1409,6 +1714,8 @@ export interface PositionedGitGraph {
         x: number;
         y: number;
     };
+    // (undocumented)
+    useMaxWidth: boolean;
     viewBox: {
         x: number;
         y: number;
@@ -2165,8 +2472,88 @@ export interface PositionedTimelineNode {
 
 // @public (undocumented)
 export interface PositionedTitle {
+    fontSize?: number;
     // (undocumented)
     text: string;
+    // (undocumented)
+    x: number;
+    // (undocumented)
+    y: number;
+}
+
+// @public
+export interface PositionedTreemap {
+    // (undocumented)
+    height: number;
+    // (undocumented)
+    leaves: PositionedTreemapLeaf[];
+    offsetX: number;
+    // (undocumented)
+    offsetY: number;
+    // (undocumented)
+    sections: PositionedTreemapSection[];
+    // (undocumented)
+    title?: {
+        text: string;
+        x: number;
+        y: number;
+    };
+    treeOffsetY: number;
+    // (undocumented)
+    width: number;
+}
+
+// @public
+export interface PositionedTreemapLabel {
+    // (undocumented)
+    fontSize: number;
+    // (undocumented)
+    text: string;
+    // (undocumented)
+    x: number;
+    // (undocumented)
+    y: number;
+}
+
+// @public
+export interface PositionedTreemapLeaf {
+    // (undocumented)
+    color: number;
+    // (undocumented)
+    height: number;
+    label?: PositionedTreemapLabel;
+    // (undocumented)
+    name: string;
+    // (undocumented)
+    styles: TreemapStyle[];
+    // (undocumented)
+    value: number;
+    valueLabel?: PositionedTreemapLabel;
+    // (undocumented)
+    width: number;
+    // (undocumented)
+    x: number;
+    // (undocumented)
+    y: number;
+}
+
+// @public
+export interface PositionedTreemapSection {
+    color: number;
+    // (undocumented)
+    depth: number;
+    // (undocumented)
+    height: number;
+    label: PositionedTreemapLabel;
+    // (undocumented)
+    name: string;
+    // (undocumented)
+    styles: TreemapStyle[];
+    // (undocumented)
+    value: number;
+    valueLabel?: PositionedTreemapLabel;
+    // (undocumented)
+    width: number;
     // (undocumented)
     x: number;
     // (undocumented)
@@ -2177,6 +2564,7 @@ export interface PositionedTitle {
 export interface PositionedXYChart {
     bars: PositionedBar[];
     config?: XyChartInitConfig;
+    dataLabels?: DataLabel[];
     gridLines: GridLine[];
     // (undocumented)
     height: number;
@@ -2381,6 +2769,294 @@ export function timeTicks(t0: number, t1: number, custom?: TickInterval, weekday
 export function toBlockType(value: string): Block['type'];
 
 export { toDirection }
+
+// @public
+export interface Treemap {
+    config?: TreemapInitConfig;
+    roots: TreemapNode[];
+    // (undocumented)
+    title?: string;
+}
+
+// @public
+export interface TreemapNode {
+    children?: TreemapNode[];
+    classSelector?: string;
+    // (undocumented)
+    name: string;
+    styles: TreemapStyle[];
+    value?: number;
+}
+
+// @public
+export interface TreemapStyle {
+    // (undocumented)
+    key: string;
+    // (undocumented)
+    value: string;
+}
+
+// @public
+export function treemapValueFormatter(spec?: string): (v: number) => string;
+
+// @public
+export const USECASE_JSON_SEP = "\u2063";
+
+// @public
+export interface UsecaseActor {
+    business?: true;
+    classes?: string[];
+    icon?: string;
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    label: string;
+    parentId?: string;
+    stereotype?: string;
+    // (undocumented)
+    styles?: string[];
+    type?: 'hollow' | 'awesome' | 'icon';
+}
+
+// @public
+export interface UsecaseBoundary {
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    label: string;
+    members: string[];
+    type?: 'package';
+}
+
+// @public
+export interface UsecaseCase {
+    business?: true;
+    // (undocumented)
+    classes?: string[];
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    label: string;
+    // (undocumented)
+    parentId?: string;
+    // (undocumented)
+    shape: 'ellipse' | 'rect';
+    // (undocumented)
+    stereotype?: string;
+    // (undocumented)
+    styles?: string[];
+}
+
+// @public
+export interface UsecaseClassDef {
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    styles: string[];
+}
+
+// @public (undocumented)
+export interface UsecaseDiagram {
+    // (undocumented)
+    actors: UsecaseActor[];
+    // (undocumented)
+    boundaries: UsecaseBoundary[];
+    // (undocumented)
+    classDefs: UsecaseClassDef[];
+    // (undocumented)
+    direction: UsecaseDirection;
+    // (undocumented)
+    jsonNodes: UsecaseJson[];
+    // (undocumented)
+    notes: UsecaseNote[];
+    // (undocumented)
+    relationships: UsecaseRelationship[];
+    // (undocumented)
+    useCases: UsecaseCase[];
+}
+
+// @public (undocumented)
+export type UsecaseDirection = 'TB' | 'TD' | 'BT' | 'LR' | 'RL';
+
+// @public
+export interface UsecaseJson {
+    // (undocumented)
+    classes?: string[];
+    // (undocumented)
+    id: string;
+    rows: Array<{
+        key: string;
+        value: string;
+    }>;
+    // (undocumented)
+    styles?: string[];
+}
+
+// @public
+export const usecaseJsonLabel: (j: UsecaseJson) => string;
+
+// @public
+export interface UsecaseNote {
+    // (undocumented)
+    label: string;
+    // (undocumented)
+    target: string;
+}
+
+// @public
+export const usecaseNoteId: (n: number) => string;
+
+// @public (undocumented)
+export interface UsecaseRelationship {
+    // (undocumented)
+    animate?: boolean;
+    // (undocumented)
+    animation?: string;
+    arrow: 'forward' | 'backward' | 'none' | 'circleEnd' | 'crossEnd' | 'circleStart' | 'crossStart';
+    id?: string;
+    // (undocumented)
+    label?: string;
+    // (undocumented)
+    source: string;
+    // (undocumented)
+    target: string;
+    // (undocumented)
+    type: UsecaseRelationshipType;
+}
+
+// @public (undocumented)
+export type UsecaseRelationshipType = 'association' | 'include' | 'extend' | 'generalization';
+
+// @public
+export function usecaseToGraph(diagram: UsecaseDiagram): MermaidGraph;
+
+// @public
+export const WARDLEY_DEFAULT_STAGES: readonly ["Genesis", "Custom Built", "Product", "Commodity"];
+
+// @public (undocumented)
+export interface WardleyAnnotation {
+    // (undocumented)
+    number: number;
+    // (undocumented)
+    text: string;
+    // (undocumented)
+    x: number;
+    // (undocumented)
+    y: number;
+}
+
+// @public
+export interface WardleyArrow {
+    // (undocumented)
+    name: string;
+    // (undocumented)
+    x: number;
+    // (undocumented)
+    y: number;
+}
+
+// @public (undocumented)
+export type WardleyFlow = 'forward' | 'backward' | 'bidirectional';
+
+// @public (undocumented)
+export interface WardleyLink {
+    // (undocumented)
+    dashed: boolean;
+    // (undocumented)
+    flow?: WardleyFlow;
+    // (undocumented)
+    label?: string;
+    source: string;
+    // (undocumented)
+    target: string;
+}
+
+// @public
+export interface WardleyMap {
+    // (undocumented)
+    accelerators: WardleyArrow[];
+    // (undocumented)
+    annotations: WardleyAnnotation[];
+    annotationsBox?: {
+        x: number;
+        y: number;
+    };
+    // (undocumented)
+    deaccelerators: WardleyArrow[];
+    // (undocumented)
+    links: WardleyLink[];
+    // (undocumented)
+    nodes: WardleyNode[];
+    // (undocumented)
+    notes: WardleyNote[];
+    // (undocumented)
+    pipelines: WardleyPipeline[];
+    size?: {
+        width: number;
+        height: number;
+    };
+    stageBoundaries?: number[];
+    stages?: string[];
+    theme?: InitConfig['wardleyTheme'];
+    title?: string;
+    // (undocumented)
+    trends: WardleyTrend[];
+}
+
+// @public (undocumented)
+export interface WardleyNode {
+    id: string;
+    // (undocumented)
+    inertia?: boolean;
+    isPipelineParent?: boolean;
+    // (undocumented)
+    kind: WardleyNodeKind;
+    // (undocumented)
+    label: string;
+    labelOffsetX?: number;
+    // (undocumented)
+    labelOffsetY?: number;
+    // (undocumented)
+    strategy?: WardleyStrategy;
+    // (undocumented)
+    x: number;
+    // (undocumented)
+    y: number;
+}
+
+// @public (undocumented)
+export type WardleyNodeKind = 'anchor' | 'component' | 'pipeline-component';
+
+// @public (undocumented)
+export interface WardleyNote {
+    // (undocumented)
+    text: string;
+    // (undocumented)
+    x: number;
+    // (undocumented)
+    y: number;
+}
+
+// @public (undocumented)
+export interface WardleyPipeline {
+    // (undocumented)
+    componentIds: string[];
+    // (undocumented)
+    nodeId: string;
+}
+
+// @public (undocumented)
+export type WardleyStrategy = 'build' | 'buy' | 'outsource' | 'market';
+
+// @public
+export interface WardleyTrend {
+    // (undocumented)
+    nodeId: string;
+    // (undocumented)
+    targetX: number;
+    // (undocumented)
+    targetY: number;
+}
 
 // @public
 export function weekdayName(ms: number): string;

@@ -90,3 +90,38 @@ describe('renderMermaidASCII maxWidth', () => {
     ).toBeInstanceOf(RangeError)
   })
 })
+
+describe('maxWidth measures what the screen shows (review on #2119)', () => {
+  it('decodes html entities, so & < > count as one column each', () => {
+    const src = 'graph LR\n  A["a&b<c>d"]'
+    const html = renderMermaidASCII(src, { colorMode: 'html' })
+    const plain = renderMermaidASCII(src, { colorMode: 'none' })
+    expect(html).toContain('&amp;')
+    expect(maxLineWidth(html, true)).toBe(maxLineWidth(plain))
+    expect(
+      renderMermaidASCII(src, {
+        colorMode: 'html',
+        maxWidth: maxLineWidth(plain),
+      }),
+    ).toBe(html)
+  })
+
+  it('measures with the resolved mode when colorMode is auto and html is detected', () => {
+    const src = 'graph LR\n  A["a&b"] --> B'
+    const html = renderMermaidASCII(src, { colorMode: 'html' })
+    const g = globalThis as { process?: unknown; document?: unknown }
+    const saved = g.process
+    try {
+      g.process = undefined // browser-like: detectColorMode() -> 'html'
+      g.document = {}
+      const out = renderMermaidASCII(src, {
+        colorMode: 'auto',
+        maxWidth: maxLineWidth(html, true),
+      })
+      expect(out).toContain('&amp;') // html mode was used and did not throw
+    } finally {
+      g.process = saved
+      delete g.document
+    }
+  })
+})

@@ -18,6 +18,8 @@ import {
   registerAsciiLayout,
 } from '@zombie-mermaid/ascii-renderer'
 import { renderMermaidASCII } from '../../src/index.ts'
+import { bendOf } from '../../src/ascii-layout-provider.ts'
+import { pathToDrawing } from '../../packages/ascii-renderer/src/port-offsets.ts'
 import { renderGraphAscii } from '../../packages/ascii-renderer/src/flowchart.ts'
 import type { AsciiGraph } from '../../packages/ascii-renderer/src/types.ts'
 import {
@@ -25,6 +27,9 @@ import {
   LAYER_TOLERANCE,
 } from '../../src/ascii-layout-provider.ts'
 import { layoutFlowchartSync } from '@zombie-mermaid/svg-renderer'
+import { oracleLayout } from './oracle-layout.ts'
+import { startRealMermaid } from './real-mermaid.ts'
+import type { RealMermaidSession } from './real-mermaid.ts'
 
 export const GRID_TOLERANCE = 1
 /** Two nodes agree on alignment when their normalised offsets differ by at most this many node widths. */
@@ -59,6 +64,14 @@ export interface Counts {
   arrowsWant: number
   /** Arrowhead glyphs found in the drawn text. */
   arrows: number
+  /** Edges with an ELK bend and a drawn one (`AsciiEdgeHint.bend`). */
+  bends: number
+  /** Of those, how many bend on the same side of the gap's middle. */
+  bendOk: number
+  /** Non-loop flowchart edges scored against real mermaid's route (`compareRealBends`). */
+  realBends: number
+  /** Of those, how many bend on the same side of the middle as real mermaid's. */
+  realBendOk: number
 }
 
 export const emptyCounts = (): Counts => ({
@@ -66,6 +79,10 @@ export const emptyCounts = (): Counts => ({
   endCells: 0,
   arrowsWant: 0,
   arrows: 0,
+  bends: 0,
+  bendOk: 0,
+  realBends: 0,
+  realBendOk: 0,
   layerPairs: 0,
   layerOk: 0,
   orderPairs: 0,
@@ -151,10 +168,13 @@ const facesOf = (d: { x: number; y: number }, dir: string): AsciiFace[] =>
   )
 
 /**
- * The end direction of a decision's right-leaving start, read off the drawn
- * first stroke cell: above the diamond's middle row is its upper slant (T or R, as `ADJ`
- * reads a diagonal end), below it the lower one (B or R), on it the right tip (R). The grid's own start
- * direction is Right for all three, so the face comes from the drawing.
+ * The end direction of a decision's start, read off the drawn first stroke cell.
+ * LR/RL (grid start Right): above the diamond's middle row is its upper slant (T or R, as `ADJ`
+ * reads a diagonal end), below it the lower one (B or R), on it the right tip (R).
+ * TD/BT (grid start Down): left of the diamond's middle column is its lower-left
+ * slant (B or L), right of it the lower-right one (B or R), on it the vertex (B).
+ * The grid's own start direction is the flow face for all of them, so the face
+ * comes from the drawing. mermaid and ELK leave a decision on its slants.
  */
 function diamondStartDir(
   e: AsciiGraph['edges'][number],
@@ -162,18 +182,16 @@ function diamondStartDir(
 ): { x: number; y: number } | undefined {
   const at = e.ends?.start
   const n = e.from
-  if (
-    n.shape !== 'diamond' ||
-    !n.drawingCoord ||
-    !n.drawing ||
-    !at ||
-    (dir !== 'LR' && dir !== 'RL') ||
-    e.startDir.x !== 2 ||
-    e.startDir.y !== 1
-  )
+  if (n.shape !== 'diamond' || !n.drawingCoord || !n.drawing || !at)
     return undefined
-  const mid = n.drawingCoord.y + (n.drawing[0]!.length - 1) / 2
-  return at.y < mid ? { x: 2, y: 0 } : at.y > mid ? { x: 2, y: 2 } : undefined
+  if (dir === 'LR' || dir === 'RL') {
+    if (e.startDir.x !== 2 || e.startDir.y !== 1) return undefined
+    const mid = n.drawingCoord.y + (n.drawing[0]!.length - 1) / 2
+    return at.y < mid ? { x: 2, y: 0 } : at.y > mid ? { x: 2, y: 2 } : undefined
+  }
+  if (e.startDir.x !== 1 || e.startDir.y !== 2) return undefined
+  const mid = n.drawingCoord.x + (n.drawing.length - 1) / 2
+  return at.x < mid ? { x: 0, y: 2 } : at.x > mid ? { x: 2, y: 2 } : undefined
 }
 
 export interface GridRender {
@@ -190,6 +208,10 @@ export interface GridRender {
     endCell?: string
     /** Arrowheads this edge draws (start and end). */
     arrows: number
+    /** Where its drawn longest cross-axis run lies, as `AsciiEdgeHint.bend`. */
+    bend?: number
+    /** Every drawn cross-axis run in path order (`runsOf`), for the real-mermaid score. */
+    runs?: Run[]
   }[]
   /** Arrowhead glyphs in the drawn text. */
 }
@@ -238,6 +260,8 @@ export function readGrid(
             ? `bundle:${e.bundle.sharedNode.name}`
             : undefined,
         arrows: Number(e.hasArrowStart) + Number(e.hasArrowEnd),
+        bend: bendOf(pathToDrawing(g, e), horiz),
+        runs: runsOf(pathToDrawing(g, e), horiz),
       })
     }
   }
@@ -262,10 +286,14 @@ export function readGrid(
   return { ...out, direction: dir, arrowGlyphs }
 }
 
-/** Counts the grid's edge ends whose face is the hints' face (matched by from/to, in order). */
+/**
+ * Counts the grid's edge ends whose face is the hints' face (matched by from/to, in order).
+ * Each end that differs is listed in `misses` (`ascii-topology.ts --misses`).
+ */
 export function compareFaces(
   grid: GridRender['edges'],
   hints: AsciiLayoutHints,
+  misses: string[] = [],
 ): Counts {
   const c = emptyCounts()
   const used = new Set<number>()
@@ -275,9 +303,17 @@ export function compareFaces(
     )
     if (i < 0) continue
     used.add(i)
-    c.faceEnds += 2
-    if (grid[i]!.start.includes(h.start.face)) c.faceOk++
-    if (grid[i]!.end.includes(h.end.face)) c.faceOk++
+    for (const [end, want, got] of [
+      ['start', h.start.face, grid[i]!.start],
+      ['end', h.end.face, grid[i]!.end],
+    ] as const) {
+      c.faceEnds++
+      if (got.includes(want)) c.faceOk++
+      else
+        misses.push(
+          `${h.from}->${h.to} #${i} ${end}: ELK ${want}, grid ${got.join('/')}`,
+        )
+    }
   }
   return c
 }
@@ -302,6 +338,11 @@ export function compareLoops(grid: GridRender['edges']): Counts {
   return c
 }
 
+/** A bend this close to the gap's middle has no side. */
+const BEND_TIE = 0.05
+/** The drawing must sit at the middle too: mermaid draws it exactly there. */
+const BEND_TIE_DRAWN = 0.05
+
 /**
  * Edge ends that share one arrowhead cell. `compareFaces` scores a face per
  * end, so several edges landing on one cell of a face pass it while mermaid
@@ -314,6 +355,7 @@ export function compareEnds(
   grid: GridRender['edges'],
   hints: AsciiLayoutHints,
   arrowGlyphs: number,
+  bendMisses: string[] = [],
 ): Counts {
   const c = emptyCounts()
   const used = new Set<number>()
@@ -335,9 +377,217 @@ export function compareEnds(
     c.endCellsWant += ranks.size
     c.endCells += Math.min(ranks.size, cells.size)
   }
+  used.clear()
+  for (const h of hints.edges) {
+    const i = grid.findIndex(
+      (g, k) => !used.has(k) && g.from === h.from && g.to === h.to,
+    )
+    if (i < 0) continue
+    used.add(i)
+    const drawn = grid[i]!.bend
+    if (h.bend === undefined || drawn === undefined) continue
+    c.bends++
+    // A hint at the gap's middle (where mermaid@12.3.0 bends a lone Z) has no
+    // side: the drawing is right when it stays near the middle.
+    const middle = Math.abs(h.bend - 0.5) < BEND_TIE
+    if (
+      middle
+        ? Math.abs(drawn - 0.5) <= BEND_TIE_DRAWN
+        : h.bend < 0.5 === drawn < 0.5
+    )
+      c.bendOk++
+    else
+      bendMisses.push(
+        `${h.from}->${h.to} #${i}: ELK bend ${h.bend.toFixed(2)}, grid ${drawn.toFixed(2)}`,
+      )
+  }
   c.arrowsWant = grid.reduce((n, g) => n + g.arrows, 0)
   c.arrows = arrowGlyphs
   return c
+}
+
+/** A run across the flow axis: where it lies (0..1 of the first-to-last span) and how long it is. */
+export interface Run {
+  at: number
+  len: number
+}
+
+const RUN_TOLERANCE = 0.5
+
+/**
+ * Every cross-axis run of a route in path order, positioned like `bendOf`
+ * (`undefined`: no flow span, or no run). A Z has one; a U has two.
+ */
+export function runsOf(
+  points: { x: number; y: number }[],
+  horizontal: boolean,
+): Run[] | undefined {
+  const [m, c] = horizontal ? (['x', 'y'] as const) : (['y', 'x'] as const)
+  const from = points[0]![m]
+  const span = points[points.length - 1]![m] - from
+  if (Math.abs(span) < RUN_TOLERANCE) return undefined
+  const runs: Run[] = []
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!
+    const b = points[i]!
+    const len = Math.abs(b[c] - a[c])
+    if (Math.abs(b[m] - a[m]) < RUN_TOLERANCE && len > 0)
+      runs.push({
+        at: Math.min(1, Math.max(0, (a[m] - from) / span)),
+        len,
+      })
+  }
+  return runs.length ? runs : undefined
+}
+
+/**
+ * The drawn run that stands for real mermaid's longest one. Where real has one
+ * run (a Z) it is the drawn longest; where real has several (a U) it is the
+ * drawn run in the same place in the path (first, last), so the side does not
+ * flip with which of the two runs is longer in our drawing.
+ */
+export function sameRun(real: Run[], drawn: Run[]): Run {
+  const longest = (r: Run[]): number =>
+    r.reduce((best, x, i) => (x.len > r[best]!.len ? i : best), 0)
+  const i = longest(real)
+  if (real.length > 1 && i === 0) return drawn[0]!
+  if (real.length > 1 && i === real.length - 1) return drawn[drawn.length - 1]!
+  return drawn[longest(drawn)]!
+}
+
+/**
+ * Bend sides against real mermaid's route per edge (`real[h.index]`, in the
+ * hints' edge order; points in SVG orientation). Self-loops are left out
+ * (their longest run is a hook, not a Z). A real bend within `BEND_TIE` of the
+ * middle needs a drawn one within `BEND_TIE_DRAWN` of it, else the same side.
+ */
+export function compareRealBends(
+  grid: GridRender['edges'],
+  hints: AsciiLayoutHints,
+  real: ({ x: number; y: number }[] | undefined)[],
+  horizontal: boolean,
+  misses: string[] = [],
+): Counts {
+  const c = emptyCounts()
+  const used = new Set<number>()
+  for (const h of hints.edges) {
+    const i = grid.findIndex(
+      (g, k) => !used.has(k) && g.from === h.from && g.to === h.to,
+    )
+    if (i < 0) continue
+    used.add(i)
+    if (h.from === h.to) continue
+    const rr = real[h.index] && runsOf(real[h.index]!, horizontal)
+    const dr = grid[i]!.runs
+    if (!rr || !dr) continue
+    const want = rr.reduce((b, x) => (x.len > b.len ? x : b)).at
+    const got = sameRun(rr, dr).at
+    c.realBends++
+    if (
+      Math.abs(want - 0.5) < BEND_TIE
+        ? Math.abs(got - 0.5) <= BEND_TIE_DRAWN
+        : want < 0.5 === got < 0.5
+    )
+      c.realBendOk++
+    else
+      misses.push(
+        `${h.from}->${h.to} #${i}: real bend ${want.toFixed(2)}, grid ${got.toFixed(2)}`,
+      )
+  }
+  return c
+}
+
+/** Flowcharts only: state and ER diagrams have no edge-for-edge counterpart in mermaid's flowchart render. */
+export const isFlowchart = (src: string): boolean =>
+  /^\s*(flowchart|graph)\s/m.test(src.replace(/^---[\s\S]*?---/, '').trim())
+
+/**
+ * `compareRealBends` for one flowchart source, with the routes read from real
+ * mermaid (`session`, headless Chromium). `unscored` counts hint edges real
+ * has no route for, so a shortfall is visible rather than silently passing.
+ */
+export async function measureRealBends(
+  source: string,
+  session: RealMermaidSession,
+  id: string,
+  misses: string[] = [],
+  /** Test seam: where the real routes come from. */
+  oracle: typeof oracleLayout = oracleLayout,
+): Promise<Counts & { unscored: number }> {
+  const { edges, direction } = readGrid(source)
+  const hints = asciiLayoutProvider.graph!(parseMermaid(source))!
+  const real = await oracle(session, source, id)
+  const routes = real.edges.map((e) => e.pts.map(([x, y]) => ({ x, y })))
+  const c = compareRealBends(
+    edges,
+    hints,
+    routes,
+    direction === 'LR' || direction === 'RL',
+    misses,
+  )
+  const unscored = hints.edges.filter(
+    (h) => h.from !== h.to && !routes[h.index],
+  ).length
+  return { ...c, unscored }
+}
+
+export const pct = (a: number, b: number): string =>
+  `${a}/${b} (${b ? ((100 * a) / b).toFixed(1) : '-'}%)`
+
+/**
+ * The `bend sides (real)` gate line for flowchart `list` entries. Real mermaid
+ * needs headless Chromium; without it the line says SKIPPED, it never reads as
+ * a pass. `unscored` and render failures are shown on the line.
+ */
+export async function realBendLine(
+  list: { title: string; source: string }[],
+  /** Test seams: how the real session starts and where its routes come from. */
+  start: () => Promise<RealMermaidSession> = startRealMermaid,
+  oracle: typeof oracleLayout = oracleLayout,
+): Promise<string> {
+  let session: RealMermaidSession
+  try {
+    session = await start()
+  } catch (err) {
+    return `bend sides (real) SKIPPED: headless Chromium unavailable (${String(err).split('\n')[0]}); run \`pnpm exec playwright install chromium\``
+  }
+  let ok = 0
+  let n = 0
+  let unscored = 0
+  let failed = 0
+  for (const [k, e] of list.filter((e) => isFlowchart(e.source)).entries()) {
+    const misses: string[] = []
+    try {
+      const c = await measureRealBends(
+        e.source,
+        session,
+        `rb${k}`,
+        misses,
+        oracle,
+      )
+      ok += c.realBendOk
+      n += c.realBends
+      unscored += c.unscored
+    } catch (err) {
+      failed++
+      console.error(
+        `bend sides (real): ${e.title}: ${String(err).slice(0, 100)}`,
+      )
+    }
+    for (const l of missLines(
+      `${e.title} (real)`,
+      misses,
+      process.argv.includes('--bend-misses'),
+    ))
+      console.log(l)
+  }
+  await session.close()
+  return (
+    `bend sides (real, mermaid@12.3.0, flowcharts, self-loops excluded) ${pct(ok, n)}` +
+    (unscored || failed
+      ? ` [UNSCORED: ${unscored} edges without a real route, ${failed} samples failed to render]`
+      : '')
+  )
 }
 
 const ER_RE = /^\s*erDiagram/m
@@ -409,9 +659,23 @@ export function measureEr(
   return compareSpots(elk, grid)
 }
 
-/** Full measure for one flowchart/state/ER source: grid versus ELK. */
-export function measureSample(source: string): Counts {
+/** `--misses` output: the sample's title, then each edge end whose face differs from ELK's. */
+export const missLines = (
+  title: string,
+  misses: string[],
+  enabled: boolean,
+): string[] =>
+  enabled && misses.length > 0
+    ? [`  ${title}`, ...misses.map((m) => `    ${m}`)]
+    : []
+
+/**
+ * Full measure for one flowchart/state/ER source: grid versus ELK. With a
+ * `title` and `--misses` on the command line it lists the face misses too.
+ */
+export function measureSample(source: string, title = ''): Counts {
   if (isEr(source)) return measureEr(source)
+  const misses: string[] = []
   const parsed = parseMermaid(source)
   const { spots, edges, direction, arrowGlyphs } = readGrid(source)
   // The layout the ASCII provider takes its hints from (see `asciiLayoutProvider`).
@@ -435,10 +699,18 @@ export function measureSample(source: string): Counts {
     }
   }
   const c = compareSpots(elk, spots)
-  return addCounts(
-    addCounts(addCounts(c, compareFaces(edges, hints)), compareLoops(edges)),
-    compareEnds(edges, hints, arrowGlyphs),
-  )
+  const faces = compareFaces(edges, hints, misses)
+  const enabled = process.argv.includes('--misses')
+  for (const l of missLines(title, misses, enabled)) console.log(l)
+  const bendMisses: string[] = []
+  const ends = compareEnds(edges, hints, arrowGlyphs, bendMisses)
+  for (const l of missLines(
+    title,
+    bendMisses,
+    process.argv.includes('--bend-misses'),
+  ))
+    console.log(l)
+  return addCounts(addCounts(addCounts(c, faces), compareLoops(edges)), ends)
 }
 
 /** A sample is exact when every layer and in-layer-order pair agrees and every self-loop has its own hook. */
@@ -462,6 +734,7 @@ export const describeSample = (
     ? ` end cells ${c.endCells}/${c.endCellsWant}`
     : '') +
   (c.arrows !== c.arrowsWant ? ` arrowheads ${c.arrows}/${c.arrowsWant}` : '') +
+  (c.bendOk < c.bends ? ` bends ${c.bendOk}/${c.bends}` : '') +
   `  ${title}`
 
 /** `source` redrawn in the flow direction after `--dir` (none: unchanged); a state diagram gets a `direction` line. */

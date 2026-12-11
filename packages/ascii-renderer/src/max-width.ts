@@ -39,6 +39,13 @@ export class AsciiWidthError extends Error {
 // SGR color escapes (ansi.ts) and, for colorMode 'html', <span> tags.
 const SGR = /\x1b\[[0-9;]*m/g
 
+/** Decode the entities `escapeHtml` emits; one pass keeps `&amp;lt;` as `&lt;`. */
+function decodeEntities(s: string): string {
+  return s.replace(/&(amp|lt|gt);/g, (_, n: string) =>
+    n === 'amp' ? '&' : n === 'lt' ? '<' : '>',
+  )
+}
+
 /** Drop `<...>` runs by scanning (a measuring aid, not a sanitizer). */
 function dropTags(s: string): string {
   let out = ''
@@ -56,7 +63,7 @@ export function maxLineWidth(rendered: string, html = false): number {
   let w = 0
   for (const line of rendered.split('\n')) {
     const plain = stripOsc8(line.replace(SGR, ''))
-    w = Math.max(w, displayWidth(html ? dropTags(plain) : plain))
+    w = Math.max(w, displayWidth(html ? decodeEntities(dropTags(plain)) : plain))
   }
   return w
 }

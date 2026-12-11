@@ -136,7 +136,7 @@
       "class": "b",
       "source": "our ASCII output for every gallery sample (#1708), accepted once; guards drift only",
       "owner": "__tests__/ascii-text-snapshots.test.ts",
-      "verdict": "label-level, 360 samples (unicode charset): 336 match; 23 differ in words only for terminal reasons (gantt tick format and legend, packet and gantt truncation, kanban priority text, journey Actors legend, glyph art) except 4 defects (sankey node totals, radar curve with fewer values dropped, xychart xAxis.showLabel:false still draws labels); gantt-top-axis not renderable by mermaid 12.3.0 headless; topology and geometry not compared (#2679)",
+      "verdict": "label-level, 360 samples (unicode charset): 337 match; 22 differ in words only for terminal reasons (gantt tick format and legend, packet and gantt truncation, kanban priority text, journey Actors legend, glyph art) except 3 defects (sankey node totals, xychart xAxis.showLabel:false still draws labels); gantt-top-axis not renderable by mermaid 12.3.0 headless; topology and geometry not compared (#2679)",
       "mermaid": "12.3.0"
     },
     {
@@ -152,7 +152,7 @@
       "class": "b",
       "source": "this renderer's own output, accepted once when the test was written; the themeVariables mapping rules were measured on mermaid 12.1.0 and 12.2.0 (test header)",
       "owner": "src/__tests__/theme-variables-2108.test.ts",
-      "verdict": "re-measured on 12.3.0: primary*/lineColor/pie1-3/pie12 and the wrap at 13 match; DIVERGES: an invalid pie colour paints #333 in mermaid, the default palette here; invalid or unsafe primaryColor/lineColor make mermaid throw, here they are ignored; theme base draws the node border as a gradient, here solid; primaryColor alone also derives border, line and text in mermaid, here only the fill (#2679)",
+      "verdict": "re-measured on 12.3.0: primary*/lineColor/pie1-3/pie12 and the wrap at 13 match; DIVERGES: an invalid pie colour paints #333 in mermaid, the default palette here; an unparsable primaryColor/lineColor/primaryTextColor makes mermaid throw and now throws here too (#3163); theme base draws the node border as a gradient, and flowchart and state now do too (#3164: border to the hue-shifted primaryColor; class and ER do not read themeVariables); primaryColor alone derives the border (hsl s-40 l-10) in mermaid and here (#3165); it leaves the flowchart line and text at their defaults on 12.3.0 (#2679)",
       "mermaid": "12.3.0"
     },
     {
@@ -200,6 +200,62 @@
       "owner": "__tests__/mindmap-agreement.test.ts",
       "mermaid": "12.3.0",
       "verdict": "HOLDS: re-rendered with mermaid@12.3.0, 8 of 8 samples deep-equal the fixture (2026-11-08)"
+    },
+    {
+      "paths": ["__tests__/fixtures/ishikawa-official-12.3.0.json"],
+      "class": "a",
+      "source": "mermaid 12.3.0's own SVG for each Ishikawa sample and extra source, without its CSS (scripts/ishikawa-oracle.ts --write-fixture)",
+      "owner": "__tests__/ishikawa-agreement.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "HOLDS: 15 of 15 cases agree with this renderer. Not re-rendered with mermaid for this entry (#2679)"
+    },
+    {
+      "paths": ["__tests__/fixtures/packet-official-12.3.0.json"],
+      "class": "a",
+      "source": "mermaid 12.3.0's own SVG for each Packet sample and edge case, minus <style>",
+      "owner": "__tests__/packet-agreement.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "HOLDS: 40 of 40 cases agree with this renderer on geometry. Not re-rendered with mermaid for this entry (#2679)"
+    },
+    {
+      "paths": ["__tests__/fixtures/radar-official-12.3.0.json"],
+      "class": "a",
+      "source": "mermaid 12.3.0's own SVG for each Radar sample and extra source, without its CSS (scripts/radar-oracle.ts --write-fixture)",
+      "owner": "__tests__/radar-agreement.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "HOLDS: 22 of 22 cases agree with this renderer. Not re-rendered with mermaid for this entry (#2679)"
+    },
+    {
+      "paths": ["__tests__/fixtures/radar-parser-official-12.3.0.json"],
+      "class": "a",
+      "source": "mermaid 12.3.0's own radar parser and database output for each source (scripts/radar-parser-fixture.ts)",
+      "owner": "__tests__/radar-parser-agreement.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "HOLDS: 87 of 87 sources parse to the same model (or the same error). Not re-rendered with mermaid for this entry (#2679)"
+    },
+    {
+      "paths": ["__tests__/fixtures/usecase-official-12.3.0.json"],
+      "class": "a",
+      "source": "mermaid 12.3.0's own SVG for each Use Case sample, without its CSS (scripts/usecase-oracle.ts --write-fixture)",
+      "owner": "__tests__/usecase-agreement.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "HOLDS: 4 of 4 cases within the test's gates. Not re-rendered with mermaid for this entry (#2679)"
+    },
+    {
+      "paths": ["__tests__/fixtures/usecase-parser-official-12.3.0.json"],
+      "class": "a",
+      "source": "mermaid 12.3.0's own usecase-beta parser and database output for each source (scripts/usecase-parser-fixture.ts)",
+      "owner": "__tests__/usecase-parser-agreement.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "HOLDS: 117 sources checked; syntax mermaid accepts that parseUsecase rejects is listed in the test's UNSUPPORTED. Not re-rendered with mermaid for this entry (#2679)"
+    },
+    {
+      "paths": ["__tests__/fixtures/wardley-official-12.3.0.json"],
+      "class": "a",
+      "source": "mermaid 12.3.0's own SVG for each Wardley sample and extra source, without its CSS (scripts/wardley-oracle.ts --write-fixture)",
+      "owner": "__tests__/wardley-agreement.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "HOLDS: 34 of 34 cases agree with this renderer. Not re-rendered with mermaid for this entry (#2679)"
     },
     {
       "paths": [
@@ -356,7 +412,7 @@
       "class": "b",
       "source": "this renderer's own output, accepted once when the test was written",
       "owner": "src/__tests__/front-matter-2585.test.ts",
-      "verdict": "title drawn on every type but C4/architecture, as mermaid 12.3.0; viewBox band identical for flowchart, state, pie, c4, architecture (54px, y -25); DIVERGES: er and class band is 52px in mermaid vs 54 here, sequence 40px vs 36 (#2679)",
+      "verdict": "title drawn on every type but C4/architecture, as mermaid 12.3.0; viewBox band matches for every type (flowchart, state, pie, c4, architecture 54px; er, class 52px; sequence 40px; text y -25) (#2679, #3166)",
       "mermaid": "12.3.0"
     },
     {
@@ -387,6 +443,32 @@
       "owner": "__tests__/ascii-cluster-exit-siblings-faces-2913.test.ts",
       "mermaid": "12.3.0",
       "verdict": "with ELK hints every edge end is on mermaid's face (topology gate 14/14, 16/16, 22/22 in all four directions); the plain-grid and SVG snapshots only pin this renderer's output"
+    },
+    {
+      "paths": ["__tests__/__snapshots__/ascii-cluster-fan-2886.test.ts.snap"],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-cluster-fan-2886.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "the nested over/under routes match mermaid@12.3.0's shape and strict bend sides (Five LR 0.86/0.77 vs real 0.90/0.80, Nine 0.90/0.83 vs 0.93/0.86); the SVG snapshots only pin this renderer's output"
+    },
+    {
+      "paths": ["__tests__/__snapshots__/ascii-label-after-slide.test.ts.snap"],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-label-after-slide.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "mermaid 12.3.0 draws all three labels (STX, n82, C5) on three parallel edges; the ASCII snapshot draws the same three, checked by the test's contains assertions; the snapshots pin this renderer's output only"
+    },
+    {
+      "paths": [
+        "__tests__/__snapshots__/ascii-lane-sibling-label-3103.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-lane-sibling-label-3103.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "mermaid 12.3.0 draws the same six edges and labels a and 0; the ELK-hinted ASCII entry has the same topology (checked by eye), while these snapshots are the plain-grid and SVG output and only pin this renderer"
     },
     {
       "paths": [
@@ -427,6 +509,86 @@
       "owner": "__tests__/ascii-subgraph-nested-self-loops-2913.test.ts",
       "mermaid": "12.3.0",
       "verdict": "inside a subgraph, with ELK hints, N duplicate self-loops draw N nested hooks in the frame, as mermaid draws them (topology gate subgraph self-loop cases exact 24/24); the plain-grid snapshot (one hook) and the SVG snapshots only pin this renderer's output"
+    },
+    {
+      "paths": [
+        "__tests__/__snapshots__/ascii-decision-entry-face-2913.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-decision-entry-face-2913.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "with ELK hints the decision's entry face gives its three ends a cell each, as mermaid draws it (topology gate end cells 375/379, arrowheads 391/395); the order of G's three ends differs from mermaid (see the PR), and the plain-grid and SVG snapshots only pin this renderer's output"
+    },
+    {
+      "paths": [
+        "__tests__/__snapshots__/ascii-fan-in-landing-2678.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-fan-in-landing-2678.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "each edge into a node ends on its own cell with its own arrowhead, as mermaid 12.3.0 draws A & B --> C, the diamond rejoin and the state join (headless render: distinct end x per source); a node too narrow for a stroke each or holding a self-loop keeps one trunk, and the plain-grid and SVG snapshots only pin this renderer's output"
+    },
+    {
+      "paths": [
+        "__tests__/__snapshots__/ascii-loop-detour-rows-nan.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-loop-detour-rows-nan.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "mermaid 12.3.0 draws the same nine edges, labels 0 (x4), ccc (x2) and a, and a self-loop on n4; these snapshots pin this renderer only, and its n4 self-loop is a long detour where mermaid's is a small hook"
+    },
+    {
+      "paths": [
+        "__tests__/__snapshots__/ascii-elk-hinted-crashes-3146.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-elk-hinted-crashes-3146.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "mermaid 12.3.0 (headless, scripts/lib/real-mermaid.ts) draws every node, edge and label of both sources (6 and 5 edges, the G0/G1 frames, the loops); these snapshots pin this renderer only, and its n0 loop in the first source is a long detour where mermaid's is a small hook"
+    },
+    {
+      "paths": [
+        "__tests__/__snapshots__/ascii-parallel-lane-reversal.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-parallel-lane-reversal.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "mermaid 12.3.0 draws the four labelled edges (VW, 38, Fp, Zq) as four separate strokes; the ASCII snapshots draw the same four with no stray + and no crossing (#3161), checked by the test's assertions, though VW and 38 still leave in the opposite order from mermaid 12.3.0; the snapshots pin this renderer's output only"
+    },
+    {
+      "paths": [
+        "__tests__/__snapshots__/ascii-decision-pair-three-edges.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-decision-pair-three-edges.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "GitHub's mermaid draws the three edges between two decisions on three rows, the reciprocal's last (checked in LR; mermaid@12.3.0 headless puts it first, an open disagreement; RL not checked on GitHub); the ASCII snapshots draw the same order, checked by the test; the snapshots pin this renderer's output only"
+    },
+    {
+      "paths": [
+        "__tests__/__snapshots__/ascii-dense-pair-reverse-edges.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-dense-pair-reverse-edges.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "mermaid 12.3.0 draws four strokes between the two rounded boxes; the ASCII snapshots draw all four with both labels, checked by the test; the snapshots pin this renderer's output only"
+    },
+    {
+      "paths": [
+        "__tests__/__snapshots__/ascii-decision-pair-four-edges.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-decision-pair-four-edges.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "mermaid 12.3.0 draws four strokes between two decisions; the ASCII snapshots draw four rows with both labels, checked by the test; the snapshots pin this renderer's output only"
     }
   ]
 }

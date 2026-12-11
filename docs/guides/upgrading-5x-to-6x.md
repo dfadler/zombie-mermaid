@@ -34,7 +34,7 @@ After (6.x), choose one:
 
 ```bash
 # Fail the build when the diagram is too wide (the new behavior)
-zombie-mermaid render --ascii -w 80 diagram.mmd || echo "too wide"
+zombie-mermaid render --ascii -w 80 diagram.mmd   # exits 1 when too wide; do not append `|| echo`, it hides the failure
 
 # Keep the old "print it anyway" behavior: drop -w, or raise the limit
 zombie-mermaid render --ascii diagram.mmd

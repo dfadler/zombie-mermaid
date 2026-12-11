@@ -1,0 +1,23 @@
+                                 Compute
+
+Visibility
+|                  :                 :                :                  
+|                  :             Customer             :                  
+|                  :                 :\               :                  
+|                  :                 : \              :                  
+|                  :                 :  o Application :                  
+|                  :                 :  |             :                  
+|                  :                 :  |             :                  
+|                  :                 :  # Compute     :                  
+|                +---------------------------------------------+         
+|                | o Servers         :  o Virtual Machines   o Serverless
+|                +---------------------------------------------+         
+|                  :                 :                :                  
+|                  :                 :                :                  
+|                  :                 :                :                  
+|                  :                 :                :                  
+|                  :                 :                :                  
+|                  :                 :                :                  
+|                  :                 :                :                  
++------------------+-----------------+----------------+------------------
+       Genesis         Custom Built        Product         Commodity  Evolution

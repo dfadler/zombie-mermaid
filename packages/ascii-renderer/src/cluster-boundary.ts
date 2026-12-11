@@ -310,7 +310,7 @@ const STAIR_TRACK = 2
  * placement and before any edge is routed, so nothing else holds grid
  * coordinates yet.
  */
-function insertGridTrack(
+export function insertGridTrack(
   graph: AsciiGraph,
   axis: 'x' | 'y',
   at: number,
@@ -454,7 +454,10 @@ function planOne(
   if (
     exits.size < 2 &&
     !regions &&
-    !(exits.size === 1 && (only!.parallelLane?.total ?? 0) >= 3)
+    !(
+      exits.size === 1 &&
+      ((only!.parallelLane?.total ?? 0) >= 3 || clusterFlowGroup(graph, only!))
+    )
   )
     return null
 

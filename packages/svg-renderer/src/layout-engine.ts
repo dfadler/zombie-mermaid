@@ -55,6 +55,10 @@ import { layoutSimple } from './layout-engine/simple-layout.ts'
  */
 export type FlowchartLayoutOptions = FlowchartRenderOptions & {
   legacyNodeSizes?: boolean
+  /** Size ELK's edge-label boxes at this font size, leaving the drawn text at `fontSizes.edgeLabel`. */
+  layoutEdgeLabelFontSize?: number
+  /** Box edge labels as mermaid@12.3.0 does (text width by a 24px line) and space parallel edges as it does. Needs `layoutEdgeLabelFontSize`. */
+  mermaidLabelBoxes?: boolean
 }
 
 /**

@@ -8,7 +8,7 @@
 // read the layer, order and cross-axis centre (grid.ts).
 // ============================================================================
 
-import type { Direction } from '@zombie-mermaid/core'
+import type { Direction, MermaidGraph } from '@zombie-mermaid/core'
 import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
 import type {
   AsciiFace,
@@ -34,6 +34,12 @@ interface Path {
   from: string
   to: string
   points: { x: number; y: number }[]
+  /**
+   * The same edge routed with mermaid's real node sizes. The legacy sizes the
+   * hints are laid out with move a lone Z's bend from the gap's middle (where
+   * mermaid@12.3.0 puts it) to a quarter of the way; the bend is read from here.
+   */
+  bendPoints?: { x: number; y: number }[]
 }
 
 /** Centres closer than this on the flow axis share a layer (the topology check uses the same 20 px). */
@@ -41,6 +47,8 @@ export const LAYER_TOLERANCE = 20
 
 /** Ends within this many px along a face are one position. */
 const PORT_TOLERANCE = 0.5
+/** A bend within this of 0.5 is "the gap's middle". */
+const MIDDLE = 0.05
 
 const faceOf = (
   b: Box,
@@ -64,6 +72,35 @@ const faceOf = (
     R: Math.abs(p.x - (b.cx + b.w / 2)),
   }
   return (Object.keys(d) as AsciiFace[]).reduce((a, k) => (d[k] < d[a] ? k : a))
+}
+
+/**
+ * Where a route's longest cross-axis run lies along the flow axis, as a fraction
+ * of the way from its first point to its last (`AsciiEdgeHint.bend`), or
+ * `undefined` when it has none or starts and ends at one flow position.
+ */
+export function bendOf(
+  points: { x: number; y: number }[],
+  horizontal: boolean,
+): number | undefined {
+  const [m, c] = horizontal ? (['x', 'y'] as const) : (['y', 'x'] as const)
+  const from = points[0]![m]
+  const span = points[points.length - 1]![m] - from
+  if (Math.abs(span) < PORT_TOLERANCE) return undefined
+  let at: number | undefined
+  let longest = 0
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!
+    const b = points[i]!
+    const len = Math.abs(b[c] - a[c])
+    if (Math.abs(b[m] - a[m]) < PORT_TOLERANCE && len > longest) {
+      longest = len
+      at = a[m]
+    }
+  }
+  return at === undefined
+    ? undefined
+    : Math.min(1, Math.max(0, (at - from) / span))
 }
 
 /**
@@ -160,12 +197,20 @@ export function buildHints(
   const edges: AsciiLayoutHints['edges'] = []
   raw.forEach((r, index) => {
     if (!r) return
+    const own = bendOf(r.p.points, horizontal)
+    const real = r.p.bendPoints && bendOf(r.p.bendPoints, horizontal)
+    // Only the gap's middle is taken from the real-size route: elsewhere (a jog
+    // at a cluster border, say) it differs from mermaid@12.3.0 as often as the
+    // legacy one does, and `System Architecture` F->I got further from it.
+    const bend =
+      real !== undefined && Math.abs(real - 0.5) < MIDDLE ? real : own
     edges.push({
       index,
       from: r.p.from,
       to: r.p.to,
       start: { face: r.s.face, order: orderOf(r.p.from, r.s) },
       end: { face: r.e.face, order: orderOf(r.p.to, r.e) },
+      ...(bend === undefined ? {} : { bend }),
     })
   })
   return { nodes, edges }
@@ -181,10 +226,50 @@ const attempt = (f: () => AsciiLayoutHints): AsciiLayoutHints | undefined => {
   }
 }
 
+/**
+ * A left-to-right flow with a cluster whose edges leave it for one target, three or
+ * more of them: mermaid@12.3.0 draws those round the target, and where the target sits
+ * against the cluster decides which way each goes. Its own layout (not the legacy
+ * node sizes the other hints keep) puts the target there (#2886).
+ */
+function hasClusterFan(graph: MermaidGraph): boolean {
+  if (
+    graph.stateDiagram ||
+    (graph.direction !== 'LR' && graph.direction !== 'RL')
+  ) {
+    return false
+  }
+  const clusters = new Set<string>()
+  const collect = (sgs: MermaidGraph['subgraphs']): void => {
+    for (const sg of sgs) {
+      clusters.add(sg.id)
+      collect(sg.children)
+    }
+  }
+  collect(graph.subgraphs)
+  const counts = new Map<string, number>()
+  for (const e of graph.edges) {
+    if (!clusters.has(e.source)) continue
+    const key = `${e.source}\0${e.target}`
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+  return [...counts.values()].some((n) => n >= 3)
+}
+
 export const asciiLayoutProvider: AsciiLayoutProvider = {
   graph: (graph) =>
     attempt(() => {
-      const pos = layoutFlowchartSync(graph, { legacyNodeSizes: true })
+      // mermaid@12.3.0 draws flowchart node labels at 16px and boxes edge labels at 16px.
+      const mermaidSizes = !hasClusterFan(graph)
+        ? {}
+        : { fontSizes: { nodeLabel: 16 }, layoutEdgeLabelFontSize: 16 }
+      const real = layoutFlowchartSync(graph, {
+        legacyNodeSizes: false,
+        ...mermaidSizes,
+      })
+      const pos = hasClusterFan(graph)
+        ? real
+        : layoutFlowchartSync(graph, { legacyNodeSizes: true })
       return buildHints(
         pos.nodes.map((n) => ({
           id: n.id,
@@ -194,10 +279,12 @@ export const asciiLayoutProvider: AsciiLayoutProvider = {
           h: n.height,
           diamond: n.shape === 'diamond',
         })),
-        pos.edges.map((e) => ({
+        pos.edges.map((e, i) => ({
           from: e.source,
           to: e.target,
           points: e.points,
+          // Same graph, same edge order in both layouts.
+          bendPoints: real.edges[i]?.points,
         })),
         graph.direction,
         pos.groups.map((g) => ({

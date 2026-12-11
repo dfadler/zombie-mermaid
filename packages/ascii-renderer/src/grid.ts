@@ -46,6 +46,7 @@ import {
 import { analyzeEdgeBundles, processBundles } from './edge-bundling.ts'
 import { createPathBudget } from './pathfinder.ts'
 import { planClusterExits, widenClusterGutters } from './cluster-boundary.ts'
+import { fanExitRows, planClusterFans } from './cluster-fans.ts'
 import {
   blockUnrelatedFrames,
   unblock,
@@ -124,7 +125,11 @@ export function gridToDrawingCoord(
   const colW = graph.columnWidth.get(target.x) ?? 0
   const rowH = graph.rowHeight.get(target.y) ?? 0
   return {
-    x: x + Math.floor(colW / 2) + graph.offsetX,
+    x:
+      x +
+      Math.floor(colW / 2) +
+      graph.offsetX +
+      (graph.rankShift?.get(target.y) ?? 0),
     y: y + Math.floor(rowH / 2) + graph.offsetY,
   }
 }
@@ -263,12 +268,51 @@ function diamondFaceRows(graph: AsciiGraph, node: AsciiNode): number {
 }
 
 /**
+ * Cells a plain node's side face needs when ELK ends more than three edges on
+ * it (a hub with back edges): one cell per end, so each lands on ELK's face
+ * with an arrowhead of its own. 0 when the label's own height holds them.
+ */
+function hintedFaceCells(graph: AsciiGraph, node: AsciiNode): number {
+  if (
+    node.shape === 'diamond' ||
+    !graph.edgeHints ||
+    graph.config.graphDirection !== 'LR'
+  )
+    return 0
+  const count = { L: 0, R: 0 }
+  for (const e of graph.edges) {
+    const h = graph.edgeHints.get(e)
+    if (!h || e.from === e.to) continue
+    for (const [n, f] of [
+      [e.from, h.start.face],
+      [e.to, h.end.face],
+    ] as const)
+      if (n === node && (f === 'L' || f === 'R')) count[f]++
+  }
+  const most = Math.max(count.L, count.R)
+  return Math.max(most > 3 ? most : 0, fanExitRows(graph, node))
+}
+
+/**
+ * An edge whose end lies on a face that grew a cell per end (`hintedFaceCells`):
+ * its ends share the face's gutter cell in the grid and are given cells of their
+ * own after routing, so the overlap there is not a conflict to detour round.
+ */
+function onCrowdedFace(graph: AsciiGraph, edge: AsciiEdge): boolean {
+  return (
+    edge.hintedFaces === true &&
+    (hintedFaceCells(graph, edge.from) > 0 ||
+      hintedFaceCells(graph, edge.to) > 0)
+  )
+}
+
+/**
  * How many self-loops ELK hooks out of `node`'s left face (TD) or top face (LR), when
  * there are duplicates to nest (#2913); 0 for a single loop, which keeps the
  * node's own size. A loop of a node inside a subgraph is routed another way.
  */
 function nestedLoops(graph: AsciiGraph, node: AsciiNode): number {
-  const dir = graph.config.graphDirection
+  const dir = getEffectiveDirection(graph, node)
   if (!graph.edgeHints || (dir !== 'TD' && dir !== 'LR')) return 0
   const face = dir === 'TD' ? 'L' : 'T'
   const n = graph.edges.filter((e) => {
@@ -289,7 +333,7 @@ function nestedLoops(graph: AsciiGraph, node: AsciiNode): number {
  * legs on its own hook's row (an LR label sits in the row between two legs).
  */
 export function nestStride(graph: AsciiGraph, node: AsciiNode): number {
-  if (graph.config.graphDirection !== 'TD') return 2
+  if (getEffectiveDirection(graph, node) !== 'TD') return 2
   const widest = widestLoopLabel(graph, node)
   return widest ? 3 + widest : 2
 }
@@ -309,7 +353,7 @@ function widestLoopLabel(graph: AsciiGraph, node: AsciiNode): number {
  * clear of the border.
  */
 export function nestInset(graph: AsciiGraph, node: AsciiNode): number {
-  if (graph.config.graphDirection !== 'TD') return 2
+  if (getEffectiveDirection(graph, node) !== 'TD') return 2
   return Math.max(2, Math.ceil(widestLoopLabel(graph, node) / 2) + 2)
 }
 
@@ -356,7 +400,7 @@ export function setColumnWidth(
   // #2913: N nested hooks have 2N ends on one face (left in TD, top in LR),
   // two cells apart.
   const nest = nestedLoops(graph, node)
-  const lr = graph.config.graphDirection === 'LR'
+  const lr = getEffectiveDirection(graph, node) === 'LR'
   for (let idx = 0; idx < colWidths.length; idx++) {
     const xCoord = gc.x + idx
     const current = graph.columnWidth.get(xCoord) ?? 0
@@ -381,6 +425,7 @@ export function setColumnWidth(
             rowHeights[idx]!,
             strokeCells(false),
             slantRows,
+            hintedFaceCells(graph, node),
             !lr && nest ? 4 * nest - 1 : 0,
           )
         : rowHeights[idx]!
@@ -578,6 +623,7 @@ function rerouteAroundStyleConflicts(
     hintedLane: edge.hintedLane,
     hintedFaces: edge.hintedFaces,
     gutterBack: edge.gutterBack,
+    clusterFan: edge.clusterFan,
   }
   try {
     for (let i = 0; i < MAX_STYLE_CONFLICT_REROUTES; i++) {
@@ -593,7 +639,10 @@ function rerouteAroundStyleConflicts(
         ) ??
         // A lane already keeps off other edges' runs (`runTaken`); the stem
         // it shares with a chain partner is split by port-offsets.ts.
-        (edge.parallelLane?.index || edge.faceLane || edge.hintedLane
+        (edge.parallelLane?.index ||
+        edge.faceLane ||
+        edge.hintedLane ||
+        onCrowdedFace(graph, edge)
           ? null
           : findUnrelatedOverlap(
               nodeOnlyGrid,
@@ -617,6 +666,7 @@ function rerouteAroundStyleConflicts(
         hintedLane,
         hintedFaces,
         gutterBack,
+        clusterFan,
       } = edge
       determinePath(graph, edge)
       // With the conflict cell blocked, no clear route may remain, and
@@ -649,6 +699,7 @@ function rerouteAroundStyleConflicts(
           hintedLane,
           hintedFaces,
           gutterBack,
+          clusterFan,
         })
         return
       }
@@ -878,6 +929,14 @@ function calculateSubgraphBoundingBox(
       const d = gridToDrawingCoord(graph, p)
       minX = Math.min(minX, d.x)
       maxX = Math.max(maxX, d.x)
+    }
+    // #3068: an unhinted loop's run below its node (LR) or past it must stay
+    // inside the wall too, not share its row.
+    if (edge.from === edge.to) {
+      for (const p of edge.path) {
+        const d = gridToDrawingCoord(graph, p)
+        maxY = Math.max(maxY, d.y)
+      }
     }
     // #2913: a hook beside a node (left, in TD) or over it (top, in LR) lies in
     // its gutter, which is a margin cell when the node is first: the frame
@@ -2624,6 +2683,91 @@ function retargetRegionClusterEdges(
   }
 }
 
+/**
+ * ELK centres the node that feeds a composite of concurrent regions (`[*] --> W`)
+ * or takes its exit on the frame, and mermaid draws it there. The grid slots
+ * come from ELK's centres at a fixed scale, so with regions of unequal drawn
+ * width the slot is the line between two region tracks, which is not the
+ * frame's middle. Once the frames are sized, slide the lone column of nodes on
+ * that side of the frame (every node on it in one column, no other edge
+ * crossing it) so it stands on the frame's middle cell (#2962).
+ */
+function centreFlowOnRegionFrames(
+  graph: AsciiGraph,
+  hints: AsciiLayoutHints,
+  refresh: () => void,
+): void {
+  // ELK's own centre for the feeding node is off by more than a cell in LR and
+  // RL, so nothing is slid there; the vertical flows are the ones that shift.
+  if (graph.config.graphDirection === 'LR') return
+  const flow = (c: GridCoord): number => c.y
+  const mid = (n: AsciiNode): number => {
+    const gc = requireGridCoord(n)
+    return gridToDrawingCoord(graph, { x: gc.x + 1, y: gc.y }).x
+  }
+  const limit = [...graph.columnWidth.values()].reduce((s, w) => s + w, 0)
+  const shifts = new Map<number, number>()
+  for (const edge of graph.edges) {
+    for (const entry of [true, false]) {
+      const sg = entry ? edge.clusterTarget : edge.clusterSource
+      if (!sg?.children.some((c) => c.region)) continue
+      const out = entry ? edge.from : edge.to
+      const members = nodesOf(sg)
+      // Every node has a hint here (`trackSlots` gives up otherwise). A member
+      // ELK gave no size to leaves the centre NaN, which the test below skips.
+      const h = hints.nodes.get(out.name)!
+      const hm = members.map((m) => hints.nodes.get(m.name)!)
+      const lo = Math.min(...hm.map((x) => x.cross - x.size / 2))
+      const hi = Math.max(...hm.map((x) => x.cross + x.size / 2))
+      if (!(Math.abs(h.cross - (lo + hi) / 2) <= 1)) continue
+      const delta = Math.floor((sg.minX + sg.maxX) / 2) - mid(out)
+      // Slots lean toward the lower columns, so the shift is rightward; a
+      // leftward one could take a self-loop leg off the canvas, so it is skipped.
+      if (delta <= 0) continue
+      const rails = members.map((m) => flow(requireGridCoord(m)))
+      const first = Math.min(...rails)
+      const last = Math.max(...rails) + 2
+      const inBand = (f: number): boolean => (entry ? f < first : f > last)
+      const column = graph.nodes.filter((n) =>
+        inBand(flow(requireGridCoord(n))),
+      )
+      const at = mid(out)
+      const bounds = column.map((n) => {
+        const d = n.drawingCoord!
+        const w = n.drawing!.length
+        return [d.x, d.x + w - 1]
+      })
+      if (
+        column.some((n) => mid(n) !== at) ||
+        bounds.some(([, b]) => b! + delta >= limit)
+      )
+        continue
+      const crossing = graph.edges.some((e) => {
+        if (e === edge) return false
+        const inside = e.path.filter((c) => inBand(flow(c))).length
+        return inside > 0 && inside < e.path.length
+      })
+      if (crossing) continue
+      let farthest = 0
+      if (!entry) {
+        for (const n of graph.nodes)
+          farthest = Math.max(farthest, flow(requireGridCoord(n)) + 2)
+        for (const e of graph.edges)
+          for (const c of e.path) farthest = Math.max(farthest, flow(c))
+      }
+      const from = entry ? 0 : last + 1
+      const to = entry ? first - 1 : farthest
+      let free = true
+      for (let f = from; f <= to; f++) if (shifts.has(f)) free = false
+      if (!free) continue
+      for (let f = from; f <= to; f++) shifts.set(f, delta)
+    }
+  }
+  if (shifts.size === 0) return
+  graph.rankShift = shifts
+  refresh()
+}
+
 const MIRROR: Record<string, Record<AsciiFace, AsciiFace>> = {
   RL: { T: 'T', B: 'B', L: 'R', R: 'L' },
   BT: { T: 'B', B: 'T', L: 'L', R: 'R' },
@@ -2633,8 +2777,9 @@ const MIRROR: Record<string, Record<AsciiFace, AsciiFace>> = {
 function gridEdgeHints(
   graph: AsciiGraph,
   hints: AsciiLayoutHints,
+  rootMirror = true,
 ): Map<AsciiEdge, AsciiEdgeHint> {
-  const mirror = MIRROR[graph.parsed!.direction]
+  const mirror = rootMirror ? MIRROR[graph.parsed!.direction] : undefined
   // The provider lists edges in the layout's order, which is not the parsed
   // order (self-loops come last), so an edge takes the next hint for its own
   // pair of nodes.
@@ -2665,6 +2810,12 @@ function gridEdgeHints(
  */
 const SLOT_GAP = 40
 
+/** Part of a slot unit ELK's cross-axis gap must reach to keep a snapped tie apart. */
+const TIE_GAP = 0.3
+
+/** The most edge ends a node may have and still move to keep a tie apart. */
+const TIE_MAX_ENDS = 3
+
 /**
  * Grid slot of every node from ELK's layer and cross-axis centre. The flow
  * coordinate is `layer * 4`. The cross coordinate scales ELK's centre so a
@@ -2688,7 +2839,22 @@ function trackSlots(
   const origin = Math.min(...rows.map((r) => r.h.cross))
   const cell = (r: { h: AsciiNodeHint }): number =>
     2 * Math.round(((r.h.cross - origin) / unit) * 2)
+  // A back edge between nodes that snap to one cell, though ELK puts them
+  // `TIE_GAP` of a unit apart, would draw its jog and riser the same length:
+  // the lower end takes the next slot down, so ELK's longer riser survives.
   const lr = graph.config.graphDirection === 'LR'
+  const lowered = new Set<string>()
+  for (const e of hints.edges) {
+    const a = hints.nodes.get(e.from)
+    const b = hints.nodes.get(e.to)
+    if (!lr || !a || !b || a.layer <= b.layer) continue
+    if (cell({ h: a }) !== cell({ h: b })) continue
+    if (Math.abs(a.cross - b.cross) < TIE_GAP * unit) continue
+    const moved = a.cross > b.cross ? e.from : e.to
+    // A node with many ends keeps its slot: moving it re-rows every one of them.
+    const ends = hints.edges.filter((o) => o.from === moved || o.to === moved)
+    if (ends.length <= TIE_MAX_ENDS) lowered.add(moved)
+  }
   const slots = new Map<AsciiNode, GridCoord>()
   const byLayer = new Map<number, typeof rows>()
   for (const r of rows)
@@ -2697,7 +2863,7 @@ function trackSlots(
     let next = 0
     const flow = layer * 4
     for (const r of members.sort((a, b) => a.h.order - b.h.order)) {
-      const at = Math.max(cell(r), next)
+      const at = Math.max(cell(r) + (lowered.has(r.node.name) ? 2 : 0), next)
       next = at + 4
       slots.set(r.node, lr ? { x: flow, y: at } : { x: at, y: flow })
     }
@@ -2876,6 +3042,40 @@ export function createMapping(graph: AsciiGraph): void {
     for (const [node, at] of slots) reserveSpotInGrid(graph, node, at)
   }
   graph.edgeHints = slots && hints ? gridEdgeHints(graph, hints) : undefined
+  // #3053: a frame with its own direction keeps the grid's placement, but its
+  // members' self-loops still take ELK's hooks (one per loop, nested). The hint
+  // layout draws a loop by its frame's direction, as mermaid does (#2913), and
+  // the frame is drawn in its own orientation (`flipSubgraphRegions` undoes the
+  // root's flip), so the root's mirror does not apply to its loops.
+  if (hints && !slots && graph.subgraphs.some((sg) => sg.direction)) {
+    const loops = new Map<AsciiEdge, AsciiEdgeHint>()
+    for (const [e, h] of gridEdgeHints(graph, hints, false))
+      if (e.from === e.to && getNodeSubgraph(graph, e.from)?.direction)
+        loops.set(e, h)
+    // The layout runs a loop's ends against the reading order in an RL or BT
+    // frame; the grid draws the frame in its own orientation and the flips then
+    // undo that, so the ends reach it reversed only where the root flips along
+    // the frame's axis (RL root: LR/RL frames; BT root: TD/BT frames).
+    const root = graph.parsed!.direction
+    const key = (e: AsciiEdge, end: AsciiEdgeEndHint): string =>
+      `${e.from.name}${end.face}`
+    const top = new Map<string, number>()
+    for (const [e, h] of loops)
+      for (const end of [h.start, h.end])
+        top.set(key(e, end), Math.max(top.get(key(e, end)) ?? 0, end.order))
+    const turn = (e: AsciiEdge, end: AsciiEdgeEndHint): AsciiEdgeEndHint => {
+      const d = getNodeSubgraph(graph, e.from)!.rawDirection
+      const horizontal = d === 'LR' || d === 'RL'
+      const laidOutReversed = d === 'RL' || d === 'BT'
+      const rootFlips = horizontal ? root === 'RL' : root === 'BT'
+      return laidOutReversed === rootFlips
+        ? end
+        : { ...end, order: top.get(key(e, end))! - end.order }
+    }
+    for (const [e, h] of loops)
+      loops.set(e, { ...h, start: turn(e, h.start), end: turn(e, h.end) })
+    if (loops.size > 0) graph.edgeHints = loops
+  }
 
   // Place external root nodes
   // A source lowered beside its child (#3001) goes first, and the level-0
@@ -3077,6 +3277,7 @@ export function createMapping(graph: AsciiGraph): void {
   // common flow-side stub — see cluster-boundary.ts. Needs the lane tags
   // above (parallel-lane edges keep lane routing) and the final node
   // placement, and runs before any edge is routed.
+  planClusterFans(graph)
   planClusterExits(graph)
 
   // Analyze edges for bundling (parallel links like A & B --> C)
@@ -3168,11 +3369,13 @@ export function createMapping(graph: AsciiGraph): void {
       edge,
       requireGridCoord(edge.from),
     )
+    // A track the loop only passes through has no entry (increaseGridSizeForPath
+    // seeds waypoints only); `undefined + 2` was NaN and crashed mkCanvas.
     for (const x of cols) {
-      graph.columnWidth.set(x, graph.columnWidth.get(x)! + 2)
+      graph.columnWidth.set(x, (graph.columnWidth.get(x) ?? 0) + 2)
     }
     for (const y of rows) {
-      graph.rowHeight.set(y, graph.rowHeight.get(y)! + 2)
+      graph.rowHeight.set(y, (graph.rowHeight.get(y) ?? 0) + 2)
     }
   }
 
@@ -3248,6 +3451,7 @@ export function createMapping(graph: AsciiGraph): void {
   if (widenGapsForFrameTitles(graph)) widenForTitles()
   widenGapsForFrameTitles(graph)
   widenFrameGutters(graph, frameAvoidingEdges, refreshBoxes)
+  if (hints && slots) centreFlowOnRegionFrames(graph, hints, refreshBoxes)
   offsetDrawingForSubgraphs(graph)
 
   // Set canvas size, now covering the offset computed above.

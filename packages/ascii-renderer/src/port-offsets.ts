@@ -28,6 +28,7 @@
 // geometry and count as fixed occupants of the position they use.
 // ============================================================================
 
+import { FAN_PITCH } from './cluster-fans.ts'
 import type { AsciiEdge, AsciiGraph, AsciiNode, GridCoord } from './types.ts'
 import {
   gridToDrawingCoord,
@@ -269,6 +270,9 @@ function attachesAt(
       drawing[pos - dc.x + 1]?.[geo.border],
     ]
     const inner = next.find((c) => c === '╲' || c === '╱')
+    // A fork/join bar is solid along its whole width.
+    if (run.node.shape === 'fork-join' && (ch === '█' || ch === '#'))
+      return true
     return (
       ch === '─' ||
       ch === '-' ||
@@ -721,7 +725,14 @@ export function withPortShifts<T>(graph: AsciiGraph, run: () => T): T {
 
 function computePortShifts(graph: AsciiGraph): Map<AsciiEdge, PortShift> {
   const result = new Map<AsciiEdge, PortShift>()
-  if (graph.edges.length < 2) return result
+  // #3158: a lone self-loop on a decision still gets its ends placed, on the
+  // two slants beside the vertex, not on the vertex row and the row below.
+  const [only] = graph.edges
+  if (
+    graph.edges.length < 2 &&
+    !(only?.from === only?.to && only?.from.shape === 'diamond')
+  )
+    return result
   const shiftedRun = (run: PortRun): ShiftedRun => ({
     axis: run.axis,
     line: run.line,
@@ -904,7 +915,7 @@ function computePortShifts(graph: AsciiGraph): Map<AsciiEdge, PortShift> {
 
   const diamond = spreadDiamondFaces(graph, runs)
   const split = splitLabeledArrivals(runs)
-  const spread = spreadParallelEdges(runs, rolesAt, portOf)
+  const spread = spreadParallelEdges(runs, rolesAt, portOf, slotEdges)
   const landings = separateFanIns(
     graph,
     runs,
@@ -965,9 +976,94 @@ function computePortShifts(graph: AsciiGraph): Map<AsciiEdge, PortShift> {
     }
   }
   spreadFaceLaneRuns(graph, result)
+  spreadClusterFanRuns(graph, result)
   nestDecisionDuplicates(graph, diamond, result)
-  if (graph.edgeHints) planJogRows(graph, result)
+  if (graph.edgeHints) {
+    longerRisers(graph, result)
+    planJogRows(graph, result)
+    shortenDenseRisers(graph, result)
+  }
   return result
+}
+
+/**
+ * A back stroke of a facing pair that bends beside its target (`denseRiser`):
+ * its riser is one grid row down, which draws as many rows as that grid row is
+ * tall. Mermaid's is a few pixels, so pull the run into the target and the
+ * riser's far end one row from the source's.
+ */
+function shortenDenseRisers(
+  graph: AsciiGraph,
+  result: Map<AsciiEdge, PortShift>,
+): void {
+  for (const edge of graph.edges) {
+    if (!edge.denseRiser || edge.path.length !== 4) continue
+    const shift = result.get(edge) ?? { start: 0, end: 0 }
+    const d = drawnPath(graph, edge, shift)
+    const by = Math.max(0, d[2]!.y - d[1]!.y - 1)
+    const points = shift.points ?? edge.path.map(() => ({ x: 0, y: 0 }))
+    for (const k of [2, 3]) points[k]!.y -= by
+    result.set(edge, { ...shift, points })
+  }
+}
+
+/**
+ * A back edge ELK bends beside its target (`AsciiEdgeHint.bend` past the middle)
+ * has the riser the longer vertical leg. Its two ends often share one grid row
+ * (the source and the hub snap to a slot), so the jog and the riser come out as
+ * long as each other and read as bending beside the source. Real mermaid has its
+ * ports a few pixels apart; move the source's port one cell toward the run, where
+ * the face has a free cell for it (#3230).
+ */
+function longerRisers(
+  graph: AsciiGraph,
+  result: Map<AsciiEdge, PortShift>,
+): void {
+  if (graph.config.graphDirection !== 'LR') return
+  for (const edge of graph.edges) {
+    const p = edge.path
+    const bend = graph.edgeHints?.get(edge)?.bend
+    if (
+      bend === undefined ||
+      bend < 0.5 ||
+      !edge.hintedFaces ||
+      edge.parallelLane ||
+      p.length !== 6 ||
+      p[0]!.x <= p[5]!.x ||
+      p[0]!.y !== p[1]!.y ||
+      p[2]!.y === p[1]!.y
+    )
+      continue
+    const run = startRun(edge)
+    const shift = result.get(edge)
+    if (!run || run.axis !== 'h' || run.side !== 'left' || !shift) continue
+    const d = drawnPath(graph, edge, shift)
+    const jog = Math.abs(d[2]!.y - d[1]!.y)
+    if (Math.abs(d[4]!.y - d[3]!.y) > jog || jog < 2) continue
+    const next = shift.start + sign(d[2]!.y - d[1]!.y)
+    const geo = portGeometry(graph, run)
+    const row = d[0]!.y + sign(d[2]!.y - d[1]!.y)
+    if (
+      !geo ||
+      !attachesAt(run, geo.centre + next, geo, true) ||
+      graph.edges.some((o) => {
+        if (o === edge) return false
+        const od = drawnPath(graph, o, result.get(o))
+        return (
+          (o.from === edge.from && od[0]!.y === row) ||
+          (o.to === edge.from && od[od.length - 1]!.y === row)
+        )
+      })
+    )
+      continue
+    // A diamond's slant lies one cell deeper on the new row: the stroke starts
+    // on the slant there, as `applyOffsets` places it.
+    const points = shift.points
+    if (run.node.shape === 'diamond' && points) {
+      points[0]!.x += slantDepth(run, next) - slantDepth(run, shift.start)
+    }
+    result.set(edge, { ...shift, start: next, points })
+  }
 }
 
 /**
@@ -1047,6 +1143,24 @@ function raiseFlowFanBars(
     const d = (lr ? from.x : from.y) + size + 1 - (lr ? at.x : at.y)
     /* v8 ignore next */
     if (d >= 0) continue
+    // Raising the bar lengthens the run on the target's side of it: it must not
+    // now run through a node between the two layers (a long edge's bend sits
+    // beside its target on purpose, where the column past the nodes is free).
+    const [mainAt, crossAt] = lr ? (['x', 'y'] as const) : (['y', 'x'] as const)
+    const lo = requireGridCoord(edge.from)[mainAt] + 2
+    const hi = p[1]![mainAt]
+    const blocked = graph.nodes.some((n) => {
+      const g = requireGridCoord(n)
+      return (
+        n !== edge.from &&
+        n !== edge.to &&
+        g[crossAt] <= p[2]![crossAt] &&
+        p[2]![crossAt] <= g[crossAt] + 2 &&
+        g[mainAt] + 2 > lo &&
+        g[mainAt] < hi
+      )
+    })
+    if (blocked) continue
     const shift = result.get(edge) ?? { start: 0, end: 0 }
     const points = shift.points ?? p.map(() => ({ x: 0, y: 0 }))
     for (const i of [1, 2]) points[i]![lr ? 'x' : 'y'] = d
@@ -1066,6 +1180,10 @@ export interface Jog {
   far: number
   /** Bend row of the grid path, before any shift. */
   base: number
+  /** Where ELK bends it, 0 at the gap's first side to 1 at its far side (`AsciiEdgeHint.bend`). */
+  want?: number
+  /** `want` as a drawn row, on the scale from the gap's first face to its far one (set by the planner). */
+  aim?: number
 }
 
 const spanOf = (j: Jog): [number, number] => [
@@ -1085,7 +1203,12 @@ const sharesTrunk = (a: Jog, b: Jog): boolean =>
 function jogCost(jogs: Jog[], rows: number[], lo: number): number {
   let cost = 0
   for (let i = 0; i < jogs.length; i++) {
-    cost += (rows[i]! - lo) * 0.01
+    const aim = jogs[i]!.aim
+    // Beside the end ELK bends it by when it says, else the first side.
+    cost +=
+      aim === undefined
+        ? (rows[i]! - lo) * 0.01
+        : Math.abs(rows[i]! - aim) * 0.05
     const [a0, a1] = spanOf(jogs[i]!)
     for (let j = i + 1; j < jogs.length; j++) {
       const [b0, b1] = spanOf(jogs[j]!)
@@ -1114,8 +1237,28 @@ function jogCost(jogs: Jog[], rows: number[], lo: number): number {
   return cost
 }
 
+/**
+ * `jogCost` reads only each jog's `near` and `far`, so the answer is a pure
+ * function of those, `lo` and `hi`. The planner asks for the same gap again on
+ * every re-route of an unchanged layout (1156 searches for 8 distinct gaps in
+ * the LR "Five Cluster Exit Siblings" sample, #3093), and each is up to 6^6
+ * cost evaluations: memoize it.
+ */
+const jogRowsCache = new Map<string, number[]>()
+const JOG_ROWS_CACHE_MAX = 500
+
 /** The rows `lo..hi` that cost least for these jogs: exhaustive for the few a gap holds, else coordinate descent. */
 export function bestJogRows(jogs: Jog[], lo: number, hi: number): number[] {
+  const key = `${lo},${hi}|${jogs.map((j) => `${j.near},${j.far},${j.aim}`).join(';')}`
+  const hit = jogRowsCache.get(key)
+  if (hit) return [...hit]
+  const rows = searchJogRows(jogs, lo, hi)
+  if (jogRowsCache.size >= JOG_ROWS_CACHE_MAX) jogRowsCache.clear()
+  jogRowsCache.set(key, rows)
+  return [...rows]
+}
+
+function searchJogRows(jogs: Jog[], lo: number, hi: number): number[] {
   const n = jogs.length
   const count = hi - lo + 1
   let best = jogs.map(() => lo)
@@ -1187,6 +1330,24 @@ function planJogRows(
     const d = drawnPath(graph, edge, shift).slice(at)
     // Near leg: the one on the side of the gap its grid row lies after.
     const forward = p[0]![main] < p[3]![main]
+    // A flow-face fan-out edge keeps its label on the drop
+    // (`determineLabelLine`) and room for the arrowhead past the bend: it
+    // follows ELK only where ELK bends it mid-gap (mermaid@12.3.0 does for a
+    // hub's strokes), not beside its target.
+    const hint =
+      edge.from.shape !== 'diamond' &&
+      edge.to.shape !== 'diamond' &&
+      !edge.clusterSource &&
+      !edge.clusterTarget
+        ? graph.edgeHints?.get(edge)?.bend
+        : undefined
+    const bend =
+      hint !== undefined &&
+      lr &&
+      leavesRightFace(graph, edge, 'LR') &&
+      Math.abs(hint - 0.5) > 0.05
+        ? undefined
+        : hint
     const [n, f] = forward ? [d[0]!, d[3]!] : [d[3]!, d[0]!]
     const jog: Jog = {
       edge,
@@ -1195,13 +1356,19 @@ function planJogRows(
       near: n[cross],
       far: f[cross],
       base: lineToDrawing(graph, p)[1]![main],
+      ...(bend === undefined ? {} : { want: forward ? bend : 1 - bend }),
     }
     const g = p[1]![main]
     gaps.set(g, [...(gaps.get(g) ?? []), jog])
   }
   for (const [g, jogs] of gaps) {
     // A gap with more jogs than this keeps its shared rows: the search is cubic in them.
-    if (jogs.length < 2 || jogs.length > MAX_GAP_JOGS) continue
+    // One jog still moves when ELK says where it bends (below).
+    if (
+      jogs.length > MAX_GAP_JOGS ||
+      (jogs.length < 2 && jogs[0]!.want === undefined)
+    )
+      continue
     const size = (lr ? graph.columnWidth : graph.rowHeight).get(g) ?? 0
     const first =
       lineToDrawing(graph, [{ x: g, y: g }])[0]![main] - Math.floor(size / 2)
@@ -1209,11 +1376,16 @@ function planJogRows(
     const wall = Math.max(
       first,
       ...jogs.map((j) =>
-        j.edge.clusterSource ? j.edge.clusterSource.maxY : first,
+        j.edge.clusterSource
+          ? j.edge.clusterSource[lr ? 'maxX' : 'maxY']
+          : first,
       ),
     )
     const lo = wall + 1
     const hi = first + size - 2
+    // ELK's fraction is of the way between the two node faces, one cell beyond the gap each side.
+    for (const j of jogs)
+      if (j.want !== undefined) j.aim = first - 1 + j.want * (size + 1)
     const shared = jogs.some((a, i) =>
       jogs.some((b, j) => {
         const [a0, a1] = spanOf(a)
@@ -1223,7 +1395,19 @@ function planJogRows(
         )
       }),
     )
-    if (!shared) continue
+    if (!shared) {
+      // Nothing merges: move each jog that has an ELK bend to its row, no widening.
+      if (hi < lo || jogs.every((j) => j.want === undefined)) continue
+      const rows = bestJogRows(jogs, lo, hi)
+      jogs.forEach((jog, i) => {
+        if (jog.want === undefined) return
+        const shift = result.get(jog.edge) ?? { start: 0, end: 0 }
+        const points = shift.points ?? jog.edge.path.map(() => ({ x: 0, y: 0 }))
+        for (const k of [1, 2]) points[jog.at + k]![main] = rows[i]! - jog.base
+        result.set(jog.edge, { ...shift, points })
+      })
+      continue
+    }
     // Rows for every jog to have its own, with a clear row between and room
     // for a label and the arrowhead: what the gap is widened to (also when it
     // has no usable row yet).
@@ -1294,6 +1478,65 @@ function spreadFaceLaneRuns(
   }
 }
 
+/**
+ * Draw the rise, run and drop of the cluster-exit fans (cluster-fans.ts) each
+ * on a row and column of its own, the outermost of a side farthest out, so the
+ * nested routes never cross. Path points 1-2 are the rise, 2-3 the run, 3-4 the
+ * drop.
+ */
+function spreadClusterFanRuns(
+  graph: AsciiGraph,
+  result: Map<AsciiEdge, PortShift>,
+): void {
+  // Where each over or under exit's rise sits from the track's middle (negative: further left).
+  const rises = graph.edges.flatMap((e) => {
+    const f = e.clusterFan
+    return f && f.side !== 'beside'
+      ? [
+          {
+            target: f.target,
+            at: FAN_PITCH * (f.slot - (f.count - 1) / 2) + f.bias,
+          },
+        ]
+      : []
+  })
+  for (const e of graph.edges) {
+    const fan = e.clusterFan
+    if (!fan) continue
+    const shift: PortShift = { start: 0, end: 0, ...result.get(e) }
+    if (fan.side === 'beside') {
+      // The fan's leftmost rise column: an exit that drops beside the cluster takes it.
+      const x = Math.min(
+        0,
+        ...rises.filter((r) => r.target === fan.target).map((r) => r.at),
+      )
+      shift.points = [
+        { x: 0, y: 0 },
+        { x, y: 0 },
+        { x, y: 0 },
+        { x: 0, y: 0 },
+      ]
+      result.set(e, shift)
+      continue
+    }
+    // Negative for the outermost slot.
+    const o = FAN_PITCH * (fan.slot - (fan.count - 1) / 2) + fan.bias
+    const run = fan.side === 'over' ? o - fan.bias : -(o - fan.bias)
+    const drop = -(o - fan.bias)
+    // Keep the end shifts earlier placing gave (a diamond's slant).
+    const prior = shift.points
+    shift.points = [
+      { x: prior?.[0]?.x ?? 0, y: 0 },
+      { x: o, y: 0 },
+      { x: o, y: run },
+      { x: drop, y: run },
+      { x: drop, y: 0 },
+      { x: prior?.[5]?.x ?? 0, y: 0 },
+    ]
+    result.set(e, shift)
+  }
+}
+
 /** One end of a lane edge or self-loop on a node face, for `allocateFaces`. */
 interface FaceEnd {
   edge: AsciiEdge
@@ -1309,26 +1552,6 @@ const endsOf = (e: AsciiEdge): [PortRun | undefined, 'S' | 'E'][] => [
 ]
 
 const SIDE_FACE = { top: 'T', bottom: 'B', left: 'L', right: 'R' } as const
-
-/**
- * Both edges of a labelled reciprocal pair that bend (not straight strokes) run
- * along one bend row, so their labels land on the same run and print over each
- * other; a vertical flow gives each edge a jog row of its own (`planJogRows`,
- * #2888), a horizontal one does not yet, so there such a pair keeps the grid's
- * placement.
- */
-function labelledBentPair(graph: AsciiGraph, edge: AsciiEdge): boolean {
-  const other = graph.edges.find(
-    (o) => o !== edge && o.from === edge.to && o.to === edge.from,
-  )
-  return (
-    other !== undefined &&
-    edge.text !== '' &&
-    other.text !== '' &&
-    !runsOf(edge)?.straight &&
-    !runsOf(other)?.straight
-  )
-}
 
 /**
  * The faces whose every end is a plain edge with an ELK hint for that very
@@ -1377,8 +1600,6 @@ function hintedFaces(graph: AsciiGraph): Map<string, FaceEnd[]> {
       return { ...f, rank: flip ? -rank : rank }
     })
     if (list.length < 2 || ranked.some((r) => r === undefined)) continue
-    if (horizontal && list.some((f) => labelledBentPair(graph, f.edge)))
-      continue
     out.set(k, ranked as FaceEnd[])
   }
   return out
@@ -1441,25 +1662,41 @@ function allocateFaces(
     for (const [face, ends] of byFace) {
       const geo = portGeometry(graph, ends[0]!.run)
       const n = ends.length
-      if (n < 4 || !geo) continue
+      // Three ends are placed here only when every one is a straight stroke
+      // (between two decisions, say), which no other placing spreads; a bent one
+      // among them keeps its own placing.
+      if (
+        n < 3 ||
+        (n === 3 && !ends.every((f) => runsOf(f.edge)?.straight)) ||
+        !geo
+      )
+        continue
+      // Strokes leaving the node first, the arriving reciprocal's last: the order
+      // GitHub's mermaid draws (the pinned 12.3.0 puts the reciprocal first).
       ends.sort(
         (a, b) =>
           a.y - b.y ||
           (a.role === b.role ? 0 : a.role === 'S' ? -1 : 1) ||
           graph.edges.indexOf(a.edge) - graph.edges.indexOf(b.edge),
       )
-      // Adjacent slant rows, the vertex row too when the count is odd.
-      const offs = ends.map((_, i) =>
-        n % 2 ? i - (n - 1) / 2 : i - n / 2 + (i < n / 2 ? 0 : 1),
-      )
-      if (
-        !offs.every(
-          (o) =>
-            o === 0 ||
-            attachesAt(ends[0]!.run, geo.centre + o, geo, true, true),
-        )
-      )
-        continue
+      // The slant rows nearest the vertex, half above it and half below, the
+      // vertex row itself too when the count is odd. A taller decision has a
+      // vertex of two rows (neither takes a stroke but the centre one), so the
+      // rows are found, not counted off from the centre.
+      const rows: number[] = []
+      for (let p = geo.lo; p <= geo.hi; p++)
+        if (p !== geo.centre && attachesAt(ends[0]!.run, p, geo, true, true))
+          rows.push(p)
+      const above = rows.filter((p) => p < geo.centre).reverse()
+      const below = rows.filter((p) => p > geo.centre)
+      const half = Math.floor(n / 2)
+      /* v8 ignore next */
+      if (above.length < half || below.length < half) continue
+      const offs = [
+        ...above.slice(0, half).reverse(),
+        ...(n % 2 ? [geo.centre] : []),
+        ...below.slice(0, half),
+      ].map((p) => p - geo.centre)
       ends.forEach((f, i) => {
         f.rank = i
         if (!runsOf(f.edge)?.straight) return
@@ -1473,6 +1710,8 @@ function allocateFaces(
           [{ edge: f.edge, run, role }],
           [offs[i]!],
           shiftedRun,
+          false,
+          true,
         )
         ranked.delete(faceOf(run))
       })
@@ -1690,6 +1929,8 @@ function applyOffsets(
   offs: readonly number[],
   shiftedRun: (run: PortRun) => ShiftedRun,
   skipZero = false,
+  /** The ends are on a diamond's slants though no ELK rank orders them. */
+  slants = false,
 ): void {
   list.forEach((f, i) => {
     const by = offs[i]!
@@ -1704,7 +1945,11 @@ function applyOffsets(
     }
     // A stroke on a diamond's side slant starts on the slant, two cells inside
     // the border, not a gap away from it.
-    if (f.rank !== undefined && by !== 0 && f.run.node.shape === 'diamond') {
+    if (
+      (f.rank !== undefined || slants) &&
+      by !== 0 &&
+      f.run.node.shape === 'diamond'
+    ) {
       const d = slantDepth(f.run, by)
       if (f.run.axis === 'h' && d > 0) {
         shift.points ??= f.edge.path.map(() => ({ x: 0, y: 0 }))
@@ -1818,9 +2063,42 @@ function placeFace(
     if (ranked && diamond) {
       if (Math.abs(p - centre) > 1) continue
     }
-    if (attachesAt(run, p, geo, ranked)) cells.push(p)
+    // #2660: a decision's two branches leave its flow face from the lower
+    // slants, as mermaid@12.3.0 draws them, not as two stems under the vertex:
+    // the cell is the first one out whose row one in holds a slant glyph.
+    if (
+      ranked &&
+      run.node.shape === 'diamond' &&
+      run.axis === 'v' &&
+      (run.side === 'bottom' || run.side === 'top') &&
+      list.length === 2
+    ) {
+      const glyph =
+        run.node.drawing![p - run.node.drawingCoord!.x]?.[
+          geo.border + (run.side === 'top' ? 1 : -1)
+        ]
+      if (Math.abs(p - centre) >= 2 && glyph && '╲╱\\/'.includes(glyph))
+        cells.push(p)
+      continue
+    }
+    // Its entry face's vertex is a cell too (#2913): three ends take it and
+    // both slants. The flow face is `spreadDiamondFaces`'s.
+    if (
+      attachesAt(run, p, geo, ranked) ||
+      (ranked &&
+        diamond &&
+        run.side === 'left' &&
+        p === centre &&
+        list.length === 3)
+    )
+      cells.push(p)
   }
-  for (const gap of share ? [0] : [STROKE_SPACING, 1]) {
+  // A fan's entries are one row apart (mermaid's are 5px apart where its exits are 15px), so
+  // each leg into the target is longer than the one out of the cluster.
+  const fanEntry = list.some(
+    (f) => f.role === 'E' && f.edge.clusterFan !== undefined,
+  )
+  for (const gap of share ? [0] : fanEntry ? [1] : [STROKE_SPACING, 1]) {
     // A cell `r` may take: off other edges' cells (one of its role, if
     // sharing), how far from the centre, and the stems it would run across.
     const cost = (r: Route, p: number): number => {
@@ -2123,11 +2401,14 @@ function spreadParallelEdges(
   runs: ReadonlyMap<AsciiEdge, { r: EdgeRuns; s?: string; e?: string }>,
   rolesAt: ReadonlyMap<string, Set<'S' | 'E'>>,
   portOf: (key: string) => string,
+  slotEdges: ReadonlyMap<string, number>,
 ): Map<AsciiEdge, number> {
+  // One group per pair of ports, either way round: a plain reciprocal edge
+  // takes a stroke among a duplicate pair's (`reciprocalStrokes`).
   const groups = new Map<string, AsciiEdge[]>()
   for (const [edge, { r, s, e }] of runs) {
     if (!r.straight || !s || !e) continue
-    const key = `${s}>${e}`
+    const key = [portOf(s), portOf(e)].sort().join('>')
     const group = groups.get(key) ?? []
     group.push(edge)
     groups.set(key, group)
@@ -2135,10 +2416,29 @@ function spreadParallelEdges(
   const out = new Map<AsciiEdge, number>()
   for (const group of groups.values()) {
     const first = runs.get(group[0]!)!
-    const shared = [first.s!, first.e!].some(
-      (k) => rolesAt.get(portOf(k))!.size > 1,
+    // Another edge on either port. A mixed group (a duplicate pair with its
+    // reciprocal) holds both roles at its ports itself.
+    const shared = [first.s!, first.e!].some((k) => {
+      const port = portOf(k)
+      if (!mixed(group)) return rolesAt.get(port)!.size > 1
+      return (
+        [...slotEdges].reduce(
+          (n, [key, c]) => n + (portOf(key) === port ? c : 0),
+          0,
+        ) > group.length
+      )
+    })
+    // A plain reciprocal pair alone keeps its own routing: the strokes of a
+    // mixed group are spread only with a duplicate in one direction.
+    const duplicated = group.some(
+      (e) => group.filter((o) => o.from === e.from).length > 1,
     )
-    if (group.length < 2 || shared) continue
+    if (
+      group.length < 2 ||
+      shared ||
+      (mixed(group) && (!duplicated || first.r.start?.axis !== 'v'))
+    )
+      continue
     const offsetOf = (i: number): number =>
       STROKE_SPACING * i - STROKE_SPACING * ((group.length - 1) / 2)
     // `spreadsOnFaces` (edge-routing.ts) already checked the faces are wide
@@ -2147,6 +2447,10 @@ function spreadParallelEdges(
   }
   return out
 }
+
+/** Whether a group runs both ways between its nodes. */
+const mixed = (group: readonly AsciiEdge[]): boolean =>
+  group.some((e) => e.from !== group[0]!.from)
 
 /**
  * Give labeled edges that reach one port from opposite sides a stroke each.

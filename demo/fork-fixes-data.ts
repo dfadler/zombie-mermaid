@@ -1073,6 +1073,140 @@ export const allForkFixes: ForkFix[] = [
     lookFor:
       'Before: the `api` line stops as a stub at B’s wall and never reaches S. After: it runs through the gutter to S’s wall, as in mermaid 12.3.0.',
   },
+  {
+    id: 'ascii-lr-bypass-dip',
+    title: 'ASCII: the edge that skips a node ran straight through the row',
+    symptom:
+      'In a left-to-right flow, `A --> C` past `B` (with `A --> B --> C`) ran as a straight line along the row. mermaid@12.3.0 steps it off the row, under `B` (or over it when `B` sits below), and back into C’s left face.',
+    source: 'flowchart LR\n    A --> B\n    A --> C\n    B --> C',
+    fixCommit: 'cb7413b2e',
+    pr: 3121,
+    render: 'ascii',
+    lookFor:
+      'Before: `A → C` is one straight stroke along the row. After: it drops to the bottom border row, runs under `B`, and rises into `C`, as in mermaid 12.3.0.',
+  },
+  {
+    id: 'ascii-subgraph-self-loops-frame-direction',
+    title:
+      'ASCII: duplicate self-loops in a frame with its own direction drew one hook',
+    symptom:
+      'Two self-loops on a node inside a subgraph with its own `direction` drew a single hook out of the right face that crossed the frame’s bottom wall. mermaid@12.3.0 nests one hook per loop over the top of the node.',
+    source:
+      'flowchart TD\n  subgraph S\n    direction LR\n    a --> b\n    b --> b\n    b --> b\n  end',
+    fixCommit: '6e28ab48e',
+    pr: 3114,
+    render: 'ascii',
+    lookFor:
+      'Before: one hook leaves `b` to the right and sits on S’s bottom wall. After: two nested hooks run over the top of `b`, inside the frame, as in mermaid 12.3.0.',
+  },
+  {
+    id: 'ascii-sequence-wrap-long-words',
+    title:
+      'ASCII: a wrapped sequence word wider than the box ran past it whole',
+    symptom:
+      'With `wrap` on, a message or note word wider than the wrap width stayed on one line, and a `wrap:` participant name was not wrapped at all. mermaid@12.3.0 splits such a word mid-word with a trailing `-` and wraps the name inside a taller box.',
+    source:
+      'sequenceDiagram\n  participant A as wrap:Supercalifragilisticexpialidocious\n  participant B\n  A->>B: wrap: Supercalifragilisticexpialidocious_and_more_words here\n  Note over A: wrap: Pneumonoultramicroscopicsilicovolcanoconiosis is long',
+    fixCommit: '4858a6cfa',
+    pr: 3168,
+    render: 'ascii',
+    lookFor:
+      'Before: the long words stay whole and push the diagram wide. After: each splits with a trailing `-`, and the participant name wraps in its box, as in mermaid 12.3.0.',
+  },
+  {
+    id: 'theme-primary-color-derives-border',
+    title:
+      'themeVariables.primaryColor alone left the node border at the default',
+    symptom:
+      'With `theme: base` and only `primaryColor` set, the node fill changed but the border stayed the default grey. mermaid@12.3.0 also gives the border a darker, less saturated shade of the fill.',
+    source:
+      '%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffcc00"}}}%%\nflowchart LR\n  A[Alpha] --> B[Beta]',
+    fixCommit: '4a73b0871',
+    pr: 3191,
+    render: 'svg',
+    lookFor:
+      'Before: yellow nodes with the default border. After: the border is a darker olive, as in mermaid 12.3.0.',
+  },
+  {
+    id: 'theme-base-border-gradient',
+    title:
+      'theme: base drew a solid node border where mermaid draws a gradient',
+    symptom:
+      'With `theme: base`, mermaid@12.3.0 draws the node and subgraph border as a left-to-right gradient from the border colour to `primaryColor` with its hue shifted. The border here was a solid colour.',
+    source:
+      '%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffe0e0", "primaryBorderColor": "#00aa00"}}}%%\nflowchart LR\n  A[Alpha] --> B[Beta]',
+    fixCommit: 'a8c3c7322',
+    pr: 3209,
+    render: 'svg',
+    lookFor:
+      'Before: a solid green border. After: the border fades from green on the left to pale lavender on the right, as in mermaid 12.3.0.',
+  },
+  {
+    id: 'ascii-parallel-lanes-hint-order',
+    title: 'ASCII: two parallel pairs out of a decision crossed (BT/TD)',
+    symptom:
+      'Two pairs of parallel edges leaving one decision in a vertical flow drew the second pair’s stroke across the first pair’s. mermaid@12.3.0 nests the strokes without crossing.',
+    source:
+      'flowchart BT\n  n1["F1"]\n  n2["l2"]\n  n3{"3D"}\n  n3 -.->|VW| n2\n  n3 ---|38| n2\n  n3 -->|Fp| n1\n  n3 ==>|Zq| n1',
+    fixCommit: 'c4616191e',
+    pr: 3185,
+    render: 'ascii',
+    lookFor:
+      'Before: the `Zq` stroke runs across the `Fp` stroke. After: the two strokes to `F1` nest and do not cross. `VW` and `38` still leave in the opposite order from mermaid 12.3.0.',
+  },
+  {
+    id: 'ascii-cluster-exit-lone-pair',
+    title: 'ASCII: two edges out of a subgraph to one node',
+    symptom:
+      'Two edges from one subgraph to a node straight below it, with no other exit from the subgraph, left the cluster through a side wall once this fork attached subgraph edges to the frame (#2737). mermaid@12.3.0 draws two parallel strokes from the cluster’s bottom wall into the target’s top face. Upstream beautiful-mermaid does not attach edges to a subgraph at all: it draws a loose `S` node and one edge.',
+    source:
+      'flowchart TD\n  subgraph S [Cluster]\n    a\n  end\n  Start --> S\n  S -->|1| T\n  S -->|2| T',
+    fixCommit: '88cf6d00b',
+    pr: 3193,
+    render: 'ascii',
+    lookFor:
+      'Before (upstream): the frame floats apart from `Start`, a separate `S` box takes the edges, and only the `1` edge reaches `T`. After: `Start` feeds the frame, and both edges leave its bottom wall as parallel strokes into `T`’s top face, labels `1` and `2` side by side, as in mermaid 12.3.0.',
+  },
+  {
+    id: 'state-wrapped-label-regions',
+    title:
+      'State: a long label wraps and sizes the node, so regions pack as in mermaid',
+    symptom:
+      'A state with a long spaced label stayed one line and grew wide, so concurrent regions around it packed in different columns from mermaid@12.3.0, which wraps the label at 120px and grows the node taller.',
+    source:
+      'stateDiagram-v2\n  [*] --> W\n  W --> Q\n  state W {\n    A: Wait Idle Ready Running Active Failed Paused Done\n    --\n    B\n    --\n    C\n    --\n    D\n  }',
+    fixCommit: '76cd9315d',
+    pr: 3224,
+    render: 'svg',
+    lookFor:
+      'Before: the long label sits on one line in a wide box. After: it wraps onto four lines in a 136px box and the four regions form a 2 x 2 grid, as in mermaid 12.3.0.',
+  },
+  {
+    id: 'state-start-dot-composite-centre',
+    title: 'State diagram: start dot off-centre from a composite',
+    symptom:
+      'The `[*]` dot joined to a composite state sat about 3px to one side of the arrow leaving it. mermaid@12.3.0 and GitHub draw it centred on the composite.',
+    source:
+      'stateDiagram-v2\n  [*] --> W\n  W --> Q\n  state W {\n    B\n    --\n    C\n  }',
+    fixCommit: '7c473afe9',
+    pr: 3225,
+    render: 'svg',
+    lookFor:
+      'Before: the dot is left of the arrow. After: the dot sits directly above the arrow, on the composite’s centre line.',
+  },
+  {
+    id: 'state-regions-entry-centre-ascii',
+    title: 'State (ASCII): the start dot centres on a composite with regions',
+    symptom:
+      'With concurrent regions of unequal width, the `[*]` dot, the arrow into the frame and the target of an edge out of it sat over the gap between two region columns, not the frame centre. mermaid@12.3.0 centres them.',
+    source:
+      'stateDiagram-v2\n  [*] --> W\n  W --> Q\n  state W {\n    A: Wait Idle Ready Running Active Failed Paused Done\n    --\n    B\n    --\n    C\n    --\n    D\n  }',
+    fixCommit: '3f7a566f0',
+    pr: 3228,
+    render: 'ascii',
+    lookFor:
+      'Before (upstream): no regions are drawn, so the dot and the frame are not related. After: the dot and the arrow into the frame stand on its centre column, under the title `W`, and `Q` sits on the same column below. Before this fix the dot stood over the gap between the narrow and the wide region column.',
+  },
 ]
 
 /** Entries shown on the page: everything not parked. */

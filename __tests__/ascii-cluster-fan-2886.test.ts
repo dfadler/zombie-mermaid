@@ -1,0 +1,272 @@
+/**
+ * #2886: the siblings leaving a cluster for one target, left to right.
+ *
+ * mermaid@12.3.0 (`scripts/lib/real-mermaid.ts`) routes the outer siblings round
+ * the target: the first ones rise beside the cluster, run over the target and
+ * drop beside it, the last ones dip under it the same way, and the middle one
+ * stays straight. The drop is the longer leg (strict bends vs real: Five 0.90,
+ * 0.80, 0.70, 0.80, 0.90; the grid draws 0.86, 0.77 and 0.80s). The routes nest
+ * and never cross.
+ */
+import { describe, expect, it } from 'vitest'
+import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
+import { renderMermaidASCII } from '../packages/ascii-renderer/src/index.ts'
+import { renderMermaidSVG } from '../packages/svg-renderer/src/index.ts'
+import { samples } from '../samples/samples-data.ts'
+import { asciiLayoutProvider } from '../src/ascii-layout-provider.ts'
+import { readGrid } from '../scripts/lib/ascii-topology.ts'
+import { splitSiblings } from '../packages/ascii-renderer/src/cluster-fans.ts'
+
+const source = (name: string, dir: 'LR' | 'RL'): string =>
+  samples
+    .find((s) => s.title.includes(name))!
+    .source.replace('flowchart TD', `flowchart ${dir}`)
+
+const withHints = <T>(run: () => T): T => {
+  registerAsciiLayout(asciiLayoutProvider)
+  try {
+    return run()
+  } finally {
+    registerAsciiLayout(undefined)
+  }
+}
+
+const draw = (src: string): string =>
+  withHints(() => renderMermaidASCII(src, { colorMode: 'none' }))
+
+const CASES = [
+  // [sample, siblings, over, under]
+  ['Five Cluster Exit', 5, 2, 2],
+  ['Six Cluster Exit', 6, 3, 3],
+  ['Nine Cluster Exit', 9, 4, 4],
+  ['No Other Exit', 3, 1, 1],
+] as const
+
+describe('cluster exit siblings go round the target (#2886)', () => {
+  for (const dir of ['LR', 'RL'] as const) {
+    const head = dir === 'LR' ? '►' : '◄'
+    for (const [name, n, over, under] of CASES) {
+      const src = source(name, dir)
+
+      it(`${name} ${dir}: ${n} arrowheads into T, the first ${over} over it and the last ${under} under it`, () => {
+        const lines = draw(src).split('\n')
+        // One arrowhead per sibling into T, one into S and, where there is a U, one for it.
+        const heads = n + 1 + (name.includes('No Other') ? 0 : 1)
+        expect(lines.join('').split(head).length - 1).toBe(heads)
+        const middle = lines.findIndex((l) => /│ T +│/.test(l))
+        const at = lines[middle]!.indexOf('T') - 2
+        const top = lines.findLastIndex((l, i) => i < middle && l[at] === '┌')
+        const bottom = lines.findIndex((l, i) => i > middle && l[at] === '└')
+        const rowOf = (label: string): number =>
+          lines.findIndex((l) => l.includes(`─${label}─`))
+        // The first sibling's run is above T's top border, the last one's below its bottom.
+        expect(rowOf('1')).toBeLessThan(top)
+        expect(rowOf(String(n))).toBeGreaterThan(bottom)
+      })
+
+      it(`${name} ${dir}: the outer siblings drop beside T, as mermaid draws them`, () => {
+        const edges = withHints(() => readGrid(src).edges).filter(
+          (e) => e.from === 'S' && e.to === 'T',
+        )
+        expect(edges).toHaveLength(n)
+        const bends = edges.map((e) => e.bend)
+        // The outer siblings' longest leg is the drop beside T (real: 0.90 down to 0.64).
+        for (const b of [
+          ...bends.slice(0, over),
+          ...bends.slice(-Math.min(under, 2)),
+        ]) {
+          expect(b).toBeGreaterThanOrEqual(0.55)
+        }
+        // Nested, so the outermost is farthest out: the first and last bend nearest T.
+        expect(bends[0]!).toBeGreaterThanOrEqual(bends[over - 1]!)
+      })
+
+      it(`${name} ${dir}: snapshots SVG and ASCII`, () => {
+        expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
+        expect(draw(src)).toMatchSnapshot('ascii-hints')
+      })
+    }
+  }
+
+  // Variants the samples do not cover: an unlabelled middle edge, wide labels, a second
+  // target dropping beside the cluster before or after the fan, another node in the
+  // gutter, and a graph whose fan would cross a node. Every label and arrowhead must stay.
+  const VARIANTS: Record<string, string> = {
+    'wide labels with a node in the gutter': `flowchart LR
+  subgraph S [Cluster]
+    a
+  end
+  Start --> S
+  S -->|first label| T
+  S -->|second| T
+  S --> T
+  S -->|fourth| T
+  S -->|fifth one| T
+  S -->|other| U
+  X --> T`,
+    'another exit before the fan': `flowchart LR
+  subgraph S [Cluster]
+    a
+  end
+  S -->|early| U
+  S -->|1| T
+  S -->|2| T
+  S -->|3| T
+  S -->|4| T
+  U --> V`,
+    'a node on the cluster row': `flowchart LR
+  subgraph S [Cluster]
+    a
+  end
+  a2[Wall] --> S
+  S -->|1| T
+  S -->|2| T
+  S -->|3| T
+  S -->|4| T
+  S -->|5| T
+  Q --> T
+  Q --> a2`,
+    'two siblings': `flowchart LR
+  subgraph S [Cluster]
+    a
+  end
+  S -->|1| T
+  S -->|2| T`,
+  }
+  for (const [name, src] of Object.entries(VARIANTS)) {
+    for (const dir of ['LR', 'RL'] as const) {
+      it(`${name} (${dir}) keeps every label and arrowhead`, () => {
+        const text = src.replace('flowchart LR', `flowchart ${dir}`)
+        const out = draw(text)
+        const labels = [...text.matchAll(/\|([^|]+)\|/g)].map((m) => m[1]!)
+        for (const l of labels) expect(out).toContain(l)
+        const edges = text.split('-->').length - 1
+        const heads = out.split(dir === 'LR' ? '►' : '◄').length - 1
+        expect(heads).toBeGreaterThanOrEqual(edges - 1)
+      })
+    }
+  }
+
+  it('an exit to another column rises in the fan target’s rise column, just past the wall', () => {
+    // U lies beyond T, so its own target column is not T's: the exit must still share T's rise column.
+    const src = `flowchart LR
+  subgraph S [Cluster]
+    a
+  end
+  S -->|early| U
+  S -->|1| T
+  S -->|2| T
+  S -->|3| T
+  S -->|4| T
+  T --> V
+  V --> U`
+    const lines = draw(src).split('\n')
+    const early = lines.find((l) => l.includes('early'))!
+    const wall = lines.find((l) => l.includes('├─┼'))!.indexOf('┼')
+    expect(early.indexOf('┌')).toBe(wall + 1)
+  })
+
+  describe('splitSiblings', () => {
+    const T = true
+    const F = false
+    it('splits siblings that all go round into a leading half over and the rest under', () => {
+      expect(splitSiblings([T, T, T, T])).toEqual({ over: 2, under: 2 })
+      expect(splitSiblings([T, T, T])).toEqual({ over: 2, under: 1 })
+    })
+    it('keeps the straight ones in the middle, the leading round ones over and the trailing ones under', () => {
+      expect(splitSiblings([T, T, F, T, T])).toEqual({ over: 2, under: 2 })
+      expect(splitSiblings([T, F, F, T])).toEqual({ over: 1, under: 1 })
+    })
+    it('allows a fan with only an over side or only an under side', () => {
+      expect(splitSiblings([T, T, F])).toEqual({ over: 2, under: 0 })
+      expect(splitSiblings([F, T, T])).toEqual({ over: 0, under: 2 })
+    })
+    it('refuses a round sibling between straight ones, which would cross them', () => {
+      expect(splitSiblings([T, F, T, F, T])).toBeNull()
+    })
+    it('refuses fewer than two round siblings', () => {
+      expect(splitSiblings([F, F, F])).toBeNull()
+      expect(splitSiblings([T, F, F])).toBeNull()
+      expect(splitSiblings([F, F, T])).toBeNull()
+    })
+  })
+
+  // Real inputs that reach each way a fan is refused or shaped, found by fuzzing the
+  // shapes around a cluster with edges to one target.
+  const HEAD = `flowchart LR
+  subgraph S [Cluster]
+    a
+  end
+`
+  const sibs = (n: number): string =>
+    Array.from({ length: n }, (_, i) => `  S -->|${i + 1}| T`).join('\n')
+  const SHAPES: Record<
+    string,
+    { src: string; labels: number; heads?: number }
+  > = {
+    'a target behind the cluster': {
+      src: `${HEAD}  Start --> T\n  T --> S\n${sibs(4)}`,
+      labels: 4,
+    },
+    'a round sibling between straight ones': {
+      src: `${HEAD}  S --> U\n  S --> U\n${sibs(3)}`,
+      labels: 3,
+      heads: 5,
+    },
+    'only siblings going over the target': {
+      src: `${HEAD}  T --> a\n${sibs(5)}`,
+      labels: 5,
+      heads: 6,
+    },
+    'only siblings going under the target': {
+      src: `${HEAD}  S --> Y\n  S -->|1| T\n  S -->|2| T\n  S -->|3| T\n  S --> V\n  S -->|4| T\n  S -->|5| T\n  S --> U\n  S -->|6| T`,
+      labels: 6,
+      heads: 9,
+    },
+    'a fan whose route another node blocks': {
+      src: `${HEAD}  S --> U\n  U --> V\n  V --> T\n${sibs(3)}`,
+      labels: 3,
+      heads: 6,
+    },
+  }
+  for (const [name, c] of Object.entries(SHAPES)) {
+    it(`${name} keeps every label (and an arrowhead per edge where each has its own)`, () => {
+      const out = draw(c.src)
+      for (let i = 1; i <= c.labels; i++) expect(out).toContain(String(i))
+      if (c.heads !== undefined)
+        expect([...out].filter((ch) => '►◄▲▼'.includes(ch)).length).toBe(
+          c.heads,
+        )
+    })
+  }
+
+  it('a target behind the cluster takes no fan: nothing runs through its box', () => {
+    const out = draw(SHAPES['a target behind the cluster']!.src)
+    // The Start -> T stroke stays a plain arrow across the gap; a fan planned there
+    // would draw its runs through T and the cluster.
+    expect(out.split('\n').find((l) => l.includes('Start'))).not.toContain('┼')
+  })
+
+  it('siblings only going over the target all run above its top border', () => {
+    const lines = draw(
+      SHAPES['only siblings going over the target']!.src,
+    ).split('\n')
+    const top = lines.findIndex(
+      (l) => /┌─+┐\s*$/.test(l) && !l.includes('Cluster') && !l.startsWith('┌'),
+    )
+    for (const label of ['1', '2', '3']) {
+      expect(lines.findIndex((l) => l.includes(`─${label}─`))).toBeLessThan(top)
+    }
+  })
+
+  it('siblings only going under the target reach it from below', () => {
+    const lines = draw(
+      SHAPES['only siblings going under the target']!.src,
+    ).split('\n')
+    const t = lines.findIndex((l) => /│ T │/.test(l))
+    const rows = ['4', '5', '6'].map((d) =>
+      lines.findIndex((l) => l.includes(d)),
+    )
+    for (const r of rows) expect(r).toBeGreaterThan(t)
+  })
+})

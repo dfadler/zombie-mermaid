@@ -3,7 +3,9 @@
  * Mermaid's `%%{init: {"themeVariables": ...}}%%` onto our colour tokens.
  *
  * Mermaid behaviour relied on (measured, mermaid 12.1.0 and 12.2.0, headless
- * Chromium, computed paint): `primaryColor`/`primaryBorderColor`/
+ * Chromium, computed paint; the border derivation, re-measured on 12.3.0, #3165:
+ * `primaryColor` alone gives the border `hsl(h, s-40%, l-10%)` of it, and leaves
+ * the flowchart line (#0b0b0b) and text (#333) at their defaults): `primaryColor`/`primaryBorderColor`/
  * `primaryTextColor` apply under `theme: base` only; `lineColor` and
  * `pie1`..`pie12` apply under every theme; `pieN` maps to the Nth slice in
  * source order and wraps after 12; an invalid pie colour paints #333.
@@ -45,16 +47,12 @@ const cases: Array<
   ['flowchart-base-all', flow(BASE_ALL, 'base'), ON],
   ['flowchart-default-theme-line-only', flow(BASE_ALL), ON],
   [
-    'flowchart-invalid-ignored',
-    flow({ primaryColor: '#12345', lineColor: 'x' }, 'base'),
-    ON,
-  ],
-  [
-    'flowchart-unsafe-ignored',
-    flow({ primaryColor: 'url(#x)', lineColor: 'red;}' }, 'base'),
+    'flowchart-primary-only-derives-border',
+    flow({ primaryColor: '#ffcc00' }, 'base'),
     ON,
   ],
   ['flowchart-named-colour', flow({ primaryColor: 'red' }, 'base'), ON],
+  ['flowchart-base-bare', flow({}, 'base'), ON],
   [
     'flowchart-caller-wins',
     flow(BASE_ALL, 'base'),
@@ -121,6 +119,59 @@ describe('honorThemeVariables: behaviour', () => {
     )
   })
 
+  describe('node border gradient under theme: base (#3164)', () => {
+    const state = (tv: Record<string, string>, theme?: string) =>
+      `${init(tv, theme)}\nstateDiagram-v2\n  [*] --> A\n  A --> B`
+    const grad = (svg: string) =>
+      /<linearGradient id="(zm[\w]+-border-gradient)"[^>]*x2="100%" y2="0%"><stop offset="0%" stop-color="var\(--_node-border\)" \/><stop offset="100%" stop-color="(#[0-9a-f]{6})" \/><\/linearGradient>/.exec(
+        svg,
+      )
+
+    it('flowchart and state point the node stroke at a gradient to the hue-shifted primaryColor', () => {
+      for (const src of [flow(BASE_ALL, 'base'), state(BASE_ALL, 'base')]) {
+        const svg = renderMermaidSVG(src, ON)
+        const g = grad(svg)
+        // Mermaid 12.3.0: primaryColor #ff0000 gives hsl(-120, 60%, 40%)
+        expect(g?.[2]).toBe('#2929a3')
+        expect(svg).toContain(`--_node-stroke:   url(#${g?.[1]});`)
+        expect(svg).toMatch(/--_node-border:\s+var\(--border,/)
+        // The contrast and forced-colors overrides still replace the gradient
+        expect(svg).toContain('--_node-stroke: CanvasText;')
+      }
+    })
+
+    it('unset primaryColor uses mermaid@12.3.0 default #fff4dd for the end stop', () => {
+      // adjust(#fff4dd, { h: -120, s: -40, l: -10 }) = hsl(-79.41, 60%, 83.33%)
+      // (channel 221.5 rounds either way, so allow #dd or #de)
+      expect(grad(renderMermaidSVG(flow({}, 'base'), ON))?.[2]).toMatch(
+        /^#d[de]bbee$/,
+      )
+    })
+
+    it('stays solid for the default theme, a named primaryColor, opt-out, and class/ER', () => {
+      for (const svg of [
+        renderMermaidSVG(flow(BASE_ALL), ON),
+        renderMermaidSVG(flow({ primaryColor: 'red' }, 'base'), ON),
+        renderMermaidSVG(flow(BASE_ALL, 'base'), OFF),
+        renderMermaidSVG(
+          `${init(BASE_ALL, 'base')}\nclassDiagram\n  class A\n  A <|-- B`,
+          ON,
+        ),
+        renderMermaidSVG(
+          `${init(BASE_ALL, 'base')}\nerDiagram\n  A ||--o{ B : has`,
+          ON,
+        ),
+      ])
+        expect(svg).not.toContain('border-gradient')
+    })
+
+    it('a diagram with a single node still gets the gradient', () => {
+      expect(
+        grad(renderMermaidSVG(`${init({}, 'base')}\nflowchart LR\n  A`, ON)),
+      ).not.toBeNull()
+    })
+  })
+
   it('opt out: honorThemeVariables: false equals the same diagram without variables', () => {
     const plain = 'flowchart LR\n  A[Alpha] --> B[Beta]'
     expect(renderMermaidSVG(flow(BASE_ALL, 'base'), OFF)).toBe(
@@ -185,22 +236,104 @@ describe('honorThemeVariables: behaviour', () => {
     expect(ascii).not.toMatch(/#00aa00|#aa00aa|#0000ff/i)
   })
 
-  it('invalid and unsafe values are ignored, never thrown', () => {
-    for (const bad of [
+  // Measured on mermaid 12.3.0 (flowchart, headless Chromium), #3163.
+  describe('colours mermaid cannot parse throw (#3163)', () => {
+    const THROWS = [
       '#12345',
+      'x',
       'notacolor',
       'url(#x)',
-      'var(--x)',
-      'red;}',
-      '"><script>',
-      '',
-    ]) {
-      const svg = renderMermaidSVG(
-        flow({ primaryColor: bad, lineColor: bad }, 'base'),
-        ON,
+      'oklch(60% 0.1 20)',
+      'lab(50 10 10)',
+      'hwb(10 10% 10%)',
+      'currentColor',
+      '  red ',
+    ]
+    const PARSES = [
+      'red',
+      'RED',
+      'transparent',
+      '#fc08',
+      '#ffcc0080',
+      'rgba(1,2,3,0.5)',
+      'hsl(120,50%,50%)',
+    ]
+    const plain = 'flowchart LR\n  A[Alpha] --> B[Beta]'
+    const both = (src: string, opts: Record<string, unknown> = {}) => [
+      () => renderMermaidSVG(src, opts),
+      () => renderMermaidASCII(src, opts),
+    ]
+
+    it.each(['primaryColor', 'lineColor', 'primaryTextColor'])(
+      '%s under theme base',
+      (name) => {
+        for (const bad of THROWS)
+          for (const run of both(flow({ [name]: bad }, 'base')))
+            expect(run, `${name}=${bad}`).toThrow(
+              `Unsupported color format: "${bad}"`,
+            )
+        for (const ok of PARSES)
+          for (const run of both(flow({ [name]: ok }, 'base')))
+            expect(run, `${name}=${ok}`).not.toThrow()
+      },
+    )
+
+    it('primaryColor also throws for "", var() and an unsafe value; lineColor and primaryTextColor render them', () => {
+      for (const bad of ['', 'var(--c)', 'red;}']) {
+        for (const run of both(flow({ primaryColor: bad }, 'base')))
+          expect(run, `primaryColor=${bad}`).toThrow('Unsupported color format')
+        for (const name of ['lineColor', 'primaryTextColor'])
+          for (const run of both(flow({ [name]: bad }, 'base')))
+            expect(run, `${name}=${bad}`).not.toThrow()
+      }
+    })
+
+    it('theme default: primaryColor throws, lineColor and primaryTextColor are not read', () => {
+      expect(() => renderMermaidSVG(flow({ primaryColor: 'x' }))).toThrow(
+        'Unsupported color format: "x"',
       )
-      expect(svg).toBe(renderMermaidSVG('flowchart LR\n  A[Alpha] --> B[Beta]'))
-    }
+      for (const name of ['lineColor', 'primaryTextColor'])
+        for (const run of both(flow({ [name]: 'x' })))
+          expect(run, name).not.toThrow()
+    })
+
+    it('primaryBorderColor never throws; an invalid one is ignored', () => {
+      for (const run of both(flow({ primaryBorderColor: 'x' }, 'base')))
+        expect(run).not.toThrow()
+      expect(
+        renderMermaidSVG(flow({ primaryBorderColor: 'x' }, 'base'), ON),
+      ).toBe(renderMermaidSVG(flow({}, 'base'), ON))
+    })
+
+    it('honorThemeVariables: false never throws and equals the plain diagram', () => {
+      for (const bad of ['x', 'url(#x)', '']) {
+        expect(renderMermaidSVG(flow({ primaryColor: bad }, 'base'), OFF)).toBe(
+          renderMermaidSVG(plain),
+        )
+        expect(() =>
+          renderMermaidASCII(flow({ lineColor: bad }, 'base'), OFF),
+        ).not.toThrow()
+      }
+    })
+
+    it('a later directive wins, and the theme may come after the colour', () => {
+      const late = `${init({ lineColor: 'x' })}\n${init({}, 'base')}\nflowchart LR\n  A --> B`
+      expect(() => renderMermaidSVG(late)).toThrow(
+        'Unsupported color format: "x"',
+      )
+      const fixed = `${init({ lineColor: 'x' }, 'base')}\n${init({ lineColor: 'red' })}\nflowchart LR\n  A --> B`
+      expect(() => renderMermaidSVG(fixed)).not.toThrow()
+    })
+
+    it('is a MermaidParseError with a code', () => {
+      expect.assertions(2)
+      try {
+        renderMermaidSVG(flow({ primaryColor: 'x' }, 'base'))
+      } catch (e) {
+        expect((e as Error).name).toBe('MermaidParseError')
+        expect((e as { code?: string }).code).toBe('UNSUPPORTED_COLOR_FORMAT')
+      }
+    })
   })
 
   it('pie: pieN follows source order and wraps after 12; others keep the palette', () => {
@@ -215,6 +348,11 @@ describe('honorThemeVariables: behaviour', () => {
     expect(svg).toContain('--pie-color-11: #00aa00;')
     expect(svg).toContain('class="pie-slice pie-color-0"')
     expect(svg).toMatch(/--pie-color-1: #[0-9a-f]{6};/)
+  })
+
+  it('pie: an invalid pieN paints #333 like mermaid 12.3.0 (#3162)', () => {
+    const svg = renderMermaidSVG(pie({ pie1: 'not-a-colour' }), ON)
+    expect(svg).toContain('--pie-color-0: #333;')
   })
 
   it('ASCII keeps only hex colours', () => {

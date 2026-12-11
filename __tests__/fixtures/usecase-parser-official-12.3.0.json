@@ -1,0 +1,3966 @@
+{
+  "implicit": {
+    "source": "usecase-beta\nA --> B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "actor then rel": {
+    "source": "usecase-beta\nactor A\nA --> B\nactor B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A"
+        },
+        {
+          "id": "B",
+          "label": "B"
+        }
+      ],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "declared after use": {
+    "source": "usecase-beta\nB\nactor B",
+    "error": true
+  },
+  "actor list": {
+    "source": "usecase-beta\nactor A, B(Bee), \"C c\"",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A"
+        },
+        {
+          "id": "B",
+          "label": "Bee"
+        },
+        {
+          "id": "C_c",
+          "label": "C c"
+        }
+      ],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "actor label": {
+    "source": "usecase-beta\nactor A(Alice)\nA --> U(Do it)",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "Alice"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "Do it",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "dup label": {
+    "source": "usecase-beta\nU(One)\nU(Two)",
+    "error": true
+  },
+  "rect then ellipse": {
+    "source": "usecase-beta\nU[One]\nU(Two)",
+    "error": true
+  },
+  "quoted": {
+    "source": "usecase-beta\n\"Do it\" --> 'Other'",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "Do_it",
+          "label": "Do it",
+          "shape": "ellipse"
+        },
+        {
+          "id": "Other",
+          "label": "Other",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "Do_it",
+          "target": "Other",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "quoted actor": {
+    "source": "usecase-beta\nactor \"Big Boss\"\n\"Big Boss\" --> X",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "Big_Boss",
+          "label": "Big Boss"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "X",
+          "label": "X",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "Big_Boss",
+          "target": "X",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "dotted include": {
+    "source": "usecase-beta\nA ..> : include B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "include",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "dotted extend nospace": {
+    "source": "usecase-beta\nA ..>:extend B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "extend",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "upper include": {
+    "source": "usecase-beta\nA ..> : INCLUDE B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "include",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "generalization": {
+    "source": "usecase-beta\nactor A\nactor B\nA --|> B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A"
+        },
+        {
+          "id": "B",
+          "label": "B"
+        }
+      ],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "generalization",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "gen mixed": {
+    "source": "usecase-beta\nactor A\nB\nA --|> B",
+    "error": true
+  },
+  "include actor": {
+    "source": "usecase-beta\nactor A\nA ..> : include B",
+    "error": true
+  },
+  "back": {
+    "source": "usecase-beta\nA <-- B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "backward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "line": {
+    "source": "usecase-beta\nA -- B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "none"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "line label": {
+    "source": "usecase-beta\nA -- hello world -- B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "none",
+          "label": "hello world"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "fwd label": {
+    "source": "usecase-beta\nA -- hello world --> B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward",
+          "label": "hello world"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "quoted label": {
+    "source": "usecase-beta\nA --\"hi there\"--> B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward",
+          "label": "hi there"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "back label": {
+    "source": "usecase-beta\nA <-- hi -- B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "backward",
+          "label": "hi"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "long arrow": {
+    "source": "usecase-beta\nA ---> B\nC ----- D",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        },
+        {
+          "id": "C",
+          "label": "C",
+          "shape": "ellipse"
+        },
+        {
+          "id": "D",
+          "label": "D",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward"
+        },
+        {
+          "source": "C",
+          "target": "D",
+          "type": "association",
+          "arrow": "none"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "circle": {
+    "source": "usecase-beta\nA --o B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "circleEnd"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "edge id": {
+    "source": "usecase-beta\nA e1@--> B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward",
+          "id": "e1"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "boundary": {
+    "source": "usecase-beta\nsystemBoundary S\n  actor X\n  U1\n  U2[Two]\nend\nX --> U1",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "X",
+          "label": "X",
+          "parentId": "S"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U1",
+          "label": "U1",
+          "shape": "ellipse",
+          "parentId": "S"
+        },
+        {
+          "id": "U2",
+          "label": "Two",
+          "shape": "rect",
+          "parentId": "S"
+        }
+      ],
+      "boundaries": [
+        {
+          "id": "S",
+          "label": "S",
+          "members": ["X", "U1", "U2"]
+        }
+      ],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "X",
+          "target": "U1",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "boundary label": {
+    "source": "usecase-beta\nsystemBoundary S(My System)\nU\nend",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse",
+          "parentId": "S"
+        }
+      ],
+      "boundaries": [
+        {
+          "id": "S",
+          "label": "My System",
+          "members": ["U"]
+        }
+      ],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "boundary quoted": {
+    "source": "usecase-beta\nsystemBoundary \"My Sys\"\nU\nend",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse",
+          "parentId": "My_Sys"
+        }
+      ],
+      "boundaries": [
+        {
+          "id": "My_Sys",
+          "label": "My Sys",
+          "members": ["U"]
+        }
+      ],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "boundary rel inside": {
+    "source": "usecase-beta\nsystemBoundary S\nA --> B\nend",
+    "error": true
+  },
+  "nested boundary": {
+    "source": "usecase-beta\nsystemBoundary S\nsystemBoundary T\nend\nend",
+    "error": true
+  },
+  "two boundaries same use": {
+    "source": "usecase-beta\nsystemBoundary S\nU\nend\nsystemBoundary T\nU\nend",
+    "error": true
+  },
+  "direction": {
+    "source": "usecase-beta\ndirection TB\nA --> B",
+    "usecase": {
+      "direction": "TB",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "direction TD": {
+    "source": "usecase-beta\ndirection TD\nA",
+    "usecase": {
+      "direction": "TB",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "note": {
+    "source": "usecase-beta\nA\nnote for A \"hello\"",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": [
+        {
+          "target": "A",
+          "label": "hello"
+        }
+      ]
+    }
+  },
+  "note unquoted": {
+    "source": "usecase-beta\nA\nnote for A hello there",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": [
+        {
+          "target": "A",
+          "label": "hello there"
+        }
+      ]
+    }
+  },
+  "note missing target": {
+    "source": "usecase-beta\nnote for Z \"hello\"",
+    "error": true
+  },
+  "note before def": {
+    "source": "usecase-beta\nnote for A \"x\"\nA",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": [
+        {
+          "target": "A",
+          "label": "x"
+        }
+      ]
+    }
+  },
+  "comment": {
+    "source": "usecase-beta\n%% hi\nA --> B %% trailing",
+    "error": true
+  },
+  "header same line": {
+    "source": "usecase-beta A",
+    "error": true
+  },
+  "empty": {
+    "source": "usecase-beta",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "semicolon": {
+    "source": "usecase-beta\nA --> B; C --> D",
+    "error": true
+  },
+  "self": {
+    "source": "usecase-beta\nA --> A",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "A",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "actor actor assoc": {
+    "source": "usecase-beta\nactor A\nactor B\nA --> B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A"
+        },
+        {
+          "id": "B",
+          "label": "B"
+        }
+      ],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "actor rel tail": {
+    "source": "usecase-beta\nactor A --> B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "id with digits": {
+    "source": "usecase-beta\n1a --> b2",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "1a",
+          "label": "1a",
+          "shape": "ellipse"
+        },
+        {
+          "id": "b2",
+          "label": "b2",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "1a",
+          "target": "b2",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "label with parens": {
+    "source": "usecase-beta\nA(Do (it)) --> B",
+    "error": true
+  },
+  "label unquoted spaces": {
+    "source": "usecase-beta\nA(Do the thing) --> B[And, more]",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "Do the thing",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "And, more",
+          "shape": "rect"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "html label": {
+    "source": "usecase-beta\nA(\"x<br/>y\")",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "x<br/>y",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "quoted label in parens": {
+    "source": "usecase-beta\nA(\"Do it\")",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "Do it",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "tab indent": {
+    "source": "usecase-beta\n\tA --> B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "crlf": {
+    "source": "usecase-beta\r\nA --> B\r\n",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "accTitle": {
+    "source": "usecase-beta\naccTitle: T\naccDescr: D\nA",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "title": {
+    "source": "usecase-beta\ntitle X\nA",
+    "error": true
+  },
+  "keyword-named": {
+    "source": "usecase-beta\nactor end",
+    "error": true
+  },
+  "two rel one line": {
+    "source": "usecase-beta\nA --> B --> C",
+    "error": true
+  },
+  "dangling arrow": {
+    "source": "usecase-beta\nA -->",
+    "error": true
+  },
+  "usecase keyword id": {
+    "source": "usecase-beta\nnote --> include",
+    "error": true
+  },
+  "id sanitised": {
+    "source": "usecase-beta\n\"Do-it & more!\" --> \"  spaced  \"",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "Do_it___more_",
+          "label": "Do-it & more!",
+          "shape": "ellipse"
+        },
+        {
+          "id": "__spaced__",
+          "label": "  spaced  ",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "Do_it___more_",
+          "target": "__spaced__",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "id with hyphen": {
+    "source": "usecase-beta\na-b --> c",
+    "error": true
+  },
+  "label trimmed": {
+    "source": "usecase-beta\nA(  spaced  ) --> B[ box ]",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "spaced",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "box",
+          "shape": "rect"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "empty label": {
+    "source": "usecase-beta\nA()",
+    "error": true
+  },
+  "bracket actor": {
+    "source": "usecase-beta\nactor A[Label]",
+    "error": true
+  },
+  "actor in boundary": {
+    "source": "usecase-beta\nsystemBoundary S\nactor A, B\nend",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A",
+          "parentId": "S"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "parentId": "S"
+        }
+      ],
+      "useCases": [],
+      "boundaries": [
+        {
+          "id": "S",
+          "label": "S",
+          "members": ["A", "B"]
+        }
+      ],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "boundary then outside ref": {
+    "source": "usecase-beta\nU\nsystemBoundary S\nU\nend",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse",
+          "parentId": "S"
+        }
+      ],
+      "boundaries": [
+        {
+          "id": "S",
+          "label": "S",
+          "members": ["U"]
+        }
+      ],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "unclosed boundary": {
+    "source": "usecase-beta\nsystemBoundary S\nU",
+    "error": true
+  },
+  "stray end": {
+    "source": "usecase-beta\nend",
+    "error": true
+  },
+  "boundary id clash": {
+    "source": "usecase-beta\nS\nsystemBoundary S\nend",
+    "error": true
+  },
+  "two boundaries": {
+    "source": "usecase-beta\nsystemBoundary S\nA\nend\nsystemBoundary T\nB\nend\nA --> B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse",
+          "parentId": "S"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse",
+          "parentId": "T"
+        }
+      ],
+      "boundaries": [
+        {
+          "id": "S",
+          "label": "S",
+          "members": ["A"]
+        },
+        {
+          "id": "T",
+          "label": "T",
+          "members": ["B"]
+        }
+      ],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "rel to boundary": {
+    "source": "usecase-beta\nsystemBoundary S\nA\nend\nB --> S",
+    "error": true
+  },
+  "label with arrow": {
+    "source": "usecase-beta\nA -- a-b -- B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "none",
+          "label": "a-b"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "two dashes label": {
+    "source": "usecase-beta\nA --\"a -- b\"--> B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward",
+          "label": "a -- b"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "include with label": {
+    "source": "usecase-beta\nA -- x ..> : include B",
+    "error": true
+  },
+  "extend upper first": {
+    "source": "usecase-beta\nA ..> : Extend B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "extend",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "generalization actors": {
+    "source": "usecase-beta\nactor A\nactor B\nB --|> A",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A"
+        },
+        {
+          "id": "B",
+          "label": "B"
+        }
+      ],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "B",
+          "target": "A",
+          "type": "generalization",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "gen usecases": {
+    "source": "usecase-beta\nA --|> B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "generalization",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "actor to usecase back": {
+    "source": "usecase-beta\nactor A\nA <-- B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "backward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "keyword id": {
+    "source": "usecase-beta\nTD --> B",
+    "error": true
+  },
+  "keyword prefix id": {
+    "source": "usecase-beta\nendpoint --> notes",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "endpoint",
+          "label": "endpoint",
+          "shape": "ellipse"
+        },
+        {
+          "id": "notes",
+          "label": "notes",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "endpoint",
+          "target": "notes",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "actor keyword": {
+    "source": "usecase-beta\nactor actor",
+    "error": true
+  },
+  "direction BT": {
+    "source": "usecase-beta\ndirection BT\nA",
+    "usecase": {
+      "direction": "BT",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "direction RL": {
+    "source": "usecase-beta\ndirection RL\nA",
+    "usecase": {
+      "direction": "RL",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "direction bad": {
+    "source": "usecase-beta\ndirection XX\nA",
+    "error": true
+  },
+  "direction twice": {
+    "source": "usecase-beta\ndirection TB\ndirection RL\nA",
+    "usecase": {
+      "direction": "RL",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "direction lowercase": {
+    "source": "usecase-beta\ndirection lr\nA",
+    "error": true
+  },
+  "stereotype": {
+    "source": "usecase-beta\nactor A <<system>>",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A",
+          "stereotype": "system"
+        }
+      ],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "class suffix": {
+    "source": "usecase-beta\nA:::foo",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse",
+          "classes": ["foo"]
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "classdef": {
+    "source": "usecase-beta\nclassDef foo fill:#f00\nA",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [
+        {
+          "id": "foo",
+          "styles": ["fill:#f00"]
+        }
+      ],
+      "notes": []
+    }
+  },
+  "cross": {
+    "source": "usecase-beta\nA --x B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "crossEnd"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "markdown": {
+    "source": "usecase-beta\nA(\"`**bold**`\")",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "**bold**",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "note label quoted spaces": {
+    "source": "usecase-beta\nA\nnote for A \"two words\"",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": [
+        {
+          "target": "A",
+          "label": "two words"
+        }
+      ]
+    }
+  },
+  "note on actor": {
+    "source": "usecase-beta\nactor A\nnote for A \"hi\"",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A"
+        }
+      ],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": [
+        {
+          "target": "A",
+          "label": "hi"
+        }
+      ]
+    }
+  },
+  "two notes": {
+    "source": "usecase-beta\nA\nnote for A \"1\"\nnote for A \"2\"",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": [
+        {
+          "target": "A",
+          "label": "1"
+        },
+        {
+          "target": "A",
+          "label": "2"
+        }
+      ]
+    }
+  },
+  "header with comment": {
+    "source": "usecase-beta %% c",
+    "error": true
+  },
+  "leading comment": {
+    "source": "%% c\nusecase-beta\nA",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "leading blank": {
+    "source": "\n\nusecase-beta\nA",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "duplicate rel": {
+    "source": "usecase-beta\nA --> B\nA --> B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward"
+        },
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "same label twice": {
+    "source": "usecase-beta\nU(One)\nU(One)",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "One",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "label then bare": {
+    "source": "usecase-beta\nU(One)\nU --> V",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "One",
+          "shape": "ellipse"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "U",
+          "target": "V",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "bare then label": {
+    "source": "usecase-beta\nU --> V\nU(One)",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "One",
+          "shape": "ellipse"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "U",
+          "target": "V",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "actor label conflict": {
+    "source": "usecase-beta\nactor A(One)\nactor A(Two)",
+    "error": true
+  },
+  "actor twice": {
+    "source": "usecase-beta\nactor A\nactor A",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A"
+        }
+      ],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "rect label then rect": {
+    "source": "usecase-beta\nU[One]\nU[One]",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "One",
+          "shape": "rect"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "unicode": {
+    "source": "usecase-beta\nactor Café\nCafé --> Über",
+    "error": true
+  },
+  "number only id": {
+    "source": "usecase-beta\n1 --> 2",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "1",
+          "label": "1",
+          "shape": "ellipse"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "1",
+          "target": "2",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "decimal id": {
+    "source": "usecase-beta\n1.5 --> 2",
+    "error": true
+  },
+  "underscore id": {
+    "source": "usecase-beta\n_a --> b_",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "_a",
+          "label": "_a",
+          "shape": "ellipse"
+        },
+        {
+          "id": "b_",
+          "label": "b_",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "_a",
+          "target": "b_",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "tail text after target": {
+    "source": "usecase-beta\nA --> B C",
+    "error": true
+  },
+  "trailing spaces": {
+    "source": "usecase-beta\nA --> B   \n  ",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "colon in label": {
+    "source": "usecase-beta\nA(Step: 1) --> B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "Step: 1",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "comma in actor label": {
+    "source": "usecase-beta\nactor A(One, two), B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "One, two"
+        },
+        {
+          "id": "B",
+          "label": "B"
+        }
+      ],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "quoted then paren": {
+    "source": "usecase-beta\n\"Q\"(Label)",
+    "error": true
+  },
+  "actor missing name": {
+    "source": "usecase-beta\nactor",
+    "error": true
+  },
+  "actor trailing comma": {
+    "source": "usecase-beta\nactor A,",
+    "error": true
+  },
+  "include self": {
+    "source": "usecase-beta\nA ..> : include A",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "A",
+          "type": "include",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "dot arrow plain": {
+    "source": "usecase-beta\nA ..> B",
+    "error": true
+  },
+  "backward label markerless only": {
+    "source": "usecase-beta\nA <-- hi --> B",
+    "error": true
+  },
+  "circle labeled": {
+    "source": "usecase-beta\nA -- hi --o B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "circleEnd",
+          "label": "hi"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "cross start": {
+    "source": "usecase-beta\nA x-- B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "crossStart"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "circle start": {
+    "source": "usecase-beta\nA o-- B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "circleStart"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "edge id metadata": {
+    "source": "usecase-beta\nA e1@--> B\ne1@{ animate: true, animation: fast }",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward",
+          "id": "e1",
+          "animate": true,
+          "animation": "fast"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "edge id labeled": {
+    "source": "usecase-beta\nA e1@-- hi --> B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward",
+          "label": "hi",
+          "id": "e1"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "stereotype both": {
+    "source": "usecase-beta\nactor A(Alice) <<sys>>\nU(Do) <<ui>>\nA --> U",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "Alice",
+          "stereotype": "sys"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "Do",
+          "shape": "ellipse",
+          "stereotype": "ui"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "class styles": {
+    "source": "usecase-beta\nclassDef foo fill:#f00,stroke:#333\nactor A:::foo\nU:::foo\nclass A foo\nstyle U stroke:#0f0",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A",
+          "classes": ["foo"]
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse",
+          "classes": ["foo"],
+          "styles": ["stroke:#0f0"]
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [
+        {
+          "id": "foo",
+          "styles": ["fill:#f00", "stroke:#333"]
+        }
+      ],
+      "notes": []
+    }
+  },
+  "classdef default": {
+    "source": "usecase-beta\nclassDef default fill:#eee\nA --> B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [
+        {
+          "id": "default",
+          "styles": ["fill:#eee"]
+        }
+      ],
+      "notes": []
+    }
+  },
+  "class list": {
+    "source": "usecase-beta\nA\nB\nclass A,B foo",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse",
+          "classes": ["foo"]
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse",
+          "classes": ["foo"]
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "class undeclared": {
+    "source": "usecase-beta\nclass Z foo",
+    "error": true
+  },
+  "class suffix relation": {
+    "source": "usecase-beta\nA:::foo --> B",
+    "error": true
+  },
+  "markdown label": {
+    "source": "usecase-beta\nA(\"`**bold** it`\") --> B",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "**bold** it",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta hollow": {
+    "source": "usecase-beta\nactor A@{ type: hollow }\nA --> U",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A",
+          "type": "hollow"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta awesome": {
+    "source": "usecase-beta\nactor A@{ type: awesome }\nA --> U",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A",
+          "type": "awesome"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta normal": {
+    "source": "usecase-beta\nactor A@{ type: normal }\nA --> U",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta icon": {
+    "source": "usecase-beta\nactor A@{ icon: user }\nA --> U",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A",
+          "type": "icon",
+          "icon": "user"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta icon quoted": {
+    "source": "usecase-beta\nactor A@{ icon: \"logos:aws\" }\nA --> U",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A",
+          "type": "icon",
+          "icon": "logos:aws"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta icon awesome": {
+    "source": "usecase-beta\nactor A@{ icon: user, type: awesome }\nA --> U",
+    "error": true
+  },
+  "meta business actor": {
+    "source": "usecase-beta\nactor A@{ business: true }\nA --> U",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A",
+          "business": true
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta business hollow": {
+    "source": "usecase-beta\nactor A@{ type: hollow, business: true }\nA --> U",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A",
+          "type": "hollow",
+          "business": true
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta business awesome": {
+    "source": "usecase-beta\nactor A@{ type: awesome, business: true }\nA --> U",
+    "error": true
+  },
+  "meta business icon": {
+    "source": "usecase-beta\nactor A@{ icon: user, business: true }\nA --> U",
+    "error": true
+  },
+  "meta business false": {
+    "source": "usecase-beta\nactor A@{ business: false }\nA --> U",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta business use case": {
+    "source": "usecase-beta\nactor A\nA --> U@{ business: true }",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse",
+          "business": true
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta business rect": {
+    "source": "usecase-beta\nactor A\nA --> U[Lbl]@{ business: true }",
+    "error": true
+  },
+  "meta assignment": {
+    "source": "usecase-beta\nactor A\nA --> U\nA@{ type: hollow }\nU@{ business: true }",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A",
+          "type": "hollow"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse",
+          "business": true
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta assignment quoted": {
+    "source": "usecase-beta\nactor \"Big Boss\"\n\"Big Boss\"@{ type: awesome }",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "Big_Boss",
+          "label": "Big Boss",
+          "type": "awesome"
+        }
+      ],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta assignment undeclared": {
+    "source": "usecase-beta\nZ@{ type: hollow }",
+    "error": true
+  },
+  "meta assignment undeclared plain": {
+    "source": "usecase-beta\nZ@{ business: true }",
+    "error": true
+  },
+  "meta assignment trailing": {
+    "source": "usecase-beta\nactor A\nA@{ type: hollow } --> U",
+    "error": true
+  },
+  "meta assignment replaces": {
+    "source": "usecase-beta\nactor A@{ type: hollow }\nA@{ type: awesome }",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A",
+          "type": "awesome"
+        }
+      ],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta assignment before actor": {
+    "source": "usecase-beta\nA --> U\nA@{ type: hollow }\nactor A",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A",
+          "type": "hollow"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta type on use case": {
+    "source": "usecase-beta\nA@{ type: hollow }\nA --> U",
+    "error": true
+  },
+  "meta boundary package": {
+    "source": "usecase-beta\nsystemBoundary S@{ type: package }\nU\nend",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse",
+          "parentId": "S"
+        }
+      ],
+      "boundaries": [
+        {
+          "id": "S",
+          "label": "S",
+          "members": ["U"],
+          "type": "package"
+        }
+      ],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta boundary assigned": {
+    "source": "usecase-beta\nsystemBoundary S\nU\nend\nS@{ type: package }",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse",
+          "parentId": "S"
+        }
+      ],
+      "boundaries": [
+        {
+          "id": "S",
+          "label": "S",
+          "members": ["U"],
+          "type": "package"
+        }
+      ],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta boundary rect": {
+    "source": "usecase-beta\nsystemBoundary S@{ type: rect }\nU\nend",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse",
+          "parentId": "S"
+        }
+      ],
+      "boundaries": [
+        {
+          "id": "S",
+          "label": "S",
+          "members": ["U"]
+        }
+      ],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta boundary bad type": {
+    "source": "usecase-beta\nsystemBoundary S@{ type: hollow }\nU\nend",
+    "error": true
+  },
+  "meta multiline": {
+    "source": "usecase-beta\nactor A@{\n type: hollow\n business: true\n}\nA --> U",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A",
+          "type": "hollow",
+          "business": true
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta trailing comma": {
+    "source": "usecase-beta\nactor A@{ type: hollow, }\nA --> U",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A",
+          "type": "hollow"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta quoted keys": {
+    "source": "usecase-beta\nactor A@{ \"type\": \"hollow\" }\nA --> U",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A",
+          "type": "hollow"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta empty": {
+    "source": "usecase-beta\nactor A@{ }\nA --> U",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta unknown key": {
+    "source": "usecase-beta\nactor A@{ foo: bar }\nA --> U",
+    "error": true
+  },
+  "meta conflict": {
+    "source": "usecase-beta\nactor A@{ type: hollow }\nactor A@{ type: awesome }",
+    "error": true
+  },
+  "meta repeated": {
+    "source": "usecase-beta\nactor A@{ type: hollow }\nactor A@{ type: hollow }\nA --> U",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A",
+          "type": "hollow"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta with stereotype and class": {
+    "source": "usecase-beta\nactor A@{ type: hollow } <<boss>> :::c\nclassDef c fill:#fdd\nA --> U",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A",
+          "type": "hollow",
+          "stereotype": "boss",
+          "classes": ["c"]
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [
+        {
+          "id": "c",
+          "styles": ["fill:#fdd"]
+        }
+      ],
+      "notes": []
+    }
+  },
+  "meta in boundary": {
+    "source": "usecase-beta\nsystemBoundary S\nactor A@{ type: hollow }\nU@{ business: true }\nend\nA --> U",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A",
+          "parentId": "S",
+          "type": "hollow"
+        }
+      ],
+      "useCases": [
+        {
+          "id": "U",
+          "label": "U",
+          "shape": "ellipse",
+          "parentId": "S",
+          "business": true
+        }
+      ],
+      "boundaries": [
+        {
+          "id": "S",
+          "label": "S",
+          "members": ["A", "U"]
+        }
+      ],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "U",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta bad value": {
+    "source": "usecase-beta\nactor A@{ business: \"true\" }",
+    "error": true
+  },
+  "meta no colon": {
+    "source": "usecase-beta\nactor A@{ hollow }",
+    "error": true
+  },
+  "meta unclosed": {
+    "source": "usecase-beta\nactor A@{ type: hollow",
+    "error": true
+  },
+  "meta edge assignment": {
+    "source": "usecase-beta\nA e1@--> B\ne1@{ animate: true }",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward",
+          "id": "e1",
+          "animate": true
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta edge slow": {
+    "source": "usecase-beta\nA e1@--> B\ne1@{ animation: slow }",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "B",
+          "type": "association",
+          "arrow": "forward",
+          "id": "e1",
+          "animate": true,
+          "animation": "slow"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "meta edge bad animation": {
+    "source": "usecase-beta\nA e1@--> B\ne1@{ animation: medium }",
+    "error": true
+  },
+  "meta edge bad key": {
+    "source": "usecase-beta\nA e1@--> B\ne1@{ type: hollow }",
+    "error": true
+  },
+  "note unquoted metadata": {
+    "source": "usecase-beta\nactor A\nnote for A Write @{ here }",
+    "error": true
+  },
+  "note unclosed metadata": {
+    "source": "usecase-beta\nactor A\nnote for A Write @{ here",
+    "error": true
+  },
+  "note quoted metadata": {
+    "source": "usecase-beta\nactor A\nnote for A \"Write @{ here\"",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A"
+        }
+      ],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [],
+      "relationships": [],
+      "classDefs": [],
+      "notes": [
+        {
+          "target": "A",
+          "label": "Write @{ here"
+        }
+      ]
+    }
+  },
+  "json table": {
+    "source": "usecase-beta\njson J @ {\"a\": 1, \"b\": \"x\", \"c\": [1,2,3], \"d\": {\"e\": true, \"f\": null}}",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [
+        {
+          "id": "J",
+          "rows": [
+            {
+              "key": "a",
+              "value": "1"
+            },
+            {
+              "key": "b",
+              "value": "x"
+            },
+            {
+              "key": "c",
+              "value": "1"
+            },
+            {
+              "key": "",
+              "value": "2"
+            },
+            {
+              "key": "",
+              "value": "3"
+            },
+            {
+              "key": "d.e",
+              "value": "true"
+            },
+            {
+              "key": "d.f",
+              "value": "null"
+            }
+          ]
+        }
+      ],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "json tight": {
+    "source": "usecase-beta\njson J@{\"a\": 1}\nA --> J",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [
+        {
+          "id": "J",
+          "rows": [
+            {
+              "key": "a",
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "J",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "json nested arrays": {
+    "source": "usecase-beta\njson J @ {\"a\": [{\"x\":1},{\"y\":2}], \"e\": [], \"o\": {}, \"s\":\"a long string value here\"}",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [
+        {
+          "id": "J",
+          "rows": [
+            {
+              "key": "a[0].x",
+              "value": "1"
+            },
+            {
+              "key": "a[1].y",
+              "value": "2"
+            },
+            {
+              "key": "e",
+              "value": "[]"
+            },
+            {
+              "key": "o",
+              "value": "{}"
+            },
+            {
+              "key": "s",
+              "value": "a long string value here"
+            }
+          ]
+        }
+      ],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "json integer keys": {
+    "source": "usecase-beta\njson J @ {\"b\":1,\"2\":2,\"a\":3,\"1\":4}",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [
+        {
+          "id": "J",
+          "rows": [
+            {
+              "key": "b",
+              "value": "1"
+            },
+            {
+              "key": "2",
+              "value": "2"
+            },
+            {
+              "key": "a",
+              "value": "3"
+            },
+            {
+              "key": "1",
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "json multiline": {
+    "source": "usecase-beta\njson J @ {\n \"a\": 1,\n \"b\": 2\n}",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [
+        {
+          "id": "J",
+          "rows": [
+            {
+              "key": "a",
+              "value": "1"
+            },
+            {
+              "key": "b",
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "json class": {
+    "source": "usecase-beta\njson J @ {\"a\": 1} :::c\nclassDef c fill:#fdd",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [
+        {
+          "id": "J",
+          "rows": [
+            {
+              "key": "a",
+              "value": "1"
+            }
+          ],
+          "classes": ["c"]
+        }
+      ],
+      "relationships": [],
+      "classDefs": [
+        {
+          "id": "c",
+          "styles": ["fill:#fdd"]
+        }
+      ],
+      "notes": []
+    }
+  },
+  "json style": {
+    "source": "usecase-beta\njson J @ {\"b\":1,\"a\":2}\nstyle J fill:#fdd\nclass J k",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [
+        {
+          "id": "J",
+          "rows": [
+            {
+              "key": "b",
+              "value": "1"
+            },
+            {
+              "key": "a",
+              "value": "2"
+            }
+          ],
+          "classes": ["k"],
+          "styles": ["fill:#fdd"]
+        }
+      ],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "json association": {
+    "source": "usecase-beta\nactor A\njson J @ {\"a\": 1}\nA --> J\nA <-- J\nA -- J",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A"
+        }
+      ],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [
+        {
+          "id": "J",
+          "rows": [
+            {
+              "key": "a",
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "J",
+          "type": "association",
+          "arrow": "forward"
+        },
+        {
+          "source": "A",
+          "target": "J",
+          "type": "association",
+          "arrow": "backward"
+        },
+        {
+          "source": "A",
+          "target": "J",
+          "type": "association",
+          "arrow": "none"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "json label edge": {
+    "source": "usecase-beta\nactor A\njson J @ {\"a\": 1}\nJ -- lbl --> A",
+    "usecase": {
+      "direction": "LR",
+      "actors": [
+        {
+          "id": "A",
+          "label": "A"
+        }
+      ],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [
+        {
+          "id": "J",
+          "rows": [
+            {
+              "key": "a",
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "relationships": [
+        {
+          "source": "J",
+          "target": "A",
+          "type": "association",
+          "arrow": "forward",
+          "label": "lbl"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "json used first": {
+    "source": "usecase-beta\nA --> J\njson J @ {\"a\": 1}",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "ellipse"
+        }
+      ],
+      "boundaries": [],
+      "jsonNodes": [
+        {
+          "id": "J",
+          "rows": [
+            {
+              "key": "a",
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "relationships": [
+        {
+          "source": "A",
+          "target": "J",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "json to json": {
+    "source": "usecase-beta\njson J @ {\"a\": 1}\njson K @ {\"b\": 2}\nJ --> K",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [
+        {
+          "id": "J",
+          "rows": [
+            {
+              "key": "a",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "id": "K",
+          "rows": [
+            {
+              "key": "b",
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "relationships": [
+        {
+          "source": "J",
+          "target": "K",
+          "type": "association",
+          "arrow": "forward"
+        }
+      ],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "json circle": {
+    "source": "usecase-beta\nactor A\njson J @ {\"a\": 1}\nA --o J",
+    "error": true
+  },
+  "json cross": {
+    "source": "usecase-beta\nactor A\njson J @ {\"a\": 1}\nA --x J",
+    "error": true
+  },
+  "json include": {
+    "source": "usecase-beta\nactor A\njson J @ {\"a\": 1}\nA ..> : include J",
+    "error": true
+  },
+  "json generalization": {
+    "source": "usecase-beta\nactor A\njson J @ {\"a\": 1}\nA --|> J",
+    "error": true
+  },
+  "json note": {
+    "source": "usecase-beta\njson J @ {\"a\": 1}\nnote for J \"hi\"",
+    "error": true
+  },
+  "json twice": {
+    "source": "usecase-beta\njson J @ {\"a\": 1}\njson J @ {\"b\": 2}",
+    "error": true
+  },
+  "json in boundary": {
+    "source": "usecase-beta\nsystemBoundary S\njson J @ {\"a\": 1}\nend",
+    "error": true
+  },
+  "json array root": {
+    "source": "usecase-beta\njson J @ [1,2]",
+    "error": true
+  },
+  "json quoted name": {
+    "source": "usecase-beta\njson \"J K\" @ {\"a\": 1}",
+    "error": true
+  },
+  "json invalid": {
+    "source": "usecase-beta\njson J @ {\"a\": }",
+    "error": true
+  },
+  "json metadata": {
+    "source": "usecase-beta\njson J @ {\"a\": 1}\nJ@{ business: true }",
+    "error": true
+  },
+  "json scalars": {
+    "source": "usecase-beta\njson J @ {\"s\": \"\", \"n\": -1.5e2, \"t\": true, \"z\": 0, \"u\": \"\\u00e9\\n\"}",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [
+        {
+          "id": "J",
+          "rows": [
+            {
+              "key": "s",
+              "value": ""
+            },
+            {
+              "key": "n",
+              "value": "-150"
+            },
+            {
+              "key": "t",
+              "value": "true"
+            },
+            {
+              "key": "z",
+              "value": "0"
+            },
+            {
+              "key": "u",
+              "value": "é\n"
+            }
+          ]
+        }
+      ],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "json empty": {
+    "source": "usecase-beta\njson J @ {}",
+    "usecase": {
+      "direction": "LR",
+      "actors": [],
+      "useCases": [],
+      "boundaries": [],
+      "jsonNodes": [
+        {
+          "id": "J",
+          "rows": [
+            {
+              "key": "",
+              "value": "{}"
+            }
+          ]
+        }
+      ],
+      "relationships": [],
+      "classDefs": [],
+      "notes": []
+    }
+  },
+  "json as actor": {
+    "source": "usecase-beta\njson J @ {\"a\": 1}\nactor J",
+    "error": true
+  },
+  "json as use case": {
+    "source": "usecase-beta\njson J @ {\"a\": 1}\nJ",
+    "error": true
+  }
+}

@@ -196,6 +196,8 @@ export interface ElkEdgeLabelStyle {
   fontSize: number
   /** Fixed height per label line, replacing the measured height plus padding. */
   lineHeight?: number
+  /** Box the measured text width as is, without the `+8` breathing room (mermaid's own label box). */
+  exactWidth?: boolean
   layoutOptions?: LayoutOptions
 }
 
@@ -217,7 +219,7 @@ export function buildElkEdgeLabel(
   )
   const label: ElkLabel = {
     text,
-    width: metrics.width + 8,
+    width: metrics.width + (style.exactWidth ? 0 : 8),
     height: style.lineHeight
       ? metrics.lines.length * style.lineHeight
       : metrics.height + 6,

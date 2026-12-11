@@ -81,6 +81,8 @@ export interface MermaidNode {
    * `shape`; the ASCII renderer ignores it (#2518).
    */
   icon?: string
+  /** Use case diagram `@{ business: true }`: a slash through the actor or ellipse. */
+  business?: boolean
 }
 
 export type NodeShape =
@@ -142,6 +144,15 @@ export type NodeShape =
   | 'anchor' // Invisible point
   // State diagram `note left of X` / `note right of X`
   | 'note' // dog-eared box
+  // Use case diagram (usecase-beta)
+  | 'usecase-actor' // Stick figure, label underneath
+  | 'usecase-actor-hollow' // `@{ type: hollow }`: an outlined figure
+  | 'usecase-actor-awesome' // `@{ type: awesome }`: a filled silhouette
+  | 'usecase-actor-icon' // `@{ icon: name }`: an icon in a frame
+  | 'usecase-ellipse' // Use case: an ellipse
+  | 'usecase-rect' // Use case: a rectangle (`Name[label]`)
+  | 'usecase-note' // `note for X`
+  | 'usecase-json' // `json Name @ { ... }`: a key/value table (label: title, then one `key\u2063value` line per row)
 
 export interface MermaidEdge {
   source: string
@@ -159,9 +170,9 @@ export interface MermaidEdge {
    * governs whether anything is drawn there. Drawn by the ASCII
    * renderer (issue #330) and the SVG renderer.
    */
-  startMarker?: 'circle' | 'cross'
-  /** Terminator shape at the target end (`--o`/`--x`). See `startMarker`. */
-  endMarker?: 'circle' | 'cross'
+  startMarker?: 'circle' | 'cross' | 'triangle'
+  /** Terminator shape at the target end (`--o`/`--x`; `triangle` is a use case diagram's hollow generalization head). See `startMarker`. */
+  endMarker?: 'circle' | 'cross' | 'triangle'
   /** Edge id from `A e1@--> B` (Mermaid v11.10.0+), for `e1@{ ... }` and CSS targeting */
   id?: string
   /** Set by `e1@{ animate: true }` — renders as a marching-ants dash */
@@ -234,6 +245,8 @@ export interface MermaidSubgraph {
   icon?: string
   /** An `architecture-beta` group: the SVG renderer draws Mermaid's dashed box instead of a header band. */
   architecture?: boolean
+  /** A use case `systemBoundary S@{ type: package }`: drawn with a tab holding the title. */
+  package?: boolean
 }
 
 // ============================================================================
@@ -260,6 +273,8 @@ export interface PositionedNode {
   height: number
   /** Architecture service icon tile; see `MermaidNode.icon`. `shape` is then `rectangle`. */
   icon?: string
+  /** See `MermaidNode.business`. */
+  business?: boolean
   /** Inline styles resolved from classDef + explicit `style` statements — override theme defaults */
   inlineStyle?: Record<string, string>
   /** Custom class name assigned via `class A className` or `:::className` shorthand — emitted onto the rendered element's `class` attribute so external CSS can target it */
@@ -276,8 +291,8 @@ export interface PositionedEdge {
   hasArrowStart: boolean
   hasArrowEnd: boolean
   /** Circle/cross terminator at the source or target end (`o--`, `--x`), drawn by the SVG renderer instead of an arrowhead */
-  startMarker?: 'circle' | 'cross' | undefined
-  endMarker?: 'circle' | 'cross' | undefined
+  startMarker?: 'circle' | 'cross' | 'triangle' | undefined
+  endMarker?: 'circle' | 'cross' | 'triangle' | undefined
   /** Full path including bends — array of {x, y} points */
   points: Point[]
   /** Layout-computed label center position (avoids label-label collisions) */
@@ -323,6 +338,8 @@ export interface PositionedGroup {
   icon?: string
   /** See `MermaidSubgraph.architecture`. */
   architecture?: boolean
+  /** See `MermaidSubgraph.package`. */
+  package?: boolean
   /** Edge of an architecture group's corner icon in px: `architecture.padding * 0.75` (30 by default; none is drawn at 0). */
   iconSize?: number
 }
@@ -357,7 +374,7 @@ export interface RenderOptions {
   /** Node/group stroke color → CSS variable --border */
   border?: string
 
-  /** Font family for all text. Default: 'Inter' */
+  /** Font family for all text. Default: mermaid's stack, `"trebuchet ms", verdana, arial, sans-serif` */
   font?: string
   /**
    * Inline the font as a base64 `woff2` `@font-face` in the SVG's own
@@ -368,8 +385,9 @@ export interface RenderOptions {
    * also makes a per-viewer request to Google. `'subset'` embeds Basic Latin
    * (U+0020-007E) of Inter 4.1 (SIL OFL 1.1, weights 400-700) at about 14.7
    * KB of base64 per SVG; other characters fall back to `system-ui`. It takes
-   * effect only when `font` is `'Inter'` (the default); for any other `font`
-   * it is ignored.
+   * effect only when `font` is `'Inter'` (set `font: 'Inter'`, or leave `font`
+   * unset: `embedFont: 'subset'` alone selects Inter; the default is otherwise
+   * mermaid's own stack); for any other `font` it is ignored.
    *
    * The data is not in the default bundle. `renderMermaidSVGAsync()` loads it
    * on demand; the synchronous `renderMermaidSVG()` needs `await

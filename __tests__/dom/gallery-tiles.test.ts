@@ -31,10 +31,16 @@ import {
   PacketTile,
   GitGraphTile,
   SankeyTile,
+  UseCaseTile,
+  BlockTile,
+  TreemapTile,
+  IshikawaTile,
+  EventModelingTile,
+  WardleyTile,
 } from '../../demo/components/gallery-tiles.tsx'
 
 describe('gallery tiles', () => {
-  it('GALLERY_TILES lists all twenty tiles in flowchart/state/sequence/class/er/xy-chart/c4/architecture/pie/quadrant/gantt/kanban/mindmap/timeline/requirement/journey/radar/packet/gitgraph/sankey order', () => {
+  it('GALLERY_TILES lists all twenty-six tiles in flowchart/state/sequence/class/er/xy-chart/c4/architecture/pie/quadrant/gantt/kanban/mindmap/timeline/requirement/journey/radar/packet/gitgraph/sankey/usecase/block/treemap/ishikawa/eventmodeling/wardley order', () => {
     expect(GALLERY_TILES).toEqual([
       FlowchartTile,
       StateTile,
@@ -56,6 +62,12 @@ describe('gallery tiles', () => {
       PacketTile,
       GitGraphTile,
       SankeyTile,
+      UseCaseTile,
+      BlockTile,
+      TreemapTile,
+      IshikawaTile,
+      EventModelingTile,
+      WardleyTile,
     ])
   })
 
@@ -80,6 +92,12 @@ describe('gallery tiles', () => {
     ['PacketTile', PacketTile],
     ['GitGraphTile', GitGraphTile],
     ['SankeyTile', SankeyTile],
+    ['UseCaseTile', UseCaseTile],
+    ['BlockTile', BlockTile],
+    ['TreemapTile', TreemapTile],
+    ['IshikawaTile', IshikawaTile],
+    ['EventModelingTile', EventModelingTile],
+    ['WardleyTile', WardleyTile],
   ] as const)('%s renders a single 100x70-viewBox svg', (_name, Tile) => {
     const { container } = render(createElement(Tile))
     const svg = container.querySelector('svg')

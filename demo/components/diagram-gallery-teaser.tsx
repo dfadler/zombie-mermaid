@@ -1,6 +1,6 @@
 /** @jsxRuntime automatic */
 /**
- * Twenty diagram types, one engine — each card links to its `/diagrams/`
+ * Twenty-six diagram types, one engine — each card links to its `/diagrams/`
  * page. Tile illustrations live in `gallery-tiles.tsx`.
  *
  * Split out of `index-app.tsx` into its own file (zombie-mermaid#932).
@@ -15,7 +15,7 @@ import {
   colorVar,
 } from './tokens.tsx'
 
-/** The twenty diagram types the gallery teaser links to, and their `/diagrams/` routes. */
+/** The twenty-six diagram types the gallery teaser links to, and their `/diagrams/` routes. */
 const GALLERY_TYPES = [
   { slug: 'flowchart', label: 'Flowchart' },
   { slug: 'state', label: 'State' },
@@ -37,6 +37,12 @@ const GALLERY_TYPES = [
   { slug: 'packet', label: 'Packet' },
   { slug: 'gitgraph', label: 'GitGraph' },
   { slug: 'sankey', label: 'Sankey' },
+  { slug: 'usecase', label: 'Use Case' },
+  { slug: 'block', label: 'Block' },
+  { slug: 'treemap', label: 'Treemap' },
+  { slug: 'ishikawa', label: 'Ishikawa' },
+  { slug: 'eventmodeling', label: 'Event Modeling' },
+  { slug: 'wardley', label: 'Wardley' },
 ] as const
 
 export function DiagramGalleryTeaser() {
@@ -60,7 +66,7 @@ export function DiagramGalleryTeaser() {
           gap: `${SPACE.xl}px`,
         }}
       >
-        <SectionEyebrow>Twenty diagram types, one engine</SectionEyebrow>
+        <SectionEyebrow>Twenty-six diagram types, one engine</SectionEyebrow>
         <h2 style={{ fontSize: '38px', letterSpacing: LETTER_SPACING.heading }}>
           Every shape your system needs to explain itself.
         </h2>

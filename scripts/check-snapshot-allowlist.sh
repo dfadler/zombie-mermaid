@@ -179,6 +179,9 @@ ALLOWLIST=(
   # SVG + ASCII goldens for the cluster exit siblings (#2913): the repo rule is
   # an SVG and an ASCII snapshot per case; reviewed via `git diff` (`vitest -u`).
   "__tests__/ascii-cluster-exit-siblings-faces-2913.test.ts"
+  # SVG + ASCII goldens for the left-to-right cluster exit fans (#2886): an SVG
+  # and an ASCII snapshot per case; reviewed via `git diff` (`vitest -u`).
+  "__tests__/ascii-cluster-fan-2886.test.ts"
   # SVG + ASCII goldens for dashed class relations across namespace frames
   # (#2678): the repo rule is an SVG and an ASCII snapshot per case; reviewed
   # via `git diff` (`vitest -u`).
@@ -192,6 +195,35 @@ ALLOWLIST=(
   # rule is an SVG and an ASCII snapshot per case; reviewed via `git diff`
   # (`vitest -u`).
   "__tests__/ascii-arrowless-cluster-entry-3043.test.ts"
+  # SVG + ASCII goldens for a labelled lane sibling into a decision (#3103): the
+  # repo rule is an SVG and an ASCII snapshot per case; reviewed via `git diff`
+  # (`vitest -u`).
+  "__tests__/ascii-lane-sibling-label-3103.test.ts"
+  # SVG + ASCII goldens for a self-loop detour through unseeded rows (BT crash,
+  # found by the #3103 property sweep); reviewed via `git diff` (`vitest -u`).
+  "__tests__/ascii-loop-detour-rows-nan.test.ts"
+  # SVG + ASCII goldens for two crashes only the ELK-hinted path had (#3146);
+  # reviewed via `git diff` (`vitest -u`).
+  "__tests__/ascii-elk-hinted-crashes-3146.test.ts"
+  # SVG + ASCII goldens for a label that lands where an earlier sibling's label
+  # slid to: the repo rule is an SVG and an ASCII snapshot per case; reviewed via
+  # `git diff` (`vitest -u`).
+  "__tests__/ascii-label-after-slide.test.ts"
+  # SVG + ASCII goldens for ascii-parallel-lane-reversal: the repo rule is an SVG and an ASCII snapshot per case.
+  "__tests__/ascii-parallel-lane-reversal.test.ts"
+  # SVG + ASCII goldens for ascii-decision-pair-three-edges: the repo rule is an SVG and an ASCII snapshot per case.
+  "__tests__/ascii-decision-pair-three-edges.test.ts"
+  # SVG + ASCII goldens for ascii-dense-pair-reverse-edges: the repo rule is an SVG and an ASCII snapshot per case.
+  "__tests__/ascii-dense-pair-reverse-edges.test.ts"
+  # SVG + ASCII goldens for ascii-decision-pair-four-edges: the repo rule is an SVG and an ASCII snapshot per case.
+  "__tests__/ascii-decision-pair-four-edges.test.ts"
+  # SVG + ASCII goldens for a decision's entry face with three ends (#2913): the
+  # repo rule is an SVG and an ASCII snapshot per case; reviewed via `git diff`
+  # (`vitest -u`).
+  "__tests__/ascii-decision-entry-face-2913.test.ts"
+  # SVG + ASCII goldens for fan-in landing cells (#2678): the repo rule is an SVG
+  # and an ASCII snapshot per case; reviewed via `git diff` (`vitest -u`).
+  "__tests__/ascii-fan-in-landing-2678.test.ts"
 )
 
 is_allowlisted() {

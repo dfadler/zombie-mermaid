@@ -155,6 +155,12 @@ is listed under "Flaky Tests" in the Unit tests job summary, and the full report
 the known flakes) and fix or quarantine it; don't ignore a green run that lists one. To reproduce
 locally, see the `vitest:flaky-tests` skill, or `CI=true pnpm test`.
 
+Local runs are capped at 4 workers (`maxWorkers` in `config/vitest.config.ts`, #3093), so several
+worktrees running `pnpm test` at once do not oversubscribe the machine and time out layout tests.
+Set `VITEST_MAX_WORKERS=<n>` (or `--maxWorkers=<n>`) to override it, for example on an idle machine.
+CI keeps Vitest's default. A timeout that passes when the file is re-run alone usually means the
+machine was loaded: check `uptime` before suspecting the test.
+
 ### Testing scripts
 
 `scripts/**/*.ts` is in the coverage run and the `coverage:diff` gate, same 95%
@@ -202,6 +208,8 @@ pnpm run test:visual:update
 That only rewrites the baselines for the platform you run it on (`-chromium-darwin.png` on macOS). The `-chromium-linux.png` baselines are what CI gates on; if CI fails on one, take the new PNGs from the failing run's `visual-regression-failures-<shard>` artifacts. A macOS contributor can check the Linux baselines locally with `scripts/docker-test-visual.sh` (needs Docker).
 
 **For ASCII changes, a green visual run is not proof that a real terminal renders the change correctly.** The suite renders ASCII through an HTML approximation of a terminal, which has drifted from a real PTY before. For any change to what the ASCII renderer emits, capture the before/after PR screenshot with `scripts/ascii-terminal-capture.sh` (a headless real-PTY capture; `--help` lists the prerequisites such as `asciinema` and `agg`; set `ASCII_RASTERISER=chromium` to rasterise with headless Chromium instead of `agg`, which keeps connector lines smooth across frame walls). In a Claude Code session in this repo, invoke the `verify-ascii-terminal` skill (`.claude/skills/verify-ascii-terminal/`) instead. A change that only touches the browser mockup (`.ascii-output` CSS, `ascii-html.ts` chrome, the visual helpers) leaves terminal output unchanged: run the four `ascii-*.visual.test.ts` probes and attach before/after screenshots labeled as browser mockups instead. Never use the Playwright screenshots or `pnpm run visual-diff` output as an ASCII PR's screenshot; they stay useful for iterating locally.
+
+Any PR that could change a rendered result (not only ASCII) needs the "Visual verification" section from `.github/PULL_REQUEST_TEMPLATE.md`; in a Claude Code session, the `pr-visual-verification` skill (`.claude/skills/pr-visual-verification/`) builds it.
 
 Whatever kind of change produced them, a PR or issue's "Visual verification" (or equivalent before/after) section must include the exact Mermaid source used to produce both renders, inline in a fenced ` ```mermaid ` code block directly after that heading and before the before/after image table. Without it the screenshots can't be verified from the PR body alone; see [#402](https://github.com/dfadler/zombie-mermaid/issues/402).
 

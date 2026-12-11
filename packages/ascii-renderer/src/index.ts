@@ -20,8 +20,12 @@
 //   - Radar charts (radar-beta) — a group of bars per axis on a ruler (see radar.ts)
 //   - User journeys (journey) — tasks as score-height columns (see journey.ts)
 //   - Kanban boards (kanban) — stacked column blocks of boxed cards (see kanban.ts)
+//   - Event models (eventmodeling) — swimlane bands, time running left to right (see eventmodeling.ts)
+//   - Block diagrams (block) — a grid of boxed cells, groups as larger boxes (see block.ts)
 //   - Sankey diagrams (sankey-beta) — each source with a bar per outgoing flow (see sankey.ts)
 //   - Requirement diagrams (requirementDiagram) — boxes and labelled lines (see requirement.ts)
+//   - Ishikawa diagrams (ishikawa) — a fishbone: causes slanting onto a spine (see ishikawa.ts)
+//   - Wardley maps (wardley-beta) — components placed on a visibility/evolution grid (see wardley.ts)
 //
 // Usage:
 //   import { renderMermaidASCII } from 'zombie-mermaid'
@@ -33,10 +37,13 @@ import {
   checkLineLength,
   detectDiagramType,
   extractAccessibility,
+  assertThemeVariableColors,
+  deriveBorderColor,
   extractInitConfig,
   parseHexColor,
 } from '@zombie-mermaid/core'
 import type { Direction, DiagramType, RenderLimits } from '@zombie-mermaid/core'
+import { setMonospaceMetrics, setTrebuchetMetrics } from '@zombie-mermaid/core'
 import { asciiRegistry } from './registry.ts'
 import { addCoordsOverlay } from './coords.ts'
 import { AsciiWidthError, COMPACT_SPACING, maxLineWidth } from './max-width.ts'
@@ -168,7 +175,12 @@ function directiveTheme(
   const tv = extractInitConfig(text.split(/\r\n?|\n/)).themeVariables
   const hex = (v?: string) => (v && parseHexColor(v) ? v : undefined)
   const line = hex(tv?.lineColor)
-  const border = hex(tv?.primaryBorderColor)
+  // Mermaid derives the border from primaryColor when none is given (#3165).
+  const border =
+    hex(tv?.primaryBorderColor) ??
+    (tv?.primaryColor
+      ? (deriveBorderColor(tv.primaryColor) ?? undefined)
+      : undefined)
   const out: Partial<AsciiTheme> = {}
   if (line) {
     out.line = line
@@ -219,7 +231,7 @@ export function renderMermaidASCII(
   if (!Number.isInteger(max) || max < 1) {
     throw new RangeError(`maxWidth must be a positive integer, got: ${max}`)
   }
-  const html = options.colorMode === 'html'
+  const html = resolveColorMode(options) === 'html'
   let out = renderOnce(source, options)
   let width = maxLineWidth(out, html)
   let compactApplied = false
@@ -259,7 +271,19 @@ export function renderMermaidASCII(
   return out
 }
 
+/** The colour mode a render will use: `profile: 'markdown'` defaults to none; 'auto'/unset detect. */
+function resolveColorMode(options: AsciiRenderOptions): ColorMode {
+  return options.colorMode === undefined && options.profile === 'markdown'
+    ? 'none'
+    : options.colorMode === 'auto' || options.colorMode === undefined
+      ? detectColorMode()
+      : options.colorMode
+}
+
 function renderOnce(source: string, options: AsciiRenderOptions): string {
+  // The ASCII layout keeps the Inter estimate; an earlier SVG render must not switch it.
+  setTrebuchetMetrics(false)
+  setMonospaceMetrics(false)
   // `profile` only fills in defaults; explicit options still win.
   const md = options.profile === 'markdown'
   const config: AsciiConfig = {
@@ -271,12 +295,7 @@ function renderOnce(source: string, options: AsciiRenderOptions): string {
   }
 
   // Resolve color mode ('auto' or unset → detect environment, otherwise use specified mode)
-  const colorMode: ColorMode =
-    options.colorMode === undefined && md
-      ? 'none'
-      : options.colorMode === 'auto' || options.colorMode === undefined
-        ? detectColorMode()
-        : options.colorMode
+  const colorMode = resolveColorMode(options)
 
   // Merge user theme with defaults
   checkLimit('maxInputLength', source.length, options.limits)
@@ -284,6 +303,8 @@ function renderOnce(source: string, options: AsciiRenderOptions): string {
   // accTitle/accDescr have no place in text output: drop them, never print.
   // The one exception is C4, where Mermaid draws accTitle as the title.
   const { text, accTitle, frontMatterTitle } = extractAccessibility(source)
+  // Mermaid throws on a colour it cannot derive from (#3163).
+  if (options.honorThemeVariables !== false) assertThemeVariableColors(text)
   const theme: AsciiTheme = {
     ...DEFAULT_ASCII_THEME,
     ...(options.honorThemeVariables !== false &&

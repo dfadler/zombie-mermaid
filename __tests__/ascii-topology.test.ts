@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { parseMermaid } from '@zombie-mermaid/mermaid-parser'
 import {
   describeSample,
@@ -15,8 +15,14 @@ import {
   isGraph,
   measureEr,
   measureSample,
+  missLines,
   readErText,
   readGrid,
+  realBendLine,
+  measureRealBends,
+  compareRealBends,
+  runsOf,
+  sameRun,
 } from '../scripts/lib/ascii-topology.ts'
 import type { AsciiLayoutHints } from '@zombie-mermaid/ascii-renderer'
 import type { Spot } from '../scripts/lib/ascii-topology.ts'
@@ -90,7 +96,25 @@ describe('compareFaces', () => {
         { index: 2, from: 'X', to: 'Y', start: end('B'), end: end('T') },
       ],
     }
-    expect(compareFaces(grid, hints)).toMatchObject({ faceEnds: 4, faceOk: 3 })
+    const misses: string[] = []
+    expect(compareFaces(grid, hints, misses)).toMatchObject({
+      faceEnds: 4,
+      faceOk: 3,
+    })
+    // The end that differs is named, with the edge's position in the grid's order.
+    expect(misses).toEqual(['A->B #1 end: ELK T, grid L'])
+  })
+})
+
+describe('missLines', () => {
+  it('names the sample, then each miss, and only when --misses is on', () => {
+    const misses = ['A->B #1 end: ELK T, grid L']
+    expect(missLines('ENTRY x', misses, true)).toEqual([
+      '  ENTRY x',
+      '    A->B #1 end: ELK T, grid L',
+    ])
+    expect(missLines('ENTRY x', misses, false)).toEqual([])
+    expect(missLines('ENTRY x', [], true)).toEqual([])
   })
 })
 
@@ -227,15 +251,16 @@ describe('compareEnds', () => {
   })
 
   it('reads a fan-in bundle as one cell and one arrowhead', () => {
-    const c = measureSample('flowchart TD\n  A & B --> C')
+    // Three strokes into a 3-cell-wide target cannot land one by one (#2678).
+    const c = measureSample('flowchart TD\n  A & B & C --> D')
     expect(c).toMatchObject({
-      endCellsWant: 2,
+      endCellsWant: 3,
       endCells: 1,
-      arrowsWant: 2,
+      arrowsWant: 3,
       arrows: 1,
     })
     expect(describeSample('T', c, false)).toContain(
-      'end cells 1/2 arrowheads 1/2',
+      'end cells 1/3 arrowheads 1/3',
     )
   })
 
@@ -389,5 +414,202 @@ describe('ER measure', () => {
     expect(
       measureEr(src.replace('erDiagram', 'erDiagram\n  direction LR')),
     ).toEqual(emptyCounts())
+  })
+})
+
+describe('compareRealBends (#3234)', () => {
+  const P = (...xy: [number, number][]) => xy.map(([x, y]) => ({ x, y }))
+  const hint = (from: string, to: string, index = 0) => ({
+    index,
+    from,
+    to,
+    start: { face: 'R' as const, order: 0 },
+    end: { face: 'L' as const, order: 0 },
+  })
+  const grid = (from: string, to: string, pts: ReturnType<typeof P>) => ({
+    from,
+    to,
+    start: [],
+    end: [],
+    arrows: 1,
+    runs: runsOf(pts, true),
+  })
+  const hints = (...e: ReturnType<typeof hint>[]): AsciiLayoutHints => ({
+    nodes: new Map(),
+    edges: e,
+  })
+  // Issue's route: rise 59 at 0.1, drop 85 at 0.9 (U shape, LR).
+  const U = P([0, 84], [20, 84], [20, 25], [200, 25], [200, 110], [220, 110])
+  const Z = (at: number) => P([0, 0], [at, 0], [at, 50], [100, 50])
+
+  it('reads the drop of a U, not the rise, from both sides', () => {
+    const rise = P(
+      [0, 84],
+      [20, 84],
+      [20, 25],
+      [200, 25],
+      [200, 110],
+      [220, 110],
+    )
+    const dropLonger = runsOf(U, true)!
+    expect(dropLonger.map((r) => r.len)).toEqual([59, 85])
+    // A drawing whose longest run is the rise still answers for the drop.
+    const drawn = runsOf(
+      P([0, 0], [20, 0], [20, 90], [200, 90], [200, 100], [220, 100]),
+      true,
+    )!
+    expect(sameRun(dropLonger, drawn).at).toBeCloseTo(0.91, 1)
+    expect(rise).toBeTruthy()
+  })
+
+  it('scores sides against the real route, middle needs the middle', () => {
+    const c = compareRealBends(
+      [grid('A', 'B', Z(80)), grid('C', 'D', Z(20)), grid('E', 'F', Z(50))],
+      hints(hint('A', 'B', 0), hint('C', 'D', 1), hint('E', 'F', 2)),
+      [Z(90), Z(90), Z(50)],
+      true,
+    )
+    expect(c).toMatchObject({ realBends: 3, realBendOk: 2 })
+    const mid = compareRealBends(
+      [grid('A', 'B', Z(80))],
+      hints(hint('A', 'B')),
+      [Z(50)],
+      true,
+    )
+    expect(mid).toMatchObject({ realBends: 1, realBendOk: 0 })
+  })
+
+  it('skips self-loops and edges real has no route for', () => {
+    const c = compareRealBends(
+      [grid('A', 'A', Z(80)), grid('B', 'C', Z(80))],
+      hints(hint('A', 'A', 0), hint('B', 'C', 1)),
+      [Z(80)],
+      true,
+    )
+    expect(c.realBends).toBe(0)
+  })
+})
+
+describe('realBendLine and measureRealBends (#3234)', () => {
+  const session = { close: async () => {} } as never
+  const flow = 'flowchart LR\n  A --> B\n  A --> C\n  A --> D'
+  // A Z bending at 0.9 of the gap, whatever the sample.
+  const oracle = (async () => ({
+    dir: 'LR',
+    nodes: [],
+    edges: ['B', 'C', 'D'].map((to) => ({
+      id: to,
+      from: 'A',
+      to,
+      pts: [
+        [0, 0],
+        [90, 0],
+        [90, 50],
+        [100, 50],
+      ] as [number, number][],
+    })),
+  })) as never
+
+  it('says SKIPPED, with the reason, when the real session cannot start', async () => {
+    const line = await realBendLine(
+      [{ title: 't', source: flow }],
+      async () => {
+        throw new Error('no chromium')
+      },
+    )
+    expect(line).toMatch(/^bend sides \(real\) SKIPPED: .*no chromium/)
+  })
+
+  it('scores flowcharts against the real route and leaves other diagrams out', async () => {
+    const c = await measureRealBends(flow, session, 'x', [], oracle)
+    expect(c.unscored).toBe(0)
+    expect(c.realBends).toBeGreaterThan(0)
+    const line = await realBendLine(
+      [
+        { title: 'f', source: flow },
+        { title: 's', source: 'stateDiagram-v2\n  [*] --> A' },
+      ],
+      async () => session,
+      oracle,
+    )
+    expect(line).toContain('mermaid@12.3.0')
+    expect(line).toMatch(/ \d\/\d \(\d+\.\d%\)$/)
+    expect(line).not.toContain('UNSCORED')
+  })
+
+  it('shows samples that fail to render and edges without a real route', async () => {
+    const failing = (async () => {
+      throw new Error('boom')
+    }) as never
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const line = await realBendLine(
+      [{ title: 'f', source: flow }],
+      async () => session,
+      failing,
+    )
+    quiet.mockRestore()
+    expect(line).toContain('1 samples failed to render')
+    const empty = (async () => ({ dir: 'LR', nodes: [], edges: [] })) as never
+    const c = await measureRealBends(flow, session, 'x', [], empty)
+    expect(c).toMatchObject({ realBends: 0, unscored: 3 })
+  })
+})
+
+describe('real-bend branches (#3234)', () => {
+  const P = (...xy: [number, number][]) => xy.map(([x, y]) => ({ x, y }))
+  it('has no run for a route with no flow span, and picks the first run when real is longest there', () => {
+    expect(runsOf(P([0, 0], [0, 50]), true)).toBeUndefined()
+    const real = runsOf(
+      P([0, 0], [10, 0], [10, 90], [50, 90], [50, 20], [60, 20]),
+      true,
+    )!
+    const drawn = runsOf(
+      P([0, 0], [20, 0], [20, 10], [40, 10], [40, 30], [60, 30]),
+      true,
+    )!
+    expect(sameRun(real, drawn)).toBe(drawn[0])
+  })
+  it('skips a hint with no drawn edge, and reads a U route and a vertical flow', () => {
+    const hints: AsciiLayoutHints = {
+      nodes: new Map(),
+      edges: [
+        {
+          index: 0,
+          from: 'X',
+          to: 'Y',
+          start: { face: 'B', order: 0 },
+          end: { face: 'T', order: 0 },
+        },
+      ],
+    }
+    expect(
+      compareRealBends([], hints, [P([0, 0], [10, 0])], true).realBends,
+    ).toBe(0)
+    const u = P([0, 0], [10, 0], [10, 90], [50, 90], [50, 20], [60, 20])
+    const grid = [
+      {
+        from: 'X',
+        to: 'Y',
+        start: [],
+        end: [],
+        arrows: 1,
+        runs: runsOf(u, false),
+      },
+    ]
+    expect(compareRealBends(grid, hints, [u], false).realBends).toBe(1)
+  })
+})
+
+describe('measureRealBends directions (#3234)', () => {
+  it.each(['RL', 'TD'])('reads %s flow', async (dir) => {
+    const oracle = (async () => ({ dir, nodes: [], edges: [] })) as never
+    const c = await measureRealBends(
+      `flowchart ${dir}\n  A --> B`,
+      { close: async () => {} } as never,
+      'x',
+      [],
+      oracle,
+    )
+    expect(c.unscored).toBe(1)
   })
 })

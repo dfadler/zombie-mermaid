@@ -3,7 +3,8 @@
  * ELK layout, over the gallery flowchart/state/ER samples plus the fork-fixes
  * entries (#2645). The numbers gate each ASCII placement PR (Q3).
  *
- * Usage: tsx scripts/ascii-topology.ts [--verbose] [--no-hints] [--dir TD|LR|RL|BT]
+ * `bend sides (real)` is scored against mermaid@12.3.0 (needs Chromium, #3234).
+ * Usage: tsx scripts/ascii-topology.ts [--verbose] [--misses (list face misses)] [--bend-misses (list bend-side misses, hint and real)] [--no-hints] [--dir TD|LR|RL|BT]
  */
 import { allForkFixes } from '../demo/fork-fixes-data.ts'
 import { samples } from '../samples/samples-data.ts'
@@ -15,10 +16,11 @@ import {
   isExact,
   isGraph,
   measureSample,
+  pct,
+  realBendLine,
   redirectDirection,
   scoreSubgraphLoops,
 } from './lib/ascii-topology.ts'
-import type { Counts } from './lib/ascii-topology.ts'
 
 const list = [
   ...samples
@@ -32,18 +34,16 @@ const list = [
     })),
 ]
 const verbose = process.argv.includes('--verbose')
-let total = emptyCounts()
-let exact = 0
+let [total, exact] = [emptyCounts(), 0]
 for (const e of list) {
-  const c: Counts = measureSample(e.source)
+  const c = measureSample(e.source, e.title)
   total = addCounts(total, c)
   if (isExact(c)) exact++
   if (verbose || !isExact(c)) console.log(describeSample(e.title, c, verbose))
 }
+const realLine = await realBendLine(list)
 const loops = scoreSubgraphLoops(verbose)
 loops.lines.forEach((l) => console.log(l))
-const pct = (a: number, b: number): string =>
-  `${a}/${b} (${b ? ((100 * a) / b).toFixed(1) : '-'}%)`
 console.log(
   `samples ${list.length}, exact ${exact}\n` +
     `layer pairs ${pct(total.layerOk, total.layerPairs)}\n` +
@@ -53,5 +53,7 @@ console.log(
     `self-loop hooks ${pct(total.loopHooks, total.loops)}\n` +
     `end cells ${pct(total.endCells, total.endCellsWant)}\n` +
     `arrowheads ${pct(total.arrows, total.arrowsWant)}\n` +
+    `bend sides (vs our own ELK hint, not mermaid) ${pct(total.bendOk, total.bends)}\n` +
+    `${realLine}\n` +
     `subgraph self-loop cases exact ${pct(loops.exact, loops.cases)}, hooks ${pct(loops.counts.loopHooks, loops.counts.loops)}, faces ${pct(loops.counts.faceOk, loops.counts.faceEnds)}`,
 )

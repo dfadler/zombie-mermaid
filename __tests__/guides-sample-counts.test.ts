@@ -26,15 +26,15 @@ describe('docs/guides/samples.md sample counts', () => {
       byCategory.set(category, (byCategory.get(category) ?? 0) + 1)
     }
 
-    expect(samples.length, 'total including the hero banner').toBe(259)
+    expect(samples.length, 'total including the hero banner').toBe(293)
     expect(
       samples.filter((s) => s.category !== 'Hero').length,
       'browsable gallery count quoted in the guide',
-    ).toBe(258)
+    ).toBe(292)
 
     // The category table in samples.md.
     expect(byCategory.get('Flowchart')).toBe(55)
-    expect(byCategory.get('Sequence')).toBe(24)
+    expect(byCategory.get('Sequence')).toBe(27)
     expect(byCategory.get('Class')).toBe(30)
     expect(byCategory.get('ER')).toBe(20)
     expect(byCategory.get('XY Chart')).toBe(10)
@@ -50,10 +50,16 @@ describe('docs/guides/samples.md sample counts', () => {
     expect(byCategory.get('Journey')).toBe(7)
     expect(byCategory.get('GitGraph')).toBe(9)
     expect(byCategory.get('Sankey')).toBe(6)
+    expect(byCategory.get('Wardley')).toBe(6)
     expect(byCategory.get('Requirement')).toBe(6)
     expect(byCategory.get('Packet')).toBe(7)
     expect(byCategory.get('Kanban')).toBe(4)
     expect(byCategory.get('Radar')).toBe(6)
+    expect(byCategory.get('Event Modeling')).toBe(4)
+    expect(byCategory.get('Block')).toBe(9)
+    expect(byCategory.get('Use Case')).toBe(4)
+    expect(byCategory.get('Treemap')).toBe(4)
+    expect(byCategory.get('Ishikawa')).toBe(4)
   })
 
   /** The prose count ("N diagrams") must track the data, not an estimate. */

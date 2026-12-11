@@ -6,6 +6,7 @@
 // and dual-path comparison for optimal edge routing.
 // ============================================================================
 
+import { buildClusterFanRoute } from './cluster-fans.ts'
 import type {
   GridCoord,
   Direction,
@@ -26,11 +27,16 @@ import {
   Middle,
   gridCoordDirection,
   dirEquals,
+  gridKey,
   requireCardinalDirection,
 } from './types.ts'
 import type { AsciiFace } from './layout-hints.ts'
 import { routeEdge, mergePath } from './pathfinder.ts'
-import { canBundle, crowdedTopFaceEnds } from './edge-bundling.ts'
+import {
+  canBundle,
+  crowdedTopFaceEnds,
+  isStrokeFanIn,
+} from './edge-bundling.ts'
 import {
   getNodeSubgraph,
   gridToDrawingCoord,
@@ -48,6 +54,7 @@ import {
   type ClusterExitRoute,
 } from './cluster-boundary.ts'
 import {
+  isFree,
   isOccupied,
   pathCells,
   runsAlong,
@@ -558,6 +565,30 @@ export function spreadCandidates(
 const FLOW_FAN_LABEL_ROWS = 2
 
 /**
+ * The plain edges back from a group's target to its source that join the group's
+ * strokes on the facing faces: a duplicate pair (two or more) with a single
+ * unlabeled reciprocal, all in one column. Empty otherwise.
+ */
+function reciprocalStrokes(
+  graph: AsciiGraph,
+  group: readonly AsciiEdge[],
+): AsciiEdge[] {
+  const { from, to } = group[0]!
+  const back = graph.edges.filter((o) => o.from === to && o.to === from)
+  const a = requireGridCoord(from)
+  const b = requireGridCoord(to)
+  return group.length >= 2 &&
+    back.length === 1 &&
+    back[0]!.text === '' &&
+    group.every((e) => e.text === '') &&
+    !back[0]!.clusterSource &&
+    !back[0]!.clusterTarget &&
+    a.x === b.x
+    ? back
+    : []
+}
+
+/**
  * Whether `group` (edges between one ordered pair of nodes) can run side by
  * side on the two nodes' facing faces (#1394) instead of taking side lanes:
  * unlabeled edges between nodes stacked in one grid column (or side by side in
@@ -587,7 +618,10 @@ function spreadsOnFaces(
   const size = vertical ? graph.columnWidth : graph.rowHeight
   const at = vertical ? a.x : a.y
   const extent = [0, 1, 2].reduce((n, i) => n + size.get(at + i)!, 0)
-  if (extent < 2 * group.length + 1) return false
+  // A plain reciprocal edge between the pair takes a stroke of its own among
+  // them (`spreadParallelEdges`), as Mermaid draws a pair with duplicates.
+  const recip = reciprocalStrokes(graph, group)
+  if (extent < 2 * (group.length + recip.length) + 1) return false
   // #1455: labels on side-by-side vertical strokes stagger onto their own
   // rows (a label wider than the 2-cell stroke spacing would overprint its
   // neighbour), so the gap needs a plain-stroke row-pair clear at each end
@@ -606,7 +640,7 @@ function spreadsOnFaces(
   // side of that node (a chain onward), never toward the partner or level.
   const axis = vertical ? 'y' : 'x'
   for (const e of graph.edges) {
-    if (group.includes(e) || e.from === e.to) continue
+    if (group.includes(e) || recip.includes(e) || e.from === e.to) continue
     // Face lanes take the outer end of the faces, beside the strokes (#2121).
     if (e.faceLanePlan) continue
     for (const [node, here, there] of [
@@ -682,6 +716,30 @@ function decisionDuplicates(
  * nodes' grid coordinates (grid.ts's call site satisfies this — it runs
  * this immediately before bundling analysis, well after layout).
  */
+/**
+ * #3161: in a vertical flow ELK orders a decision's strokes left to right along
+ * its flow face (left slant, bottom, right slant); the lanes of a group bound
+ * for one side nest, the stroke that turns nearest the node being the one
+ * outermost towards that side, so a group's lane order follows ELK's.
+ */
+function orderByHints(graph: AsciiGraph, group: AsciiEdge[]): void {
+  const hints = graph.edgeHints
+  if (!hints || graph.config.graphDirection === 'LR') return
+  const rank = (e: AsciiEdge): number | undefined => {
+    const s = hints.get(e)?.start
+    const face = s && ['L', 'B', 'R'].indexOf(s.face)
+    return s && face! >= 0 ? face! * 100 + s.order : undefined
+  }
+  const ranks = group.map(rank)
+  if (ranks.some((r) => r === undefined)) return
+  const right =
+    requireGridCoord(group[0]!.to).x > requireGridCoord(group[0]!.from).x
+  const by = new Map(group.map((e, i) => [e, ranks[i]!]))
+  group.sort((a, b) =>
+    right ? by.get(b)! - by.get(a)! : by.get(a)! - by.get(b)!,
+  )
+}
+
 export function assignParallelEdgeLanes(graph: AsciiGraph): void {
   const groups = new Map<string, AsciiEdge[]>()
   for (const edge of graph.edges) {
@@ -704,6 +762,7 @@ export function assignParallelEdgeLanes(graph: AsciiGraph): void {
     )
       continue
     const usedOffsets = new Set<number>()
+    orderByHints(graph, group)
     for (let i = 0; i < group.length; i++) {
       group[i]!.parallelLane = { index: i, total: group.length, usedOffsets }
     }
@@ -723,13 +782,16 @@ export function assignParallelEdgeLanes(graph: AsciiGraph): void {
   // gets the entry once PR #2090 lands.
   // #2645: a dense facing pair gives each edge a row of its own on the faces.
   for (const e of graph.edges) {
-    if (!denseFacingPair(graph, e) || e.from.index > e.to.index) continue
-    const n = graph.edges.filter(
+    if (!denseFacingPair(graph, e)) continue
+    const pair = graph.edges.filter(
       (o) =>
         o.from !== o.to &&
         (o.from === e.from || o.to === e.from) &&
         (o.from === e.to || o.to === e.to),
-    ).length
+    )
+    // Once per pair, by its first edge (all of them may run from the later node).
+    if (pair[0] !== e) continue
+    const n = pair.length
     const at = requireGridCoord(e.from).y + 1
     graph.rowHeight.set(at, Math.max(graph.rowHeight.get(at) ?? 0, n + 1))
   }
@@ -737,7 +799,10 @@ export function assignParallelEdgeLanes(graph: AsciiGraph): void {
   // puts on those faces, so lengthen the nodes' side faces to hold them.
   const hints = graph.edgeHints
   for (const e of hints ? graph.edges : []) {
+    // A frame with its own direction keeps hints for its loops only (#3053):
+    // an edge ELK did not hint has no faces to make room for.
     if (
+      !hints!.has(e) ||
       e.parallelLane?.index !== 0 ||
       !(farGroup(graph, e) || e.clusterSource || overflowsFace(graph, e))
     )
@@ -1212,39 +1277,60 @@ function buildParallelLanePath(
     const gutterTravelHasWidth = horizontalDeparture
       ? fromGutter.x !== toGutter.x
       : fromGutter.y !== toGutter.y
+    // The gutter jog runs toward the target's side: a lane past both ends
+    // doubles back along its own row, and the reversal draws as a stray `+`.
+    // Only when another edge of the node already heads that way (its own
+    // branch there would share the row).
+    const crowded = (axis: 'x' | 'y', sign: number): boolean =>
+      graph.edges.some(
+        (e) =>
+          e !== edge &&
+          e.from === edge.from &&
+          e.to !== edge.to &&
+          e.to !== edge.from &&
+          Math.sign(
+            requireGridCoord(e.to)[axis] - requireGridCoord(edge.from)[axis],
+          ) === sign,
+      )
+    const gMain =
+      fromAttach.y +
+      (toAttach.y < fromAttach.y && crowded('y', 1) ? -offset : offset)
+    const gCross =
+      fromAttach.x +
+      (toAttach.x < fromAttach.x && crowded('x', 1) ? -offset : offset)
     const gutterLabelSegment: [GridCoord, GridCoord] = horizontalDeparture
       ? gutterTravelHasWidth
         ? [
-            { x: fromGutter.x, y: laneMain },
-            { x: toGutter.x, y: laneMain },
+            { x: fromGutter.x, y: gMain },
+            { x: toGutter.x, y: gMain },
           ]
         : [
-            { x: fromGutter.x, y: laneMain },
-            { x: fromGutter.x, y: laneMain },
+            { x: fromGutter.x, y: gMain },
+            { x: fromGutter.x, y: gMain },
           ]
       : gutterTravelHasWidth
         ? [
-            { x: laneCross, y: fromGutter.y },
-            { x: laneCross, y: toGutter.y },
+            { x: gCross, y: fromGutter.y },
+            { x: gCross, y: toGutter.y },
           ]
         : [
-            { x: laneCross, y: fromGutter.y },
-            { x: laneCross, y: fromGutter.y },
+            { x: gCross, y: fromGutter.y },
+            { x: gCross, y: fromGutter.y },
           ]
     const gutterCandidate = horizontalDeparture
       ? lanePath([
           fromAttach,
           fromGutter,
-          { x: fromGutter.x, y: laneMain },
-          { x: toGutter.x, y: laneMain },
+          { x: fromGutter.x, y: gMain },
+          { x: toGutter.x, y: gMain },
           toGutter,
           toAttach,
         ])
       : lanePath([
           fromAttach,
           fromGutter,
-          { x: laneCross, y: fromGutter.y },
-          { x: laneCross, y: toGutter.y },
+          { x: gCross, y: fromGutter.y },
+          { x: gCross, y: toGutter.y },
           toGutter,
           toAttach,
         ])
@@ -1311,6 +1397,37 @@ function buildClusterLaneRoute(
     endDir: side.endDir,
     labelSegment: side.labelSegment,
   }
+}
+
+/**
+ * #3095: the skip edge of a sidestepped bypass (`A --> C` past `B`, #2739). The
+ * skipped node sits off its row, and mermaid 12.3.0 takes the skip edge to the
+ * other side of the row (17 px below for a `B` above, above for a `B` below)
+ * and back: out of A's right face, one gap column on, along A's and C's
+ * border row, up into C's left face. The path in grid cells, or undefined.
+ */
+function bypassDip(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+): GridCoord[] | undefined {
+  if (!edge.ownPorts) return undefined
+  const a = requireGridCoord(edge.from)
+  const c = requireGridCoord(edge.to)
+  if (a.y !== c.y || c.x - a.x <= 4) return undefined
+  // `ownPorts` is only set by `sidestepSkippedNodes`, which records the node.
+  const b = requireGridCoord(
+    graph.sidesteps!.find((s) => s.anchor === edge.from)!.node,
+  )
+  // The border row on the side away from the skipped node.
+  const row = b.y < a.y ? a.y + 2 : a.y
+  return [
+    { x: a.x + 2, y: a.y + 1 },
+    { x: a.x + 3, y: a.y + 1 },
+    { x: a.x + 3, y: row },
+    { x: c.x - 1, y: row },
+    { x: c.x - 1, y: c.y + 1 },
+    { x: c.x, y: c.y + 1 },
+  ]
 }
 
 /** Whether a node sits between `edge`'s ends on the same grid row (LR). */
@@ -1447,6 +1564,39 @@ export function reserveUnderRow(graph: AsciiGraph, edge: AsciiEdge): void {
 }
 
 /**
+ * The back stroke of a facing pair between a decision and a neighbour that ELK
+ * bends beside its target (`bend` past the middle), on a decision with a third
+ * edge: it takes its own row beside the forward stroke, with a riser one row
+ * long at the target, as mermaid@12.3.0 draws it (#3231). Ceiling: a lone pair
+ * keeps the shared stem, and a bigger group the rows `denseFacingPair` gives it.
+ */
+function hintedBackPair(graph: AsciiGraph, edge: AsciiEdge): boolean {
+  const bend = graph.edgeHints?.get(edge)?.bend
+  const [f, t] = [edge.from, edge.to]
+  if (
+    bend === undefined ||
+    bend < 0.5 ||
+    // The slant ports of ASCII-only borders are not spread yet (`attachesAt`
+    // reads only the box-drawing slants), so that charset keeps its lane.
+    graph.config.useAscii ||
+    f === t ||
+    (f.shape !== 'diamond' && t.shape !== 'diamond') ||
+    requireGridCoord(f).x <= requireGridCoord(t).x ||
+    requireGridCoord(f).y !== requireGridCoord(t).y
+  )
+    return false
+  const between = (o: AsciiEdge): boolean =>
+    (o.from === f && o.to === t) || (o.from === t && o.to === f)
+  const decision = f.shape === 'diamond' ? f : t
+  return (
+    graph.edges.filter(between).length === 2 &&
+    graph.edges.filter(
+      (o) => o.from !== o.to && (o.from === decision || o.to === decision),
+    ).length >= 3
+  )
+}
+
+/**
  * A dense reciprocal group (#2645): three or more unlabeled edges between two
  * neighbours on one row, some each way, as in a multigraph. Mermaid draws
  * every one as a stroke of its own between the facing side faces, so the
@@ -1516,8 +1666,10 @@ export function denseFacingPair(
   // slant (#2913); a pair keeps its shared-stem routing.
   const diamondPair =
     edge.from.shape === 'diamond' || edge.to.shape === 'diamond'
+  // ... except a pair whose back stroke ELK bends beside its target (#3231).
+  const hintedBack = group.some((o) => hintedBackPair(graph, o))
   return (
-    (group.length >= (diamondPair ? 3 : 2) && hinted) ||
+    (group.length >= (diamondPair && !hintedBack ? 3 : 2) && hinted) ||
     (!hintedOnly &&
       group.length >= 6 &&
       edge.from.shape === 'rectangle' &&
@@ -1525,6 +1677,17 @@ export function denseFacingPair(
       group.some((o) => o.from === edge.from) &&
       group.some((o) => o.to === edge.from) &&
       group.every((o) => o.text.length === 0 && plain(o)))
+  )
+}
+
+/** A lone self-loop hooked out of the left face and back into it (#3158). */
+export function isPlainLeftHook(edge: AsciiEdge): boolean {
+  return (
+    edge.from === edge.to &&
+    !edge.loopNest &&
+    edge.path.length === 4 &&
+    dirEquals(edge.startDir, Left) &&
+    dirEquals(edge.endDir, Left)
   )
 }
 
@@ -2142,6 +2305,138 @@ function crowdedDecision(graph: AsciiGraph, edge: AsciiEdge): boolean {
 }
 
 /**
+ * A back edge in a horizontal flow as ELK draws it (`AsciiEdgeHint.bend` at or
+ * past the middle): a short jog off the source, the long run on a row of its
+ * own, and the riser in the gutter beside the target's face. The search takes
+ * the shortest route, which puts the riser beside the source and the run on the
+ * target's row. `from` leaves a left face and `to` is a right face; the least
+ * detour whose three legs are free and whose riser is the longer of the two
+ * vertical legs, or `null` when there is none.
+ */
+function riserBesideTarget(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  from: GridCoord,
+  to: GridCoord,
+): GridCoord[] | null {
+  // Cells other edges already run along, with the axes they run on there (both
+  // at a corner): the route keeps off them, except to cross a straight stroke
+  // square on, as a connector crossing another reads as two. Its two port
+  // cells, one off each face, are shared with the edges on the same port
+  // (port-offsets.ts draws them apart).
+  const taken = new Map<string, Set<'x' | 'y'>>()
+  for (const o of graph.edges) {
+    if (o === edge || o.from !== edge.from) continue
+    const cells = pathCells(o.path)
+    for (let i = 1; i < cells.length - 1; i++) {
+      const p = cells[i - 1]!
+      const n = cells[i + 1]!
+      const axes = taken.get(gridKey(cells[i]!)) ?? new Set<'x' | 'y'>()
+      if (p.x !== n.x) axes.add('x')
+      if (p.y !== n.y) axes.add('y')
+      taken.set(gridKey(cells[i]!), axes)
+    }
+  }
+  const riser = to.x + 1
+  const rows = graph.nodes.map((n) => requireGridCoord(n).y)
+  const top = Math.min(...rows)
+  const bottom = Math.max(...rows) + 8
+  let best: GridCoord[] | null = null
+  let bestCost = Infinity
+  for (let jog = from.x - 1; jog > riser; jog--) {
+    const ports = new Set([
+      gridKey({ x: from.x - 1, y: from.y }),
+      gridKey({ x: jog, y: from.y }),
+      gridKey({ x: riser, y: to.y }),
+    ])
+    for (let row = top; row <= bottom; row++) {
+      const rise = Math.abs(row - to.y)
+      const drop = Math.abs(row - from.y)
+      if (rise <= drop || drop === 0) continue
+      const cost = rise + drop + drop / 100 + (from.x - 1 - jog) / 10
+      if (cost >= bestCost) continue
+      const path = mergePath([
+        from,
+        { x: jog, y: from.y },
+        { x: jog, y: row },
+        { x: riser, y: row },
+        { x: riser, y: to.y },
+        to,
+      ])
+      const cells = pathCells(path)
+      const corners = new Set(path.map(gridKey))
+      if (
+        cells.slice(1, -1).every((c, i) => {
+          const k = gridKey(c)
+          if (ports.has(k)) return true
+          if (!isFree(graph.grid, c)) return false
+          const axes = taken.get(k)
+          if (!axes) return true
+          const p = cells[i]!
+          const n = cells[i + 2]!
+          // Straight through, on the one axis the other edges do not use.
+          return !corners.has(k) && !axes.has(p.x !== n.x ? 'x' : 'y')
+        })
+      ) {
+        best = path
+        bestCost = cost
+      }
+    }
+  }
+  return best
+}
+
+/**
+ * A forward edge across more than one layer as ELK draws it (`AsciiEdgeHint.bend`
+ * past the middle): its run along the source's row and the drop in the last
+ * gutter column, beside the target, where the search puts it in the first,
+ * beside the source. The column nearest the target whose two legs are free, or
+ * `null` when there is none.
+ */
+function dropBesideTarget(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  from: GridCoord,
+  to: GridCoord,
+): GridCoord[] | null {
+  // Cells other edges of this source already run along: a stroke laid over one
+  // reads as one connector (the source's own port cell is shared). The run
+  // along the source's own row is the exception: siblings leave one port on
+  // that row and part where each turns, as mermaid@12.3.0 draws `Edges Into
+  // and Out of Subgraphs` C->W and C->X, which drop in one column, one up and
+  // one down (#3232). The owner of the cell (16,7) there is C->X's own corner.
+  const taken = new Set(
+    graph.edges.flatMap((o) =>
+      o === edge || o.from !== edge.from
+        ? []
+        : pathCells(o.path).slice(1, -1).map(gridKey),
+    ),
+  )
+  // One cell short of the face: the last leg carries the arrowhead.
+  for (let col = to.x - 2; col > from.x + 1; col--) {
+    const path = mergePath([
+      from,
+      { x: col, y: from.y },
+      { x: col, y: to.y },
+      to,
+    ])
+    const cells = pathCells(path)
+    if (
+      cells
+        .slice(1, -1)
+        .every(
+          (c) =>
+            (c.x === from.x + 1 && c.y === from.y) ||
+            (isFree(graph.grid, c) &&
+              (!taken.has(gridKey(c)) || c.y === from.y)),
+        )
+    )
+      return path
+  }
+  return null
+}
+
+/**
  * A lane of a far same-pair group whose ends sit on different rows (columns in
  * a vertical flow). Offset lanes measure from the source's row, so they cannot
  * run beside the first route; such a lane takes the same hinted Z and
@@ -2297,9 +2592,11 @@ function flowFanOut(
   if (graph.edges.some((o) => o.from === edge.to && o.to === edge.from)) {
     return false
   }
-  if (getNodeSubgraph(graph, edge.from) || getNodeSubgraph(graph, edge.to)) {
-    return false
-  }
+  // #2660: a TD fan-out inside one subgraph fans like any other; LR and an edge
+  // crossing a subgraph border keep their own routing.
+  const sgFrom = getNodeSubgraph(graph, edge.from)
+  const sgTo = getNodeSubgraph(graph, edge.to)
+  if ((sgFrom || sgTo) && (lr || sgFrom !== sgTo)) return false
   const out = graph.edges.filter((o) => o.from === edge.from)
   // A self-loop or a reciprocal edge at the source keeps the routing it was
   // laid out with (#2025-#2030, #1349).
@@ -2351,6 +2648,14 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
       ? sourceSg.direction
       : graph.config.graphDirection
 
+  const dip = effectiveDir === 'LR' ? bypassDip(graph, edge) : undefined
+  if (dip) {
+    edge.startDir = Right
+    edge.endDir = Left
+    edge.path = dip
+    return
+  }
+
   let [
     preferredDir,
     preferredOppositeDir,
@@ -2364,6 +2669,14 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
   const flowFan = leavesFlowFace(graph, edge, effectiveDir)
   if (flowFan) {
     ;[preferredDir, preferredOppositeDir] = [Down, Up]
+  }
+  // An unlabeled edge of a fan-in leaves its source by the bottom and enters by
+  // the top: mermaid ends each on a cell of its own (`separateFanIns`), where a
+  // side-face L would share one trunk and one arrowhead with its siblings
+  // (#2678).
+  if (effectiveDir === 'TD' && isStrokeFanIn(graph, edge)) {
+    ;[preferredDir, preferredOppositeDir] = [Down, Up]
+    ;[alternativeDir, alternativeOppositeDir] = [Down, Up]
   }
   const rightFan = leavesRightFace(graph, edge, effectiveDir)
   if (rightFan) {
@@ -2427,6 +2740,27 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
   if (effectiveDir === 'LR' && runsUnderRow(graph, edge)) {
     preferredDir = alternativeDir = Down
     preferredOppositeDir = alternativeOppositeDir = Down
+  }
+
+  // A sibling exit that mermaid draws round its target (cluster-fans.ts).
+  if (edge.clusterFan) {
+    const fan = buildClusterFanRoute(edge)
+    if (
+      interiorCellsClearOfNodes(graph, pathCells(fan.path), [
+        edge.from,
+        edge.to,
+      ])
+    ) {
+      edge.startDir = fan.startDir
+      edge.endDir = fan.endDir
+      edge.path = fan.path
+      edge.hintedFaces = true
+      if (edge.text.length > 0) {
+        applyLabelLine(graph, edge, fan.labelSegment, displayWidth(edge.text))
+      }
+      return
+    }
+    delete edge.clusterFan
   }
 
   // An edge leaving a cluster that engaged cluster-boundary routing (see
@@ -2537,10 +2871,23 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
     edge.startDir = out
     edge.endDir = into
     edge.faceLane = false
-    edge.path = [
-      gridCoordDirection(requireGridCoord(edge.from), out),
-      gridCoordDirection(requireGridCoord(edge.to), into),
-    ]
+    const a = gridCoordDirection(requireGridCoord(edge.from), out)
+    const b = gridCoordDirection(requireGridCoord(edge.to), into)
+    // ELK bends a back stroke of a facing pair beside its target (`bend` past
+    // the middle): the run stays on the source's row and a riser one row long
+    // meets the target's face, as in mermaid@12.3.0 (#3231). port-offsets.ts
+    // draws that riser one row, not the grid row's height.
+    const riser =
+      back && a.y === b.y && a.x - b.x > 2 && hintedBackPair(graph, edge)
+    edge.denseRiser = riser
+    edge.path = riser
+      ? [
+          a,
+          { x: b.x + 1, y: a.y },
+          { x: b.x + 1, y: a.y + 1 },
+          { x: b.x, y: a.y + 1 },
+        ]
+      : [a, b]
     return
   }
 
@@ -2736,7 +3083,12 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
     // last leg runs into the face, not along it (as the lane siblings do).
     // A cardinal direction is (1, 1) plus its step.
     const gate =
-      edge.parallelLane || edge.clusterSource
+      edge.parallelLane ||
+      edge.clusterSource ||
+      (lrFlow &&
+        edge.to.shape !== 'diamond' &&
+        (hinted[1] === Left || hinted[1] === Right) &&
+        hintedEnds(graph, edge.to, graph.edgeHints!.get(edge)!.end.face) > 3)
         ? { x: to.x + hinted[1].x - 1, y: to.y + hinted[1].y - 1 }
         : undefined
     const via = gate
@@ -2794,6 +3146,57 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
         ? plain
         : null)
   }
+  // A back edge ELK bends beside the target takes its riser there, not beside
+  // the source where the shortest route puts it.
+  if (hinted && hintedPath && lrFlow && !edge.parallelLane) {
+    const hint = graph.edgeHints!.get(edge)!
+    const bend = hint.bend
+    if (
+      bend !== undefined &&
+      bend >= 0.5 &&
+      dirEquals(hinted[0], Left) &&
+      dirEquals(hinted[1], Right) &&
+      edge.from !== edge.to &&
+      // Another end on the target's face would share the riser's column with
+      // this one: the search keeps each its own.
+      !graph.edges.some(
+        (o) =>
+          o !== edge &&
+          o.to === edge.to &&
+          graph.edgeHints!.get(o)?.end.face === hint.end.face,
+      )
+    ) {
+      hintedPath =
+        riserBesideTarget(
+          graph,
+          edge,
+          gridCoordDirection(requireGridCoord(edge.from), hinted[0]),
+          gridCoordDirection(requireGridCoord(edge.to), hinted[1]),
+        ) ?? hintedPath
+    }
+  }
+  // A forward edge across layers that ELK bends beside the target takes its
+  // drop there, not beside the source where the shortest route puts it.
+  if (hinted && hintedPath && lrFlow && !edge.parallelLane) {
+    const bend = graph.edgeHints!.get(edge)!.bend
+    const [a, b] = [requireGridCoord(edge.from), requireGridCoord(edge.to)]
+    if (
+      bend !== undefined &&
+      bend >= 0.55 &&
+      dirEquals(hinted[0], Right) &&
+      dirEquals(hinted[1], Left) &&
+      edge.from !== edge.to &&
+      b.x - a.x >= 4
+    ) {
+      hintedPath =
+        dropBesideTarget(
+          graph,
+          edge,
+          gridCoordDirection(a, hinted[0]),
+          gridCoordDirection(b, hinted[1]),
+        ) ?? hintedPath
+    }
+  }
   // A reciprocal pair between the same two faces runs one route, each edge on
   // its own ports (`planJogRows` gives each its own bend row): the second takes
   // the first's route reversed, which the search would otherwise detour round.
@@ -2810,9 +3213,19 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
         )
       : undefined
   if (twin) hintedPath = [...twin.path].reverse()
-  // A horizontal flow has no jog column per edge yet (#2888): a labelled
-  // reciprocal pair on one route would print its labels over each other, so
-  // the second keeps the grid's faces.
+  // A labelled reciprocal pair on one route in a horizontal flow: the second
+  // keeps the grid's faces only where either end is on a decision face that
+  // holds more ends than its three cells (a plain node grows a cell per end,
+  // `hintedFaceCells`), so its arrowhead would land on another end's stroke.
+  const crowded = (): boolean => {
+    const h = graph.edgeHints!.get(edge)!
+    return (
+      (edge.from.shape === 'diamond' &&
+        hintedEnds(graph, edge.from, h.start.face) > 3) ||
+      (edge.to.shape === 'diamond' &&
+        hintedEnds(graph, edge.to, h.end.face) > 3)
+    )
+  }
   const sameRoute = (o: AsciiEdge): boolean =>
     o !== edge &&
     o.from === edge.to &&
@@ -2824,7 +3237,8 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
       const r = hintedPath![hintedPath!.length - 1 - i]!
       return c.x === r.x && c.y === r.y
     })
-  if (lrFlow && hintedPath && graph.edges.some(sameRoute)) hintedPath = null
+  if (lrFlow && hintedPath && graph.edges.some(sameRoute) && crowded())
+    hintedPath = null
   // The hinted route was rejected: an overflowing group's sibling keeps its lane
   // (#329) rather than the shared centre path of the ordinary search.
   if (
@@ -2929,6 +3343,25 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
   // path instead of each needing its own diagonal-awareness.
   edge.startDir = preferredDir
   edge.endDir = preferredOppositeDir
+  // A side-face port whose gap cell another edge already holds is sealed
+  // (#1474), and the horizontal-first L would run its vertical leg up the
+  // node's own wall column, over the wall (#3132). Run it in the gap column
+  // beside the wall instead, and join the port from the side.
+  const side = dirEquals(preferredOppositeDir, Left)
+    ? -1
+    : dirEquals(preferredOppositeDir, Right)
+      ? 1
+      : 0
+  const gap = prefTo.x + side
+  if (side !== 0 && prefFrom.y !== prefTo.y && (prefFrom.x - gap) * side > 0) {
+    edge.path = [
+      prefFrom,
+      { x: gap, y: prefFrom.y },
+      { x: gap, y: prefTo.y },
+      prefTo,
+    ]
+    return
+  }
   edge.path = expandDiagonalSegments([prefFrom, prefTo])
 }
 
@@ -3065,13 +3498,17 @@ export function determineLabelLine(
   edge: AsciiEdge,
   ctx?: LabelContext,
 ): void {
-  if (edge.text.length === 0 || flowLanes.has(edge)) return
+  if (edge.text.length === 0 || flowLanes.has(edge) || edge.clusterFan) return
   if (
     edge.parallelLane &&
     edge.parallelLane.index > 0 &&
     !(edge.clusterSource && edge.hintedFaces) &&
-    // A hinted Z lane took the ordinary route, which leaves its label to this search.
-    !(edge.labelLine.length === 0 && hintedZLane(graph, edge))
+    // A lane edge whose route set no label (a hinted Z lane, or a face lane
+    // from buildFaceLaneRoute, #3103) leaves its label to this search.
+    !(
+      edge.labelLine.length === 0 &&
+      (hintedZLane(graph, edge) || edge.faceLane)
+    )
   )
     return
   // Likewise a cluster-exit edge: determinePath placed its label directly
@@ -3085,6 +3522,12 @@ export function determineLabelLine(
   }
 
   const lenLabel = displayWidth(edge.text)
+
+  // A riser beside the target (#3231) is one row: the label rides the long run.
+  if (edge.denseRiser) {
+    applyLabelLine(graph, edge, [edge.path[0]!, edge.path[1]!], lenLabel)
+    return
+  }
 
   // A side-entry route into a centered fan-in child (see determinePath) is
   // an L whose horizontal leg is a single gap wide; the label goes on the
@@ -3205,6 +3648,33 @@ export function determineLabelLine(
     }
   }
 
+  // A Z in a horizontal flow: ELK's bend says which end its vertical sits
+  // beside (`AsciiEdgeHint.bend`), and the label goes on the long run on the
+  // other side, as mermaid puts it, not beside a stroke on the vertical.
+  const bend = graph.edgeHints?.get(edge)?.bend
+  if (
+    bend !== undefined &&
+    // A diamond's slant leaves no room beside its tip for a label.
+    edge.from.shape !== 'diamond' &&
+    edge.to.shape !== 'diamond' &&
+    !edge.clusterSource &&
+    !edge.clusterTarget &&
+    graph.config.graphDirection === 'LR' &&
+    segments.length === 3 &&
+    segments[1]!.isVertical &&
+    !segments[0]!.isVertical &&
+    !segments[2]!.isVertical
+  ) {
+    const [far, near] =
+      bend < 0.5 ? [segments[2]!, segments[0]!] : [segments[0]!, segments[2]!]
+    // Where the grid bends on the other side of the gap than ELK does, the run
+    // ELK would label is the short one: keep the search below.
+    if (far.width >= near.width) {
+      applyLabelLine(graph, edge, far.line, lenLabel)
+      return
+    }
+  }
+
   // Segments a label would sit on, best first: not already holding another
   // edge's label, then running along as few cells of other edges as possible.
   // Without `ctx` (a caller that routes one edge at a time) nothing is known
@@ -3234,7 +3704,10 @@ export function determineLabelLine(
   ): number => {
     const ra = rank(a.line)
     const rb = rank(b.line)
-    return ra[0] - rb[0] || ra[1] - rb[1] || b.index - a.index
+    // #3158: a hook's last leg carries the arrowhead into its node, so a
+    // self-loop's label goes on the first leg, not over the arrowhead.
+    const toward = isPlainLeftHook(edge) ? a.index - b.index : b.index - a.index
+    return ra[0] - rb[0] || ra[1] - rb[1] || toward
   }
 
   let largestLine: [GridCoord, GridCoord]

@@ -24,7 +24,9 @@ import { mkCanvas, mkRoleCanvas } from './canvas.ts'
 import { createGrid } from './grid-occupancy.ts'
 import {
   isEdgeWithinOwnCluster,
+  setTrebuchetMetrics,
   stripFormattingTags,
+  wrapFlowchartLabel,
   subgraphDirectionIsHonored,
   subgraphFeedbackEdges,
 } from '@zombie-mermaid/core'
@@ -43,7 +45,14 @@ const ASCII_SHAPE: Partial<Record<NodeShape, NodeShape>> = {
   'horizontal-cylinder': 'cylinder',
   'small-circle': 'state-start',
   'fork-bar': 'fork-join',
+  'usecase-ellipse': 'rounded',
+  'usecase-rect': 'rectangle',
+  'usecase-note': 'note',
 }
+
+/** The ASCII marker for a flowchart edge terminator (`triangle` is a hollow generalization head). */
+const asciiMarker = (m: 'circle' | 'cross' | 'triangle') =>
+  m === 'triangle' ? ('class-triangle' as const) : m
 
 /**
  * Mermaid 12.3.0 draws an empty flowchart subgraph as its title text only: a
@@ -95,6 +104,27 @@ function lowerEmptySubgraphs(parsed: MermaidGraph): {
   return { graph: { ...parsed, subgraphs, nodes }, bare }
 }
 
+/**
+ * A state box's label wraps at the words mermaid@12.3.0 wraps it at (120px,
+ * measured at 16px in its Trebuchet stack), so a long label is a few short
+ * lines, not one wide box that stretches its region's column (#2962). The
+ * metrics are Trebuchet's whatever the render's font: the wrap is mermaid's.
+ */
+function stateBoxLabel(
+  parsed: MermaidGraph,
+  shape: string,
+  label: string,
+): string {
+  if (!parsed.stateDiagram || (shape !== 'rounded' && shape !== 'rectangle'))
+    return label
+  setTrebuchetMetrics(true)
+  try {
+    return wrapFlowchartLabel(label, 16, 500).text
+  } finally {
+    setTrebuchetMetrics(false)
+  }
+}
+
 export function convertToAsciiGraph(
   original: MermaidGraph,
   config: AsciiConfig,
@@ -144,7 +174,11 @@ export function convertToAsciiGraph(
       displayLabel:
         bare.has(id) && onEdge.has(id) && horizontal
           ? ` ${stripFormattingTags(mNode.label)} `
-          : stripFormattingTags(mNode.label),
+          : stateBoxLabel(
+              parsed,
+              mNode.shape,
+              stripFormattingTags(mNode.label),
+            ),
       // Preserve shape from parser for shape-aware rendering
       shape: bare.has(id)
         ? 'class-name'
@@ -223,9 +257,11 @@ export function convertToAsciiGraph(
       hasArrowStart: mEdge.hasArrowStart,
       hasArrowEnd: mEdge.hasArrowEnd,
       ...(mEdge.startMarker !== undefined
-        ? { startMarker: mEdge.startMarker }
+        ? { startMarker: asciiMarker(mEdge.startMarker) }
         : {}),
-      ...(mEdge.endMarker !== undefined ? { endMarker: mEdge.endMarker } : {}),
+      ...(mEdge.endMarker !== undefined
+        ? { endMarker: asciiMarker(mEdge.endMarker) }
+        : {}),
     }
     edges.push(asciiEdge)
     if (clusterMSg) clusterSourced.set(asciiEdge, clusterMSg)
@@ -388,12 +424,13 @@ function convertSubgraph(
       mSg.direction === 'LR' || mSg.direction === 'RL' ? 'LR' : 'TD'
   }
 
-  // Vertical mirroring of this frame: the nearest honored TD/BT override wins,
-  // else the parent's, else the root's (see flipSubgraphRegions).
-  const titleBelow =
-    rawDirection === 'BT' ||
-    (rawDirection !== 'TD' &&
-      (parent ? !!parent.titleBelow : parsed.direction === 'BT'))
+  // Vertical mirroring of this frame: its own honored direction decides (only
+  // BT mirrors), else the parent's, else the root's (see flipSubgraphRegions).
+  const titleBelow = rawDirection
+    ? rawDirection === 'BT'
+    : parent
+      ? !!parent.titleBelow
+      : parsed.direction === 'BT'
 
   const sg: AsciiSubgraph = {
     name: mSg.label,

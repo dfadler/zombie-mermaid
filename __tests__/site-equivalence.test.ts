@@ -113,7 +113,7 @@ describe('index.ts → index.html', () => {
         .querySelector('meta[name="description"]')
         ?.getAttribute('content'),
     ).toBe(
-      'Open source diagram rendering library built for the AI era. Ultra-fast, fully themeable, outputs to SVG and ASCII. Supports Flowchart, State, Sequence, Class, ER, XY Chart, C4, Architecture, Pie, Quadrant, Gantt, Mindmap, Timeline, Requirement, Kanban, User Journey, Radar, Packet, GitGraph, and Sankey diagrams.',
+      'Open source diagram rendering library built for the AI era. Ultra-fast, fully themeable, outputs to SVG and ASCII. Supports Flowchart, State, Sequence, Class, ER, XY Chart, C4, Architecture, Pie, Quadrant, Gantt, Mindmap, Timeline, Requirement, Kanban, User Journey, Radar, Packet, GitGraph, Sankey, Use Case, Block, Treemap, Ishikawa, and Event Modeling diagrams.',
     )
     expect(
       document.querySelector('link[rel="canonical"]')?.getAttribute('href'),
@@ -505,6 +505,12 @@ describe('index.ts → index.html', () => {
       ['Packet', 'diagrams/packet.html'],
       ['GitGraph', 'diagrams/gitgraph.html'],
       ['Sankey', 'diagrams/sankey.html'],
+      ['Use Case', 'diagrams/usecase.html'],
+      ['Block', 'diagrams/block.html'],
+      ['Treemap', 'diagrams/treemap.html'],
+      ['Ishikawa', 'diagrams/ishikawa.html'],
+      ['Event Modeling', 'diagrams/eventmodeling.html'],
+      ['Wardley', 'diagrams/wardley.html'],
     ]
     for (const [label, href] of gallery) {
       expect(body.getByRole('link', { name: label })).toHaveAttribute(

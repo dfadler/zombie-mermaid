@@ -296,6 +296,8 @@ export interface AsciiEdge {
   hintedLane?: boolean
   /** Routed between ELK's faces (the hint held), not the grid's own. */
   hintedFaces?: boolean
+  /** A back stroke of a facing pair whose riser beside the target is one drawn row long (#3231). */
+  denseRiser?: boolean
   /** A back edge that enters by the gutter cell below its target's bottom face, clear of a frame. */
   gutterBack?: boolean
   parallelLane?: { index: number; total: number; usedOffsets: Set<number> }
@@ -305,6 +307,22 @@ export interface AsciiEdge {
    * departure and arrival runs within their gutter rows.
    */
   faceLanePlan?: { slot: number; dep: number; arr: number }
+  /**
+   * One of a cluster's sibling exits into a common target that mermaid@12.3.0
+   * draws round the target (`planClusterFans`): a rise beside the cluster, a run
+   * over (or under) the target and a drop beside it. `slot` counts from the
+   * outermost of the `count` on that side.
+   */
+  clusterFan?: {
+    /** `beside`: another exit of the cluster, which drops straight down in the rise column. */
+    side: 'over' | 'under' | 'beside'
+    slot: number
+    count: number
+    /** Columns the rise moves right, past an exit that drops beside the cluster first. */
+    bias: number
+    /** The fan's target, whose rise column every exit of the cluster shares. */
+    target: AsciiNode
+  }
   /** determinePath wanted this self-loop on its top face but the first row has no room above (#2100). */
   loopTopWanted?: boolean
   /** A TD self-loop ELK hooks out of the left face, on a first column with no room beside it (#2888). */
@@ -563,6 +581,12 @@ export interface AsciiGraph {
   preferStraightRoutes?: boolean
   /** Engaged cluster-exit plans, keyed by subgraph. Set by createMapping. */
   clusterExitPlans?: Map<AsciiSubgraph, ClusterExitPlan>
+  /**
+   * Cells to slide a whole rank sideways (the x of grid row `y`, top-down flows
+   * only), read by `gridToDrawingCoord`. Set once the frames are sized, to centre
+   * a lone column of nodes on the region frame it feeds.
+   */
+  rankShift?: Map<number, number>
 }
 
 // ============================================================================

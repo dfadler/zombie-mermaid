@@ -1,3 +1,13 @@
+import {
+  USECASE,
+  fontOf,
+  isUsecaseShape,
+  isUsecaseActor,
+  textWidth as usecaseTextWidth,
+  jsonTable,
+  lineHeight,
+  usecaseLabelText,
+} from './usecase/shapes.ts'
 import type {
   PositionedGraph,
   PositionedNode,
@@ -162,7 +172,7 @@ export function renderSvg(
     parts.push(arrowMarkerDefsForColor(color, graph.stateDiagram === true))
   }
   // Circle / cross terminators (`--o`, `--x`), emitted only when used.
-  const kinds = new Set<'circle' | 'cross'>()
+  const kinds = new Set<'circle' | 'cross' | 'triangle'>()
   for (const e of graph.edges) {
     if (e.startMarker) kinds.add(e.startMarker)
     if (e.endMarker) kinds.add(e.endMarker)
@@ -335,7 +345,10 @@ function barbMarkerPair(color: string, idSuffix: string): string {
  * border), one marker for both ends via `auto-start-reverse`. Mermaid's start
  * markers use a slightly different refX (0.6px more gap on the cross).
  */
-function terminatorMarker(kind: 'circle' | 'cross'): string {
+function terminatorMarker(kind: 'circle' | 'cross' | 'triangle'): string {
+  // A use case generalization: Mermaid's `extension` marker, a hollow triangle.
+  if (kind === 'triangle')
+    return f`<marker id="triangle" viewBox="0 0 20 14" refX="18" refY="7" markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="14" orient="auto-start-reverse"><path d="M1 7L18 13V1Z" fill="var(--bg)" stroke="var(--_arrow)" stroke-width="1.5" stroke-linejoin="round"/></marker>`
   return kind === 'circle'
     ? f`<marker id="circle" viewBox="0 0 10 10" refX="12.25" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><circle cx="5" cy="5" r="5" fill="var(--_arrow)"/></marker>`
     : f`<marker id="cross" viewBox="0 0 15 15" refX="17.7" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1L14 14M1 14L14 1" stroke="var(--_arrow)" stroke-width="2.5"/></marker>`
@@ -394,6 +407,10 @@ const ARCH_GROUP_ICON = 30
 
 /** Half of mermaid@12.3.0's 24 px title box: its centre sits this far below its top. */
 const TITLE_ONLY_HALF_LINE = 12
+
+/** A package boundary's tab: 34px tall (a 24px title line and 5px each side), at least 80px wide. */
+const PACKAGE_TAB = 34
+const PACKAGE_TAB_MIN = 80
 
 function renderGroup(
   group: PositionedGroup,
@@ -468,7 +485,7 @@ function renderGroup(
   // draws it: the outer rect carries the band colour with rounded corners, and
   // a square-cornered body rect sits inside it (below).
   const bandless = group.bandless === true
-  if (!group.titleOnly)
+  if (!group.titleOnly && !group.package)
     parts.push(
       f`  <rect x="${group.x}" y="${group.y}" width="${group.width}" height="${group.height}" ` +
         f`rx="${bandless ? 0 : COMPOSITE_RADIUS}" ry="${bandless ? 0 : COMPOSITE_RADIUS}" fill="${bandless ? fill : hdrFill}" stroke="${stroke}" stroke-width="${sw}"${dash} />`,
@@ -477,17 +494,29 @@ function renderGroup(
   // Flowchart subgraph (#2636): mermaid@12.3.0 draws no header band, only a
   // centred title along the top edge.
   if (group.bandless) {
+    // A `@{ type: package }` boundary (use case): the title sits in a tab over the frame.
+    const tabW = group.package
+      ? Math.max(
+          PACKAGE_TAB_MIN,
+          usecaseTextWidth(group.label, fontSizes.groupHeader) + 20,
+        )
+      : 0
+    if (group.package)
+      parts.push(
+        f`  <rect x="${group.x}" y="${group.y}" width="${tabW}" height="${PACKAGE_TAB}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dash} />`,
+        f`  <rect x="${group.x}" y="${group.y + PACKAGE_TAB}" width="${group.width}" height="${Math.max(0, group.height - PACKAGE_TAB)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dash} />`,
+      )
     parts.push(
       '  ' +
         renderMultilineText(
           group.label,
-          group.x + group.width / 2,
+          group.x + (group.package ? tabW : group.width) / 2,
           // #2784: mermaid@12.3.0 hangs an empty subgraph's 24 px title box from
           // the middle of its slot (the box's top on the centre line), not
           // centred at the top edge like a framed subgraph's.
           group.titleOnly
             ? group.y + group.height / 2 + TITLE_ONLY_HALF_LINE
-            : group.y + headerHeight / 2,
+            : group.y + (group.package ? PACKAGE_TAB / 2 : headerHeight / 2),
           fontSizes.groupHeader,
           f`text-anchor="middle" font-size="${fontSizes.groupHeader}" font-weight="${BANDLESS_TITLE_WEIGHT}" fill="${escapeAttr(gs?.color ?? 'var(--_text-sec)')}"`,
         ),
@@ -762,7 +791,7 @@ function renderNode(
   const groupAttrs = [
     f`class="${classAttr}"`,
     f`data-id="${escapeAttr(node.id)}"`,
-    f`data-label="${escapeAttr(node.label)}"`,
+    f`data-label="${escapeAttr(node.shape === 'usecase-json' ? node.label.split('\n')[0]! : node.label)}"`,
     f`data-shape="${node.shape}"`,
   ]
   /*
@@ -947,6 +976,49 @@ function renderNodeShapeBase(
       return renderCrossedCircle(x, y, width, height, fill, stroke, sw)
     case 'fork-join':
       return renderForkJoin(x, y, width, height, stroke)
+    case 'usecase-ellipse':
+      return (
+        f`<ellipse cx="${x + width / 2}" cy="${y + height / 2}" rx="${width / 2}" ry="${height / 2}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />` +
+        (node.business
+          ? renderEllipseSlash(x, y, width, height, stroke, sw)
+          : '')
+      )
+    case 'usecase-actor':
+      return renderStickFigure(
+        x,
+        y,
+        width,
+        height,
+        fill,
+        stroke,
+        sw,
+        node.business === true,
+      )
+    case 'usecase-actor-hollow':
+    case 'usecase-actor-awesome':
+    case 'usecase-actor-icon':
+      return renderActorGlyph(
+        shape,
+        x,
+        y,
+        width,
+        height,
+        fill,
+        stroke,
+        sw,
+        node.business === true,
+      )
+    case 'usecase-json':
+      return renderJsonTable(node, fill, stroke)
+    case 'usecase-note':
+      return renderUsecaseNote(
+        x,
+        y,
+        width,
+        height,
+        escapeAttr(inlineStyle?.fill ?? '#fff5ad'),
+        escapeAttr(inlineStyle?.stroke ?? '#aaaa33'),
+      )
     case 'note':
       return renderNoteShape(
         x,
@@ -1592,6 +1664,158 @@ function renderSmallCircle(
 }
 
 /** State diagram note: a dog-eared box, like the sequence/class notes. */
+/** A use case diagram's actor: Mermaid's stick figure, 64px tall from the node's top edge. */
+function renderStickFigure(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fill: string,
+  stroke: string,
+  sw: string,
+  business = false,
+): string {
+  const u = USECASE
+  const cx = x + w / 2
+  const body =
+    f`M${cx},${y + u.torsoTop} V${y + u.torsoBottom} ` +
+    f`M${cx - u.armsHalf},${y + u.armsY} H${cx + u.armsHalf} ` +
+    f`M${cx},${y + u.torsoBottom} L${cx - u.legsHalf},${y + u.legsBottom} ` +
+    f`M${cx},${y + u.torsoBottom} L${cx + u.legsHalf},${y + u.legsBottom}`
+  return (
+    f`<rect class="usecase-actor-outline" x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="none" />\n` +
+    f`<circle cx="${cx}" cy="${y + u.headY}" r="${u.headR}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />\n` +
+    f`<path d="${body}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" />` +
+    (business
+      ? f`\n<path d="${actorSlash(-24, 12)}" transform="translate(${cx} ${y + 46})" fill="none" stroke="${stroke}" stroke-width="${sw}" />`
+      : '')
+  )
+}
+
+/** The business slash across a use case ellipse's right edge (mermaid's `usecaseBusiness`). */
+function renderEllipseSlash(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  stroke: string,
+  sw: string,
+): string {
+  const rx = w / 2
+  const ry = h / 2
+  const inset = 2
+  const startX = rx - 20 - inset // Half the label box, 20px inside the ellipse
+  const endX = rx - inset
+  const cx = x + rx
+  const cy = y + ry
+  const startY = ry * Math.sqrt(Math.max(0, 1 - (startX / rx) ** 2))
+  const endY = -ry * Math.sqrt(Math.max(0, 1 - (endX / rx) ** 2))
+  return f`\n<path d="M${cx + startX},${cy + startY} L${cx + endX},${cy + endY}" fill="none" stroke="${stroke}" stroke-width="${sw}" />`
+}
+
+// Mermaid's actor glyphs, measured from the figure's origin: 46px below the
+// node's top edge, centred.
+const HOLLOW_BODY =
+  'M -22 -10 H 22 V 0 H 6 L 22 17 L 13 28 L 0 13 L -13 28 L -22 17 L -6 0 H -22 Z'
+const AWESOME_SILHOUETTE =
+  'M 0 -34 C 7.18 -34 13 -28.18 13 -21 C 13 -13.82 7.18 -8 0 -8 C -7.18 -8 -13 -13.82 -13 -21 C -13 -28.18 -7.18 -34 0 -34 Z ' +
+  'M -24 25 C -24 7 -14 -3 0 -3 C 14 -3 24 7 24 25 C 24 28 21 30 18 30 H -18 C -21 30 -24 28 -24 25 Z'
+
+/** The business slash through an actor's head: a chord 0.6 of the head's radius from its centre, at 60 degrees. */
+function actorSlash(cy: number, r: number): string {
+  const offset = r * 0.6
+  const half = r * Math.sqrt(1 - 0.36)
+  const dx = Math.cos(Math.PI / 3)
+  const dy = -Math.sin(Math.PI / 3)
+  const mx = offset * -dy
+  const my = cy + offset * dx
+  return `M ${mx - half * dx} ${my - half * dy} L ${mx + half * dx} ${my + half * dy}`
+}
+
+/** A hollow, silhouette or icon actor (`@{ type: … }` / `@{ icon: … }`), optionally with the business slash. */
+function renderActorGlyph(
+  shape: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fill: string,
+  stroke: string,
+  sw: string,
+  business: boolean,
+): string {
+  const paint = f`stroke="${stroke}" stroke-width="${sw}"`
+  let glyph: string
+  if (shape === 'usecase-actor-hollow')
+    glyph =
+      f`<circle cx="0" cy="-23" r="9" fill="none" ${paint} />` +
+      f`<path d="${HOLLOW_BODY}" fill="none" ${paint} />` +
+      (business
+        ? f`<path d="${actorSlash(-23, 9)}" fill="none" ${paint} />`
+        : '')
+  else if (shape === 'usecase-actor-awesome')
+    glyph = f`<path d="${AWESOME_SILHOUETTE}" fill="${fill}" ${paint} />`
+  else
+    // No icon packs are loaded, so mermaid@12.3.0 draws its "?" tile for any name.
+    glyph =
+      f`<rect x="-26" y="-28" width="52" height="52" rx="4" ry="4" fill="${fill}" ${paint} />` +
+      f`<g transform="translate(-21 -23) scale(${42 / TILE})"><rect width="${TILE}" height="${TILE}" fill="${TILE_FILL}" />${UNKNOWN_GLYPH}</g>`
+  return (
+    f`<rect class="usecase-actor-outline" x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="none" />\n` +
+    f`<g transform="translate(${x + w / 2} ${y + 46})">${glyph}</g>`
+  )
+}
+
+/** A `json` node: a title row over key/value rows, drawn in the node's colours. */
+function renderJsonTable(
+  node: PositionedNode,
+  fill: string,
+  stroke: string,
+): string {
+  const t = jsonTable(node.label)
+  const size = fontOf(node.shape)
+  const color = escapeAttr(node.inlineStyle?.color ?? 'var(--_text)')
+  const family = node.inlineStyle?.['font-family']
+  const attrs =
+    f`text-anchor="middle" font-size="${size}" font-weight="${FONT_WEIGHTS.nodeLabel}" fill="${color}"` +
+    (family ? f` style="font-family: ${escapeAttr(family)};"` : '')
+  const left = node.x + 1
+  const parts = [
+    f`<rect x="${node.x}" y="${node.y}" width="${node.width}" height="${node.height}" fill="${fill}" stroke="${stroke}" stroke-width="1" />`,
+    f`<rect x="${left}" y="${node.y + 1}" width="${t.inner}" height="${t.titleHeight}" fill="${fill}" stroke="${stroke}" stroke-width="1" />`,
+  ]
+  const text = (lines: string[], cx: number, top: number, h: number) =>
+    lines.length > 0
+      ? parts.push(
+          renderMultilineText(lines.join('\n'), cx, top + h / 2, size, attrs),
+        )
+      : 0
+  text(t.title.lines, left + t.inner / 2, node.y + 1, t.titleHeight)
+  let top = node.y + 1 + t.titleHeight
+  for (const r of t.rows) {
+    parts.push(
+      f`<rect x="${left}" y="${top}" width="${t.keyWidth}" height="${r.height}" fill="${fill}" stroke="${stroke}" stroke-width="1" />`,
+      f`<rect x="${left + t.keyWidth}" y="${top}" width="${t.valueWidth}" height="${r.height}" fill="${fill}" stroke="${stroke}" stroke-width="1" />`,
+    )
+    text(r.key.lines, left + t.keyWidth / 2, top, r.height)
+    text(r.value.lines, left + t.keyWidth + t.valueWidth / 2, top, r.height)
+    top += r.height
+  }
+  return parts.join('\n')
+}
+
+/** A use case diagram's note: a plain yellow box. */
+function renderUsecaseNote(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fill: string,
+  stroke: string,
+): string {
+  return f`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="1" />`
+}
+
 function renderNoteShape(
   x: number,
   y: number,
@@ -1834,9 +2058,21 @@ function renderNodeLabel(
     (node.shape === 'asymmetric' ? ASYMMETRIC_NOTCH / 2 : 0)
   // An icon tile's label hangs below it, as Mermaid's does.
   // Its first line stays put and further (wrapped) lines hang below it.
-  const labelLines = node.label.split('\n').length
-  const cy =
-    node.icon === undefined
+  const usecase = isUsecaseShape(node.shape)
+  const labelLines = usecase
+    ? usecaseLabelText(node.shape, node.label).split('\n').length
+    : node.label.split('\n').length
+  // A json table draws its own text.
+  if (node.shape === 'usecase-json') return ''
+  // An actor's name sits under its figure, 10px above the node's bottom edge.
+  const cy = usecase
+    ? isUsecaseActor(node.shape)
+      ? node.y +
+        node.height -
+        USECASE.actorPad -
+        (labelLines * lineHeight(node.shape)) / 2
+      : node.y + node.height / 2
+    : node.icon === undefined
       ? node.y + node.height / 2
       : node.y +
         node.height +
@@ -1848,7 +2084,8 @@ function renderNodeLabel(
   // color, as in Mermaid 12.3.0 (#2637).
   const textColor = escapeAttr(node.inlineStyle?.color ?? 'var(--_text)')
 
-  let attrs = f`text-anchor="middle" font-size="${fontSizes.nodeLabel}" font-weight="${FONT_WEIGHTS.nodeLabel}" fill="${textColor}"`
+  const fontSize = usecase ? fontOf(node.shape) : fontSizes.nodeLabel
+  let attrs = f`text-anchor="middle" font-size="${fontSize}" font-weight="${FONT_WEIGHTS.nodeLabel}" fill="${textColor}"`
 
   // Per-node font-family override (from `style A font-family:...` or
   // classDef/class). Emitted as an inline `style` attribute rather than a
@@ -1866,15 +2103,19 @@ function renderNodeLabel(
 
   // A flowchart label wraps at 120px, as in mermaid@12.3.0 (#2932); node
   // sizes (`estimateNodeSize`) were computed from the same wrapped text.
-  const text =
-    stateDiagram || node.icon !== undefined
-      ? node.label
-      : wrapFlowchartLabel(
-          node.label,
-          fontSizes.nodeLabel,
-          FONT_WEIGHTS.nodeLabel,
-        ).text
-  return renderMultilineText(text, cx, cy, fontSizes.nodeLabel, attrs)
+  const text = usecase
+    ? usecaseLabelText(node.shape, node.label)
+    : stateDiagram && (node.shape === 'rounded' || node.shape === 'rectangle')
+      ? // A state box wraps like its size does (`estimateNodeSize`, #2962).
+        wrapFlowchartLabel(node.label, 16, FONT_WEIGHTS.nodeLabel).text
+      : stateDiagram || node.icon !== undefined
+        ? node.label
+        : wrapFlowchartLabel(
+            node.label,
+            fontSizes.nodeLabel,
+            FONT_WEIGHTS.nodeLabel,
+          ).text
+  return renderMultilineText(text, cx, cy, fontSize, attrs)
 }
 
 // ============================================================================

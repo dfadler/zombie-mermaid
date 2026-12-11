@@ -141,6 +141,8 @@ export {
   wrapTimelineText,
 } from './timeline/layout.ts'
 export { renderTimelineSvg } from './timeline/renderer.ts'
+export { EVENTMODELING, layoutEventModeling } from './eventmodeling/layout.ts'
+export { renderEventModelingSvg } from './eventmodeling/renderer.ts'
 export { layoutGitGraph } from './gitgraph/layout.ts'
 export { renderGitGraphSvg } from './gitgraph/renderer.ts'
 export { PACKET, layoutPacket } from './packet/layout.ts'
@@ -154,8 +156,12 @@ export { RADAR, layoutRadar } from './radar/layout.ts'
 export { renderRadarSvg } from './radar/renderer.ts'
 export { KANBAN, layoutKanban } from './kanban/layout.ts'
 export { renderKanbanSvg } from './kanban/renderer.ts'
+export { BLOCK, layoutBlock } from './block/layout.ts'
+export { renderBlockSvg } from './block/renderer.ts'
 export { SANKEY, layoutSankey } from './sankey/layout.ts'
 export { renderSankeySvg } from './sankey/renderer.ts'
+export { TREEMAP, layoutTreemap } from './treemap/layout.ts'
+export { renderTreemapSvg } from './treemap/renderer.ts'
 export {
   JOURNEY,
   layoutJourney,
@@ -168,6 +174,14 @@ export {
   layoutRequirementDiagramSync,
 } from './requirement/layout.ts'
 export { renderRequirementSvg } from './requirement/renderer.ts'
+export {
+  ISHIKAWA,
+  layoutIshikawa,
+  wrapIshikawaText,
+} from './ishikawa/layout.ts'
+export type { PositionedIshikawa } from './ishikawa/layout.ts'
+export { renderIshikawaSvg } from './ishikawa/renderer.ts'
+export { WARDLEY, renderWardleySvg } from './wardley/renderer.ts'
 
 import { decodeXML } from 'entities'
 import type {
@@ -182,6 +196,9 @@ import {
   themeStyleDeclarations,
   isMonospaceFont,
   setMonospaceMetrics,
+  isTrebuchetFont,
+  setTrebuchetMetrics,
+  MERMAID_FONT_STACK,
   detectDiagramType,
   splitStatements,
   extractAccessibility,
@@ -189,6 +206,8 @@ import {
   checkLineLength,
   checkGraphSize,
   applyThemeVariables,
+  assertThemeVariableColors,
+  deriveBorderGradientEnd,
 } from '@zombie-mermaid/core'
 import { resolveCssColors } from './resolve-colors.ts'
 import { resolveFontSizes } from './styles.ts'
@@ -325,6 +344,37 @@ export function renderMermaidSVG(
   return options.resolveColors ? resolveCssColors(scoped, colors) : scoped
 }
 
+/** mermaid@12.3.0's default `primaryColor` under `theme: base`. */
+const BASE_PRIMARY_COLOR = '#fff4dd'
+
+/**
+ * Draw the node border as mermaid@12.3.0 does under `theme: base`: a
+ * left-to-right gradient from the border colour to `primaryColor` with its hue
+ * shifted -120deg (saturation -40, lightness -10). Points `--_node-stroke` at
+ * the gradient inside the base `<style>` rule, so the contrast and
+ * forced-colors overrides below it still win. A `primaryColor` that cannot be
+ * derived from (a named colour) leaves the border solid. Flowchart and state
+ * only: the other types do not read `themeVariables`.
+ */
+function addBorderGradient(
+  svg: string,
+  primaryColor: string = BASE_PRIMARY_COLOR,
+): string {
+  const end = deriveBorderGradientEnd(primaryColor)
+  const base = /--_node-stroke:(\s+)([^;]+);/.exec(svg)
+  if (!end || !base || !svg.includes('</defs>')) return svg
+  const stop = (offset: number, color: string) =>
+    `<stop offset="${offset}%" stop-color="${color}" />`
+  const gradient =
+    `<linearGradient id="border-gradient" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="0%">` +
+    `${stop(0, 'var(--_node-border)')}${stop(100, end)}</linearGradient>`
+  const withVar = svg.replace(
+    base[0],
+    `--_node-border:${base[1]}${base[2]};\n    --_node-stroke:${base[1]}url(#border-gradient);`,
+  )
+  return withVar.replace('</defs>', `${gradient}\n</defs>`)
+}
+
 /**
  * Prefix every `id` in the SVG (and each `url(#…)`, `href="#…"` reference to
  * it) with a hash of the SVG itself, so two diagrams inlined in one HTML
@@ -370,6 +420,7 @@ const LITERAL_ENTITY_TYPES: ReadonlySet<DiagramType> = new Set([
   'timeline',
   'xychart',
   'sankey',
+  'treemap',
   'radar',
   'sequence',
 ])
@@ -412,10 +463,16 @@ function renderMermaidSVGRaw(
   checkLineLength(text, options.limits)
   const acc = extractAccessibility(decodeSourceEntities(text))
   const decoded = acc.text
+  // Mermaid throws on a colour it cannot derive from (#3163).
+  if (options.honorThemeVariables !== false) assertThemeVariableColors(decoded)
 
-  const font = options.font ?? 'Inter'
+  // Mermaid's own stack unless a font (or the embedded Inter subset) is asked for.
+  const font =
+    options.font ??
+    (options.embedFont === 'subset' ? 'Inter' : MERMAID_FONT_STACK)
   // Box sizing depends on the metrics model, so pick it before any layout runs.
   setMonospaceMetrics(isMonospaceFont(font))
+  setTrebuchetMetrics(isTrebuchetFont(font))
   const transparent = options.transparent ?? false
   let fontSizes = resolveFontSizes(options.fontSizes)
   const diagramType: DiagramType = detectDiagramType(decoded)
@@ -442,7 +499,10 @@ function renderMermaidSVGRaw(
   if (g.nodes instanceof Map && Array.isArray(g.edges)) {
     checkGraphSize(g.nodes.size, g.edges.length, options.limits)
   }
-  let layoutOptions = options
+  let layoutOptions: typeof options & {
+    layoutEdgeLabelFontSize?: number
+    mermaidLabelBoxes?: boolean
+  } = options
   // mermaid@12.3.0 draws flowchart node labels at 16px (state keeps 13px) (#2931).
   if (
     diagramType === 'flowchart' &&
@@ -451,6 +511,15 @@ function renderMermaidSVGRaw(
   ) {
     fontSizes = resolveFontSizes({ ...options.fontSizes, nodeLabel: 16 })
     layoutOptions = { ...options, fontSizes }
+    // Mermaid boxes a flowchart edge label at 16px for ELK, whatever size is
+    // drawn; with subgraphs that sets how far apart the layers sit (#3235).
+    if ((diagram as MermaidGraph).subgraphs.length > 0) {
+      layoutOptions = {
+        ...layoutOptions,
+        layoutEdgeLabelFontSize: 16,
+        mermaidLabelBoxes: true,
+      }
+    }
   }
   const positioned = registered.layoutForSvg(diagram, layoutOptions)
   // Opt-in: the diagram's own `themeVariables` fill colours the caller left
@@ -474,7 +543,16 @@ function renderMermaidSVGRaw(
     emit,
   }
   let svg = registered.renderSvg(positioned, ctx, options)
-  if (acc.frontMatterTitle) svg = addFrontMatterTitle(svg, acc.frontMatterTitle)
+  const initConfig = (diagram as { initConfig?: InitConfig }).initConfig
+  if (
+    diagramType === 'flowchart' &&
+    options.honorThemeVariables !== false &&
+    initConfig?.theme === 'base'
+  ) {
+    svg = addBorderGradient(svg, initConfig.themeVariables?.primaryColor)
+  }
+  if (acc.frontMatterTitle)
+    svg = addFrontMatterTitle(svg, acc.frontMatterTitle, diagramType)
   return { svg, colors }
 }
 

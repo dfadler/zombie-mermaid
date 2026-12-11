@@ -36,6 +36,14 @@ export interface ArchitectureInitLayout {
 }
 
 // @public
+export function assertThemeVariableColors(text: string): void;
+
+// @public
+export interface BlockInitConfig {
+    padding?: number;
+}
+
+// @public
 export function buildStyleBlock(font: string, mono: MonoFontEmbed | false, nonce?: string, body?: MonoFontEmbed): string;
 
 // @public (undocumented)
@@ -203,13 +211,19 @@ export const DEFAULTS: Readonly<{
 }>;
 
 // @public
+export function deriveBorderColor(value: string): string | null;
+
+// @public
+export function deriveBorderGradientEnd(value: string): string | null;
+
+// @public
 export function describeIgnored(config: InitConfig): string[];
 
 // @public
 export function detectDiagramType(text: string): DiagramType;
 
 // @public
-export const DIAGRAM_TYPES: readonly ["flowchart", "sequence", "class", "er", "xychart", "architecture", "c4", "pie", "quadrant", "mindmap", "gantt", "kanban", "timeline", "gitgraph", "packet", "radar", "journey", "sankey", "requirement"];
+export const DIAGRAM_TYPES: readonly ["flowchart", "sequence", "class", "er", "xychart", "architecture", "c4", "pie", "quadrant", "mindmap", "gantt", "kanban", "timeline", "gitgraph", "packet", "radar", "journey", "sankey", "requirement", "eventmodeling", "usecase", "block", "treemap", "ishikawa", "wardley"];
 
 // @public
 export interface DiagramColors {
@@ -371,6 +385,9 @@ export function findBackEdges(edges: ReadonlyArray<{
     target: string;
 }>, walkOrder: Iterable<string>): Set<number>;
 
+// @public (undocumented)
+export const FLOWCHART_WRAP_WIDTH = 120;
+
 // @public
 export type FlowchartRenderOptions = CommonRenderOptions & Pick<RenderOptions, 'padding' | 'nodeSpacing' | 'layerSpacing' | 'mergeEdges' | 'direction' | 'curve' | 'honorThemeVariables' | 'fontSizes' | 'interactivity' | 'layoutCache' | 'layout'>;
 
@@ -404,6 +421,8 @@ export interface GitGraphInitConfig {
     showCommitLabel?: boolean;
     // (undocumented)
     titleTopMargin?: number;
+    // (undocumented)
+    useMaxWidth?: boolean;
 }
 
 // @public
@@ -417,11 +436,14 @@ export function hasMeasuredAdvance(char: string): boolean;
 // @public
 export interface InitConfig {
     architectureLayout?: ArchitectureInitLayout;
+    block?: BlockInitConfig;
     c4Layout?: C4InitLayout;
     classLayout?: ClassInitLayout;
     erLayout?: ErInitLayout;
     gitGraph?: GitGraphInitConfig;
+    handDrawnSeed?: number;
     ignored: string[];
+    ishikawaPadding?: number;
     journey?: JourneyInitConfig;
     kanban?: KanbanInitConfig;
     look?: string;
@@ -433,6 +455,7 @@ export interface InitConfig {
     quadrant?: QuadrantConfig;
     radar?: RadarInitConfig;
     radarTheme?: RadarStyleConfig;
+    rawThemeColors?: Partial<Record<RawThemeColor, string>>;
     sankey?: SankeyInitConfig;
     sequenceHideUnused?: boolean;
     sequenceLayout?: SequenceInitLayout;
@@ -442,6 +465,8 @@ export interface InitConfig {
     theme?: string;
     themeVariables?: ThemeVariables;
     timeline?: TimelineInitConfig;
+    treemap?: TreemapInitConfig;
+    wardleyTheme?: Partial<Record<WardleyThemeKey, string>>;
     xyChart?: XyChartInitConfig;
 }
 
@@ -458,7 +483,13 @@ export function isEdgeWithinOwnCluster(edge: {
 export function isInitDirective(line: string): boolean;
 
 // @public
+export function isMermaidThemeColor(value: string): boolean;
+
+// @public
 export function isMonospaceFont(font: string): boolean;
+
+// @public
+export function isTrebuchetFont(font: string): boolean;
 
 // @public
 export function isValidCssColor(value: string): boolean;
@@ -529,12 +560,15 @@ export function measureMultilineText(text: string, fontSize: number, fontWeight:
 // @public (undocumented)
 export function measureTextWidth(text: string, fontSize: number, fontWeight: number): number;
 
+// @public
+export const MERMAID_FONT_STACK = "\"trebuchet ms\", verdana, arial, sans-serif";
+
 // @public (undocumented)
 export interface MermaidEdge {
     // @deprecated
     acrossFlow?: boolean;
     animate?: boolean;
-    endMarker?: 'circle' | 'cross';
+    endMarker?: 'circle' | 'cross' | 'triangle';
     hasArrowEnd: boolean;
     hasArrowStart: boolean;
     id?: string;
@@ -542,7 +576,7 @@ export interface MermaidEdge {
     label?: string;
     // (undocumented)
     source: string;
-    startMarker?: 'circle' | 'cross';
+    startMarker?: 'circle' | 'cross' | 'triangle';
     // (undocumented)
     style: EdgeStyle;
     // (undocumented)
@@ -571,6 +605,7 @@ export interface MermaidGraph {
 
 // @public (undocumented)
 export interface MermaidNode {
+    business?: boolean;
     gridLayer?: number;
     gridOrder?: number;
     icon?: string;
@@ -621,6 +656,7 @@ export interface MermaidSubgraph {
     label: string;
     // (undocumented)
     nodeIds: string[];
+    package?: boolean;
     region?: boolean;
     stateComposite?: boolean;
 }
@@ -672,7 +708,7 @@ export interface NodeInteraction {
 }
 
 // @public (undocumented)
-export type NodeShape = 'rectangle' | 'rounded' | 'diamond' | 'stadium' | 'circle' | 'subroutine' | 'doublecircle' | 'hexagon' | 'cylinder' | 'asymmetric' | 'trapezoid' | 'trapezoid-alt' | 'parallelogram' | 'parallelogram-alt' | 'state-start' | 'state-end' | 'document' | 'stacked-document' | 'stacked-process' | 'card' | 'lined-process' | 'divided-process' | 'window-pane' | 'triangle' | 'flipped-triangle' | 'filled-circle' | 'junction' | 'crossed-circle' | 'fork-join' | 'notched-pentagon' | 'sloped-rectangle' | 'flag' | 'bow-tie-rectangle' | 'half-rounded-rectangle' | 'brace' | 'brace-right' | 'braces' | 'bolt' | 'cloud' | 'horizontal-cylinder' | 'tagged-rectangle' | 'small-circle' | 'fork-bar' | 'text' | 'anchor' | 'note';
+export type NodeShape = 'rectangle' | 'rounded' | 'diamond' | 'stadium' | 'circle' | 'subroutine' | 'doublecircle' | 'hexagon' | 'cylinder' | 'asymmetric' | 'trapezoid' | 'trapezoid-alt' | 'parallelogram' | 'parallelogram-alt' | 'state-start' | 'state-end' | 'document' | 'stacked-document' | 'stacked-process' | 'card' | 'lined-process' | 'divided-process' | 'window-pane' | 'triangle' | 'flipped-triangle' | 'filled-circle' | 'junction' | 'crossed-circle' | 'fork-join' | 'notched-pentagon' | 'sloped-rectangle' | 'flag' | 'bow-tie-rectangle' | 'half-rounded-rectangle' | 'brace' | 'brace-right' | 'braces' | 'bolt' | 'cloud' | 'horizontal-cylinder' | 'tagged-rectangle' | 'small-circle' | 'fork-bar' | 'text' | 'anchor' | 'note' | 'usecase-actor' | 'usecase-actor-hollow' | 'usecase-actor-awesome' | 'usecase-actor-icon' | 'usecase-ellipse' | 'usecase-rect' | 'usecase-note' | 'usecase-json';
 
 // @public
 export function normalizeBrTags(label: string): string;
@@ -725,7 +761,7 @@ export interface Point {
 export interface PositionedEdge {
     animate?: boolean;
     // (undocumented)
-    endMarker?: 'circle' | 'cross' | undefined;
+    endMarker?: 'circle' | 'cross' | 'triangle' | undefined;
     // (undocumented)
     hasArrowEnd: boolean;
     // (undocumented)
@@ -739,7 +775,7 @@ export interface PositionedEdge {
     points: Point[];
     // (undocumented)
     source: string;
-    startMarker?: 'circle' | 'cross' | undefined;
+    startMarker?: 'circle' | 'cross' | 'triangle' | undefined;
     // (undocumented)
     style: EdgeStyle;
     // (undocumented)
@@ -776,6 +812,7 @@ export interface PositionedGroup {
     inlineStyle?: Record<string, string>;
     // (undocumented)
     label: string;
+    package?: boolean;
     region?: boolean;
     titleOnly?: boolean;
     // (undocumented)
@@ -788,6 +825,7 @@ export interface PositionedGroup {
 
 // @public (undocumented)
 export interface PositionedNode {
+    business?: boolean;
     className?: string;
     // (undocumented)
     height: number;
@@ -1010,6 +1048,9 @@ export type SequenceRenderOptions = CommonRenderOptions & Pick<RenderOptions, 'f
 export function setMonospaceMetrics(monospace: boolean): void;
 
 // @public
+export function setTrebuchetMetrics(trebuchet: boolean): void;
+
+// @public
 export function splitClassShorthand(identifier: string): {
     id: string;
     className?: string;
@@ -1101,6 +1142,18 @@ export interface TimelineInitConfig {
 export function toDirection(raw: string | undefined): Direction;
 
 // @public
+export interface TreemapInitConfig {
+    // (undocumented)
+    diagramPadding?: number;
+    nodeHeight?: number;
+    nodeWidth?: number;
+    padding?: number;
+    // (undocumented)
+    showValues?: boolean;
+    valueFormat?: string;
+}
+
+// @public
 export function tryApplyClassAssignment(line: string, target: StyleDirectives): boolean;
 
 // @public
@@ -1111,6 +1164,12 @@ export function tryApplyCssClass(line: string, target: StyleDirectives): boolean
 
 // @public
 export function tryApplyStyleStatement(line: string, target: StyleDirectives): boolean;
+
+// @public
+export const WARDLEY_THEME_KEYS: readonly ["backgroundColor", "axisColor", "axisTextColor", "componentFill", "componentStroke", "componentLabelColor", "linkStroke", "evolutionStroke", "annotationStroke", "annotationTextColor", "annotationFill"];
+
+// @public (undocumented)
+export type WardleyThemeKey = (typeof WARDLEY_THEME_KEYS)[number];
 
 // @public
 export function withDirectionOverride<T extends {
@@ -1124,10 +1183,20 @@ export function withoutOwnClusterEdges(graph: MermaidGraph): MermaidGraph;
 export function withRootClass(openTag: string, cls: string): string;
 
 // @public
+export function wrapFlowchartLabel(label: string, fontSize: number, fontWeight: number): {
+    text: string;
+    wrapped: boolean;
+};
+
+// @public
 export function wrapToWidth(text: string, maxWidth: number, fontSize: number): string[];
 
 // @public
 export interface XyChartAxisInitConfig {
+    axisLineWidth?: number;
+    labelFontSize?: number;
+    labelPadding?: number;
+    labelRotation?: number;
     // (undocumented)
     showAxisLine?: boolean;
     // (undocumented)
@@ -1136,6 +1205,10 @@ export interface XyChartAxisInitConfig {
     showTick?: boolean;
     // (undocumented)
     showTitle?: boolean;
+    tickLength?: number;
+    tickWidth?: number;
+    titleFontSize?: number;
+    titlePadding?: number;
 }
 
 // @public
@@ -1144,8 +1217,13 @@ export interface XyChartInitConfig {
     chartOrientation?: 'vertical' | 'horizontal';
     // (undocumented)
     height?: number;
+    plotReservedSpacePercent?: number;
+    showDataLabel?: boolean;
+    showDataLabelOutsideBar?: boolean;
     // (undocumented)
     showTitle?: boolean;
+    titleFontSize?: number;
+    titlePadding?: number;
     // (undocumented)
     width?: number;
     // (undocumented)

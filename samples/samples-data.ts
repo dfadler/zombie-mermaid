@@ -4057,4 +4057,582 @@ sankey-beta
 "Sales, EMEA",Other,10
 "Region ""North""",Total,30`,
   },
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  USE CASE (parity with mermaid 12.3.0, #2819)
+  //  Header usecase-beta. Unsupported syntax (metadata, stereotypes, classes,
+  //  json nodes, circle/cross arrows, edge ids) is filed under #2819.
+  // ══════════════════════════════════════════════════════════════════════════
+
+  {
+    title: 'Use Case: Basic',
+    category: 'Use Case',
+    gallery: true,
+    description:
+      'Actors drawn as stick figures, use cases as ellipses inside a system boundary, and a note on one of them.',
+    source: `usecase-beta
+    actor Admin
+    actor Customer
+    systemBoundary Shop
+        Browse
+        Checkout
+        Pay[Pay by card]
+    end
+    Customer --> Browse
+    Customer --> Checkout
+    Checkout ..> : include Pay
+    Admin --"manages"--> Browse
+    note for Checkout "needs login"`,
+  },
+  {
+    title: 'Use Case: Relationships',
+    category: 'Use Case',
+    description:
+      'Association lines with and without arrowheads and labels, include and extend dependencies, and generalization between actors.',
+    source: `usecase-beta
+    actor User
+    actor Admin
+    Admin --|> User
+    systemBoundary Library
+        Search(Search catalogue)
+        Borrow(Borrow a book)
+        Reserve
+        Renew
+        Fine(Pay a fine)
+    end
+    User -- Search
+    User --> Borrow
+    Borrow ..> : include Reserve
+    Renew ..> : extend Borrow
+    Admin <-- Fine
+    Borrow -- late return --> Fine`,
+  },
+  {
+    title: 'Use Case: Top To Bottom',
+    category: 'Use Case',
+    description:
+      'direction TB lays the diagram out downward; Name[label] draws a rectangular use case and a quoted name keeps its spaces.',
+    source: `usecase-beta
+    direction TB
+    actor "Support agent"
+    actor Customer(Customer)
+    systemBoundary "Help desk"
+        Open[Open a ticket]
+        Reply(Reply to a ticket)
+        Close
+    end
+    Customer --> Open
+    "Support agent" --> Reply
+    "Support agent" --> Close
+    Reply ..> : include Close`,
+  },
+  {
+    title: 'Use Case: Notes',
+    category: 'Use Case',
+    description:
+      'note for attaches a note to an actor or a use case with a dotted line.',
+    source: `usecase-beta
+    actor Guest
+    Book
+    Cancel(Cancel a booking)
+    Guest --> Book
+    Book ..> : include Cancel
+    note for Guest "May be anonymous"`,
+  },
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  BLOCK DIAGRAMS
+  //  Each source has an ASCII golden of the same shape under
+  //  packages/ascii-renderer/src/__tests__/testdata/*/block_*.txt.
+  // ══════════════════════════════════════════════════════════════════════════
+
+  {
+    title: 'Block: Basic',
+    category: 'Block',
+    gallery: true,
+    description:
+      'A grid: `columns 3` sets how many blocks fit on a row, `b:2` spans two columns, and every cell takes the size of the widest block.',
+    source: `block-beta
+  columns 3
+  a["Alpha"] b:2 c
+  d e f`,
+  },
+  {
+    title: 'Block: Groups And Spaces',
+    category: 'Block',
+    gallery: true,
+    description:
+      '`block:id ... end` nests a grid with its own `columns` inside a cell, and `space` leaves a cell empty.',
+    source: `block-beta
+  columns 3
+  a["Alpha long label here"] b:2 c
+  d e f
+  block:grp:2
+    columns 2
+    x y z
+  end
+  space g`,
+  },
+  {
+    title: 'Block: Round Blocks And Line Breaks',
+    category: 'Block',
+    description:
+      '`id("text")` draws rounded corners and `<br>` breaks a label, which makes the whole row taller.',
+    source: `block-beta
+  columns 3
+  a("rounded") b["two<br/>lines"] c("two words long")`,
+  },
+  {
+    title: 'Block: Anonymous Group',
+    category: 'Block',
+    description:
+      'A bare `block ... end` is a group with no id; with no `columns` it lays its blocks in one row.',
+    source: `block
+  A
+  block
+    B C
+  end
+  block:q
+    D
+  end`,
+  },
+  {
+    title: 'Block: Columns Auto',
+    category: 'Block',
+    description: '`columns auto` (the default) puts every block on one row.',
+    source: `block-beta
+  columns auto
+  a b c d e`,
+  },
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  TREEMAP DIAGRAMS
+  //  Mermaid's `treemap` / `treemap-beta` (checked against mermaid 12.3.0).
+  // ══════════════════════════════════════════════════════════════════════════
+
+  {
+    title: 'Treemap: Basic',
+    category: 'Treemap',
+    gallery: true,
+    description:
+      'Indented rows nest: a quoted name with no value is a section, `"Name": value` is a leaf whose area follows its value, and a section totals its leaves.',
+    source: `treemap-beta
+"Products"
+    "Electronics"
+        "Phones": 800
+        "Laptops": 600
+    "Clothing"
+        "Men": 300
+        "Women": 400
+"Services": 200`,
+  },
+  {
+    title: 'Treemap: Title And Flat Sections',
+    category: 'Treemap',
+    description:
+      'A `title` line is drawn above the map; sections one level deep sit side by side, largest first.',
+    source: `treemap-beta
+title Monthly spend
+"Rent"
+    "Studio": 1400
+"Food"
+    "Groceries": 420
+    "Eating out": 180
+"Transport"
+    "Fuel": 90
+    "Transit pass": 60`,
+  },
+  {
+    title: 'Treemap: Class Styling',
+    category: 'Treemap',
+    description:
+      'A `classDef` row styles every node that names it with `:::class` (a leaf after its value): here `fill` and `stroke`.',
+    source: `treemap-beta
+"Budget"
+    "Core": 50:::keep
+    "Growth": 30
+    "Reserve": 20:::keep
+classDef keep fill:#f96,stroke:#333;`,
+  },
+  {
+    title: 'Treemap: Many Leaves',
+    category: 'Treemap',
+    description:
+      'With more than 20 leaves the labels start at a smaller size, and those that cannot fit their cell are left off.',
+    source: `treemap-beta
+"Languages"
+    "Compiled"
+        "C": 12
+        "C++": 11
+        "Rust": 9
+        "Go": 8
+        "Java": 14
+        "C#": 10
+        "Swift": 4
+    "Scripting"
+        "Python": 18
+        "JavaScript": 20
+        "TypeScript": 13
+        "Ruby": 5
+        "PHP": 6
+        "Perl": 2
+        "Lua": 1
+    "Other"
+        "SQL": 9
+        "Shell": 4
+        "R": 3
+        "Haskell": 1
+        "Elixir": 2
+        "Zig": 1
+        "Kotlin": 5`,
+  },
+  // ══════════════════════════════════════════════════════════════════════════
+  //  ISHIKAWA (FISHBONE) DIAGRAMS
+  //  Each source has an ASCII golden of the same shape under
+  //  packages/ascii-renderer/src/__tests__/testdata/*/ishikawa_*.txt.
+  // ══════════════════════════════════════════════════════════════════════════
+
+  {
+    title: 'Ishikawa: Basic',
+    category: 'Ishikawa',
+    gallery: true,
+    description:
+      'A fishbone: the effect is the head, each category a bone slanting onto the spine, and the causes sit on their bone. Categories alternate above and below the spine.',
+    source: `ishikawa-beta
+    Blurry Photo
+    Process
+        Out-of-focus
+        Shutter speed too slow
+    User
+        Shaky hands
+        Wrong settings
+    Equipment
+        Dirty lens
+        Low-end sensor`,
+  },
+  {
+    title: 'Ishikawa: Late Delivery',
+    category: 'Ishikawa',
+    gallery: true,
+    description:
+      'The six classic categories (people, process, machine, materials, method, environment), with a cause one level down: it hangs from its parent bone.',
+    source: `ishikawa
+  Late delivery
+    People
+      Training
+        No onboarding doc
+      Turnover
+    Process
+      Approval
+      Handoffs
+    Machine
+      Build servers
+    Materials
+      Supplier
+        Slow shipping
+    Method
+      Planning
+    Environment
+      Remote time zones`,
+  },
+  {
+    title: 'Ishikawa: Wrapped And Broken Labels',
+    category: 'Ishikawa',
+    description:
+      'A long cause wraps at 15 characters, a long effect wraps in the head, and `<br>` breaks a label wherever it is written.',
+    source: `ishikawa
+  Customer churn rises<br>every quarter
+    Product
+      Missing integrations with the tools teams already use
+      Slow<br/>onboarding
+    Support
+      Long response times`,
+  },
+  {
+    title: 'Ishikawa: Bare Effect And Empty Categories',
+    category: 'Ishikawa',
+    description:
+      'A line with no categories draws the head on its own, and a category with no causes is a short bone.',
+    source: `ishikawa
+  Outage
+    Network
+    Database
+    Deploys`,
+  },
+
+  // ══════════════════════════════════════════════════════════════════════════
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  EVENT MODELING — eventmodeling (Mermaid 12.3.0)
+  //
+  //  Each source has an ASCII golden of the same shape under
+  //  packages/ascii-renderer/src/__tests__/testdata/*/eventmodeling_*.txt.
+  // ══════════════════════════════════════════════════════════════════════════
+
+  {
+    title: 'Event Modeling: Basic',
+    category: 'Event Modeling',
+    gallery: true,
+    description:
+      'A shopping cart on a timeline: a screen sends a command, the command records an event, and a read model built from it feeds the screen again, in the UI, Command/Read Model and Events swimlanes.',
+    source: `eventmodeling
+tf 01 ui CartScreen
+tf 02 cmd AddItem
+tf 03 evt ItemAdded
+tf 04 rmo CartItems
+tf 05 ui CartPage`,
+  },
+  {
+    title: 'Event Modeling: Namespaces And Data',
+    category: 'Event Modeling',
+    description:
+      'A `Namespace.Name` identifier opens its own swimlane; inline data in braces, a typed `json` payload and a `[[Name]]` reference to a `data` block each show under the name.',
+    source: `eventmodeling
+tf 01 rmo Inventory.Stock
+tf 02 ui ProductPage
+tf 03 cmd AddItem { description: string }
+tf 04 evt ItemAdded [[AddItem01]]
+tf 05 pcr Pricing.Recalculate \`json\`{ "currency": "EUR" }
+
+data AddItem01 {
+  description: 'john'
+}`,
+  },
+  {
+    title: 'Event Modeling: Source Frames And Reset',
+    category: 'Event Modeling',
+    description:
+      '`->>` points a frame at one or more named earlier frames; a reset frame (`rf`) draws no arrow from the frame before it; `timeframe`, `readmodel` and the other long keywords are accepted.',
+    source: `eventmodeling
+rf 01 evt CartCreated
+rf 02 evt ItemAdded
+timeframe 03 readmodel CartView ->> 01 ->> 02
+timeframe 04 ui CartScreen
+tf 05 cmd Checkout`,
+  },
+  {
+    title: 'Event Modeling: Long Text And Repeated Namespaces',
+    category: 'Event Modeling',
+    description:
+      'Long data wraps at 430px, a name too wide for a box breaks with a hyphen, a data block flows as one paragraph, and each namespaced frame opens its own lane, as Mermaid 12.3.0 draws it.',
+    source: `eventmodeling
+tf 001 ui AVeryLongScreenNameThatKeepsGoingAndGoingWithoutAnySpacesAtAllSoItMustBreakSomewhereAroundHere
+tf 002 cmd Register { name: string, email: string, password: string, newsletter: boolean, referral: string }
+tf 003 evt Billing.Registered [[Details]]
+tf 004 evt Billing.Confirmed
+tf 005 rmo Accounts.View ->> 003 ->> 004
+
+data Details {
+  customer: 'Ada Lovelace'
+  plan: 'enterprise'
+  seats: 25
+}`,
+  },
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  WARDLEY MAPS (parity with mermaid 12.3.0, #2820)
+  //  Each source has an ASCII golden of the same shape under
+  //  packages/ascii-renderer/src/__tests__/testdata/*/wardley_*.txt.
+  // ══════════════════════════════════════════════════════════════════════════
+
+  {
+    title: 'Wardley: Tea Shop',
+    category: 'Wardley',
+    gallery: true,
+    description:
+      'The classic tea shop map: anchors, components placed by visibility and evolution, links, an evolve arrow and label offsets.',
+    source: `wardley-beta
+  title Tea Shop
+  anchor Business [0.95, 0.63]
+  anchor Public [0.95, 0.78]
+  component Cup of Tea [0.79, 0.61] label [-85, 7]
+  component Cup [0.73, 0.78]
+  component Tea [0.63, 0.81]
+  component Hot Water [0.52, 0.80]
+  component Water [0.38, 0.82]
+  component Kettle [0.43, 0.35] label [-57, 4]
+  evolve Kettle 0.62
+  component Power [0.10, 0.71] label [-27, 20]
+  Business -> Cup of Tea
+  Public -> Cup of Tea
+  Cup of Tea -> Cup
+  Cup of Tea -> Tea
+  Cup of Tea -> Hot Water
+  Hot Water -> Water
+  Hot Water -> Kettle
+  Kettle -> Power`,
+  },
+  {
+    title: 'Wardley: Pipeline',
+    category: 'Wardley',
+    description:
+      'A pipeline draws its components in a box on the parent’s row, joined left to right; the parent square moves above the box.',
+    source: `wardley-beta
+  title Compute
+  size [900, 500]
+  anchor Customer [0.95, 0.5]
+  component Application [0.75, 0.55]
+  component Compute [0.45, 0.4]
+  Customer -> Application
+  Application -> Compute
+  pipeline Compute {
+    component Servers [0.25]
+    component Virtual Machines [0.55]
+    component Serverless [0.85]
+  }`,
+  },
+  {
+    title: 'Wardley: Links',
+    category: 'Wardley',
+    description:
+      'Flow arrows (+>, +<, +<>), dashed links, link labels after a semicolon and a link written between quoted names.',
+    source: `wardley-beta
+  anchor User [0.9, 0.5]
+  component Web [0.7, 0.55]
+  component API [0.55, 0.65]
+  component Queue [0.4, 0.45]
+  component Database [0.25, 0.8]
+  component Cache [0.4, 0.85]
+  User -> Web
+  Web +> API
+  API +< Queue
+  API +<> Database
+  API -.-> Cache; read-through
+  Queue --> Database; async writes
+  "Web" -> "Cache"`,
+  },
+  {
+    title: 'Wardley: Strategies and Inertia',
+    category: 'Wardley',
+    description:
+      'build, buy, outsource and market decorators draw overlays on the component; inertia adds a bar.',
+    source: `wardley-beta
+  title Sourcing
+  component In House [0.8, 0.3] (build)
+  component Vendor [0.65, 0.5] (buy)
+  component Contractor [0.5, 0.45] (outsource)
+  component Exchange [0.35, 0.7] (market)
+  component Legacy [0.2, 0.6] inertia
+  component Platform [0.2, 0.9] (buy) inertia
+  In House -> Vendor
+  Vendor -> Contractor
+  Contractor -> Exchange
+  Exchange -> Legacy`,
+  },
+  {
+    title: 'Wardley: Annotations and Notes',
+    category: 'Wardley',
+    description:
+      'Numbered annotations with a text box, a free note, an accelerator and a deaccelerator arrow.',
+    source: `wardley-beta
+  title Market Forces
+  anchor Customer [0.92, 0.6]
+  component Product [0.7, 0.55]
+  component Platform [0.45, 0.7]
+  Customer -> Product
+  Product -> Platform
+  annotations [0.8, 0.05]
+  annotation 1,[0.7, 0.55] "Product is differentiating"
+  annotation 2,[0.45, 0.7] "Platform is a commodity"
+  note "Check the build or buy call" [0.3, 0.3]
+  accelerator Open Source [0.55, 0.2]
+  deaccelerator Lock-in [0.2, 0.55]`,
+  },
+  {
+    title: 'Wardley: Custom Evolution Axis',
+    category: 'Wardley',
+    description:
+      'evolution names the stages and @ sets where each one ends; a slash gives a stage a second name.',
+    source: `wardley-beta
+  title Practices
+  size [1000, 500]
+  evolution Novel@0.2 -> Emerging@0.4 -> Good@0.7 / Best -> Standard@1.0
+  anchor Team [0.9, 0.5]
+  component Standups [0.6, 0.55]
+  component Retros [0.4, 0.35]
+  component Pairing [0.3, 0.15]
+  Team -> Standups
+  Standups -> Retros
+  Retros -> Pairing
+  evolve Pairing 0.45`,
+  },
+  {
+    title: 'Sequence: Wrapped Long Words',
+    category: 'Sequence',
+    description:
+      'With wrap on, a word wider than the wrap width in a participant name, message or note is split mid-word with a trailing hyphen, as mermaid 12.3.0 does (#2963).',
+    source: `sequenceDiagram
+  participant A as wrap:Supercalifragilisticexpialidocious
+  participant B
+  A->>B: wrap: Supercalifragilisticexpialidocious_and_more_words here
+  Note over A: wrap: Pneumonoultramicroscopicsilicovolcanoconiosis is long`,
+  },
+  {
+    title: 'Sequence: Wrapped Message Width',
+    category: 'Sequence',
+    description:
+      'A wrapped message wraps at the lifeline gap that its own first wrap sized, so a long word splits in two lines at width 120, as mermaid 12.3.0 does (#3197).',
+    source: `%%{init: {"sequence": {"wrap": true, "width": 120}}}%%
+sequenceDiagram
+  participant A as Supercalifragilisticexpialidocious
+  A->>B: Pneumonoultramicroscopicsilicovolcanoconiosis
+  Note over B: Pneumonoultramicroscopicsilicovolcanoconiosis`,
+  },
+  {
+    title: 'Sequence: Wrapped Message Prefix Width',
+    category: 'Sequence',
+    description:
+      'A wrap: message at the default width wraps at the sized lifeline gap, and a wider width keeps the word whole (#3197).',
+    source: `sequenceDiagram
+  A->>B: wrap: one two three four five six seven eight nine ten eleven twelve
+  B->>A: wrap: Pneumonoultramicroscopicsilicovolcanoconiosis
+  Note over A,B: nowrap: Pneumonoultramicroscopicsilicovolcanoconiosis`,
+  },
+  // ── Block shapes and block arrows (#3106). Appended last so earlier samples keep their baseline index. ──
+  {
+    title: 'Block: Node Shapes',
+    category: 'Block',
+    description:
+      'The delimiters pick the shape: `("x")` round, `(["x"])` stadium, `[["x"]]` subroutine, `[("x")]` cylinder, `(("x"))` circle, `{"x"}` diamond, `{{"x"}}` hexagon and `>"x"]` asymmetric. A polygon fills its cell, a circle, diamond or stadium keeps its own size in the middle of it.',
+    source: `block-beta
+  columns 4
+  a["square"] b("round") c(["stadium"]) d[["subroutine"]]
+  e[("cylinder")] f(("circle")) g{"diamond"} h{{"hexagon"}}
+  i>"asymmetric"]`,
+  },
+  {
+    title: 'Block: Leaning Shapes And Double Circle',
+    category: 'Block',
+    description:
+      '`[/"x"/]` and `[\\"x"\\]` lean, `[/"x"\\]` and `[\\"x"/]` are trapezoids, and `((("x")))` is a double circle. Their slanted sides and outer ring reach past the cell, so Mermaid draws them over a neighbour: `space` cells keep them apart.',
+    source: `block-beta
+  columns 3
+  a[/"lean right"/] space b[\\"lean left"\\]
+  c[/"trapezoid"\\] space d[\\"inverted"/]
+  e((("double"))) space f["plain"]`,
+  },
+  {
+    title: 'Block: Block Arrows',
+    category: 'Block',
+    description:
+      '`id<["text"]>(right, down)` draws an arrow block pointing in the listed directions (`right`, `left`, `up`, `down`, `x` for both horizontal, `y` for both vertical); a block arrow spanning columns stretches to them.',
+    source: `block-beta
+  columns 3
+  a<["right"]>(right) b<["left"]>(left) c<["up"]>(up)
+  d<["down"]>(down) e<["both"]>(x) f<["vertical"]>(y)
+  g<["right and down"]>(right, down) h<["all four sides"]>(right, left, up, down):2`,
+  },
+  {
+    title: 'Block: Shapes With Links',
+    category: 'Block',
+    description:
+      'A link leaves a shape where the line from its centre meets its outline: the circle, the cylinder, the leaning box and the subroutine are each clipped to their own edge. A link between neighbours in a column folds back over itself, as in Mermaid.',
+    source: `block-beta
+  columns 3
+  a(("start")) space b[("store")]
+  d[/"input"/] space e[["handler"]]
+  a -- "write" --> b
+  b --> e
+  d ==> e`,
+  },
 ]
