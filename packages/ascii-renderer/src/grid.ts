@@ -79,7 +79,11 @@ import { drawBox } from './draw.ts'
 import { getShapeDimensions } from './shapes/index.ts'
 import { splitLines } from './multiline-utils.ts'
 import { displayWidth } from './display-width.ts'
-import { edgeLabelPlacement, labelFit } from './draw-arrows.ts'
+import {
+  edgeLabelPlacement,
+  labelFit,
+  twinLabelWidth,
+} from './draw-arrows.ts'
 import { jogGapSizes, withPortShifts } from './port-offsets.ts'
 import { getAsciiLayout } from './layout-hints.ts'
 import type {
@@ -1236,7 +1240,11 @@ function widenGapsForOffRunLabels(graph: AsciiGraph): void {
         const fit = labelFit(graph, e)
         if (fit === 'off' && (offN.get(e) ?? 0) < MAX_OFF_RUN_WIDENING)
           return [[e, offN] as const]
-        if (fit === 'tight' && (tightN.get(e) ?? 0) < MAX_TIGHT_WIDENING)
+        // #3255: a twin edge on the same stroke needs room for its label too.
+        if (
+          fit === 'tight' &&
+          (tightN.get(e) ?? 0) < MAX_TIGHT_WIDENING + twinLabelWidth(graph, e)
+        )
           return [[e, tightN] as const]
         return []
       }),

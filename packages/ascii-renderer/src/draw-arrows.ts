@@ -1814,9 +1814,11 @@ function computeOtherLabelPlacements(
     // taken where it is drawn, so this label slides clear of it.
     // Not for a reciprocal vertical pair: `strokeShiftFor` asks its partner's
     // aware placement, which would close a cycle back to this edge.
+    // #3255: two parallel edges that were not spread (no port shift) draw on
+    // one stroke too, so the same applies when both ends are shared.
     const joined =
       i < at &&
-      (other.to === edge.to) !== (other.from === edge.from) &&
+      (other.to === edge.to || other.from === edge.from) &&
       other.from !== other.to &&
       edge.from !== edge.to &&
       !verticalPairPartner(graph, other) &&
@@ -1824,6 +1826,33 @@ function computeOtherLabelPlacements(
     out.push(...(resolveLabelPlacement(graph, other, sibling || joined) ?? []))
   }
   return out
+}
+
+/**
+ * #3255: two parallel edges that were not spread route the very same path, so
+ * each one's stroke is the other's too. A label may sit on it (the other label
+ * is what it must avoid), and treating the twin as a foreign stroke left no
+ * free cell on the run, so both labels stayed put and one overwrote the other.
+ */
+function sameStroke(a: AsciiEdge, b: AsciiEdge): boolean {
+  return (
+    a.from === b.from &&
+    a.to === b.to &&
+    a.path.length === b.path.length &&
+    a.path.every((p, i) => p.x === b.path[i]!.x && p.y === b.path[i]!.y)
+  )
+}
+
+/** Cells the labels of earlier edges on this edge's own stroke take (#3255), each with a blank cell. */
+export function twinLabelWidth(graph: AsciiGraph, edge: AsciiEdge): number {
+  const at = graph.edges.indexOf(edge)
+  let width = 0
+  for (const other of graph.edges.slice(0, at)) {
+    if (other.text !== '' && sameStroke(other, edge)) {
+      width += displayWidth(other.text) + 1
+    }
+  }
+  return width
 }
 
 type SegRow = { edge: AsciiEdge; minX: number; maxX: number }
@@ -1906,6 +1935,7 @@ function besideGeometryFree(
       for (const s of index.get(r) ?? []) {
         if (
           s.edge !== edge &&
+          !sameStroke(s.edge, edge) &&
           x1 >= s.minX - clearance &&
           x0 <= s.maxX + clearance
         ) {
