@@ -27,32 +27,33 @@ const starts = (src: string): string[] =>
 
 describe('a decision’s slant start in TD/BT is measured where it is drawn', () => {
   it.each([
-    ['TD', ['B', 'BL', 'BR', 'BR']],
-    ['BT', ['T', 'TL', 'TR', 'TR']],
+    ['TD', ['BL', 'B', 'BR', 'BR']],
+    ['BT', ['TL', 'T', 'TR', 'TR']],
   ] as const)(
     'lanes sample %s: left and right slants, the vertex stays the flow face',
     (dir, want) => {
       registerAsciiLayout(asciiLayoutProvider)
-      // Edge order: VW (vertex), 38 (left slant), Fp (right slant), Zq (right slant, leaves right).
+      // Edge order: VW (left slant), 38 (vertex), Fp (right slant), Zq (right slant, leaves right).
+      // Two edges to one target keep their declaration order across the slants (#3161).
       expect(starts(dirOf(lanes, dir))).toEqual(want)
     },
   )
 
   it.each(['TD', 'BT'] as const)(
-    'lanes sample %s: only VW (ELK L, drawn on the vertex) stays a miss',
+    'lanes sample %s: every start is on the ELK face (VW leaves on the left slant)',
     (dir) => {
       registerAsciiLayout(asciiLayoutProvider)
       const c = measureSample(dirOf(lanes, dir))
-      expect(c.faceEnds - c.faceOk).toBe(1)
+      expect(c.faceEnds - c.faceOk).toBe(0)
     },
   )
 
   it.each(['TD', 'BT'] as const)(
-    'decision sample %s: the left lane start reads as a slant, the vertex start stays a miss',
+    'decision sample %s: the left and the right lane starts read as slants',
     (dir) => {
       registerAsciiLayout(asciiLayoutProvider)
       const s = starts(dirOf(decision, dir))
-      expect([s[1], s[5]]).toEqual(dir === 'TD' ? ['BL', 'B'] : ['TL', 'T'])
+      expect([s[1], s[5]]).toEqual(dir === 'TD' ? ['BL', 'BR'] : ['TL', 'TR'])
     },
   )
 

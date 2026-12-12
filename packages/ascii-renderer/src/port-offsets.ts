@@ -528,7 +528,15 @@ function spreadDiamondFaces(
     )
       continue
     uses
-      .sort((a, b) => a.y - b.y || (a.role === 'start' ? -1 : 1))
+      .sort(
+        (a, b) =>
+          a.y - b.y ||
+          (a.role === b.role
+            ? graph.edges.indexOf(a.edge) - graph.edges.indexOf(b.edge)
+            : a.role === 'start'
+              ? -1
+              : 1),
+      )
       .forEach((u, i) => {
         out.set(u.edge, { ...out.get(u.edge), [u.role]: rows[i]! })
       })
