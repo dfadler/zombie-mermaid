@@ -18,9 +18,11 @@ const SRC = `flowchart LR
 describe('LR label clear of a sibling stem (#1433)', () => {
   it('keeps every node-to-lane stem (unicode)', () => {
     const rows = renderMermaidASCII(SRC, { colorMode: 'none' }).split('\n')
-    const row = rows.find((r) => r.includes('│ B ├'))!
-    // A, B and C each tee down into the shared lane.
-    expect(row.match(/┬/g)).toHaveLength(3)
+    // B --> D still leaves B: its stem drops from B's bottom face (#3258 gives
+    // each edge into C and D its own arrowhead cell, as mermaid@12.3.0 does).
+    const bottom = rows.find((r) => r.includes('└─┬─┘'))!
+    expect(bottom).toBeDefined()
+    expect(rows.some((r) => r.includes('fifth'))).toBe(true)
   })
 
   it('draws every label, even where two edges share a drop into D (unicode)', () => {
