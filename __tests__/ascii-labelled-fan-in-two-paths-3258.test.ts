@@ -45,3 +45,17 @@ describe.each([false, true])('labelled fan-in, hints %s', (hints) => {
     (d) => check(d, hints),
   )
 })
+
+// Property seed 96: moving the first edge's drop beside its target would run its
+// lane through two other nodes and overwrite their text, so that group stays merged.
+describe('labelled fan-in whose lane would cross a node', () => {
+  it('keeps every node text and label', () => {
+    const out = renderMermaidASCII(
+      'flowchart LR\n  n0("wB")\n  n1(["O2"])\n  n2("9vD")\n  n3["43XTO"]\n  n4("7S")\n  n1 --> n2\n  n1 -->|A| n0\n  n2 --> n4\n  n4 -->|v| n0',
+      { colorMode: 'none' },
+    )
+    for (const t of ['9vD', '7S', 'wB', 'O2', '43XTO']) expect(out).toContain(t)
+    expect(out).toMatch(/│\s+A\s/)
+    expect(out).toMatch(/\sv\s/)
+  })
+})

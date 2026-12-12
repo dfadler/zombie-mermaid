@@ -2406,6 +2406,26 @@ function landFanIn(
         (inFrame(row) && !inFrame(was))
       )
         return
+      // Moving a side-face leg stretches its lane along its own row: leave the
+      // group merged when that stretch would cross a node (#3258).
+      if (h) {
+        const laneY = across(gridToDrawingCoord(graph, m.lane!))
+        const [x0, x1] = was < row ? [was, row] : [row, was]
+        const crosses = graph.nodes.some((n) => {
+          const at = n.drawingCoord
+          const d = n.drawing
+          return (
+            at &&
+            d &&
+            n !== m.end.node &&
+            laneY >= at.y &&
+            laneY < at.y + (d[0]?.length ?? 0) &&
+            x1 >= at.x &&
+            x0 < at.x + d.length
+          )
+        })
+        if (crosses) return
+      }
       dys.set(m.edge, dy)
     }
   }
