@@ -147,7 +147,7 @@ describe('cluster exit siblings go round the target (#2886)', () => {
     }
   }
 
-  it('an exit to another column rises in the fan target’s rise column, just past the wall', () => {
+  it('an exit to another column rises in the fan target’s rise column', () => {
     // U lies beyond T, so its own target column is not T's: the exit must still share T's rise column.
     const src = `flowchart LR
   subgraph S [Cluster]
@@ -162,8 +162,10 @@ describe('cluster exit siblings go round the target (#2886)', () => {
   V --> U`
     const lines = draw(src).split('\n')
     const early = lines.find((l) => l.includes('early'))!
-    const wall = lines.find((l) => l.includes('├─┼'))!.indexOf('┼')
-    expect(early.indexOf('┌')).toBe(wall + 1)
+    // The first sibling leaves the wall and rises in the fan's rise column.
+    const rise = lines.find((l) => l.includes('├─┼'))!.lastIndexOf('┘')
+    expect(rise).toBeGreaterThan(0)
+    expect(early.indexOf('┌')).toBe(rise)
   })
 
   describe('splitSiblings', () => {

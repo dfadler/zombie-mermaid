@@ -95,6 +95,32 @@ describe('mermaidLabelBoxes', () => {
     expect(Math.abs(at('T').y - at('a').y - 336)).toBeLessThan(6)
   })
 
+  it('puts T 256px below a for six siblings in TD (real 256; 196 without the ports spacing)', () => {
+    const six = SRC.replace(
+      /  S -->\|1\| T[\s\S]*\|5\| T/,
+      [1, 2, 3, 4, 5, 6].map((i) => `  S -->|${i}| T`).join('\n'),
+    )
+    const at = sample(six)
+    expect(Math.abs(at('T').y - at('a').y - 256)).toBeLessThan(6)
+  })
+
+  it('spreads nine entries over 22px of T, as mermaid@12.3.0 does (real 197 to 219)', () => {
+    const nine = SRC.replace(
+      /  S -->\|1\| T[\s\S]*\|5\| T/,
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `  S -->|${i}| T`).join('\n'),
+    ).replace('flowchart TD', 'flowchart LR')
+    const p = layoutFlowchartSync(parseMermaid(nine), {
+      fontSizes: { nodeLabel: 16 },
+      layoutEdgeLabelFontSize: 16,
+      mermaidLabelBoxes: true,
+    })
+    const ys = p.edges
+      .filter((e) => e.target === 'T')
+      .map((e) => e.points[e.points.length - 1]!.y)
+    expect(ys).toHaveLength(9)
+    expect(Math.abs(Math.max(...ys) - Math.min(...ys) - 22)).toBeLessThan(4)
+  })
+
   it('boxes a label at its text width by a 24px line, without the +8 padding', () => {
     const padded = buildElkEdgeLabel('Yes', { fontSize: 16 })
     const exact = buildElkEdgeLabel('Yes', {
