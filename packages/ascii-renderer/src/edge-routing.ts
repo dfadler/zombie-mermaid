@@ -3542,6 +3542,19 @@ export function determineLabelLine(
     return
   }
 
+  // A straight run into a labelled side-face fan-in keeps a stroke cell either
+  // side of its label, as mermaid's line shows on both sides of it (#3258): the
+  // lane that used to widen this gap is gone now each edge lands on its own cell.
+  // The `+ 1` is the arrowhead's cell: a lone labelled edge gets it too.
+  if (
+    edge.path.length === 2 &&
+    edge.path[0]!.y === edge.path[1]!.y &&
+    hasLabeledFanIn(graph, edge.to)
+  ) {
+    applyLabelLine(graph, edge, [edge.path[0]!, edge.path[1]!], lenLabel + 1)
+    return
+  }
+
   // A flow-face fan-out edge that bends carries its label on the drop into
   // the target, as Mermaid does, not on the bar it shares with its siblings.
   if (
