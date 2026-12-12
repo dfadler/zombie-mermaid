@@ -49,8 +49,9 @@ export async function oracleLayout(
     host.innerHTML = svg
     document.body.appendChild(host)
     const nodes = [...host.querySelectorAll('g.node')].map((g) => {
+      // A `click` node is wrapped in `<a transform=translate(..)>`; the g.node has none.
       const m = /translate\(([-\d.]+),\s*([-\d.]+)\)/.exec(
-        g.getAttribute('transform') ?? '',
+        (g.closest('[transform]') ?? g).getAttribute('transform') ?? '',
       )!
       const shape = g.querySelector(
         ':scope > rect, :scope > polygon, :scope > path, :scope > circle, :scope > ellipse, :scope > g > path, :scope > g > rect',
