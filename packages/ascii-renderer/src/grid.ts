@@ -79,11 +79,7 @@ import { drawBox } from './draw.ts'
 import { getShapeDimensions } from './shapes/index.ts'
 import { splitLines } from './multiline-utils.ts'
 import { displayWidth } from './display-width.ts'
-import {
-  edgeLabelPlacement,
-  labelFit,
-  twinLabelWidth,
-} from './draw-arrows.ts'
+import { edgeLabelPlacement, labelFit, twinLabelWidth } from './draw-arrows.ts'
 import { jogGapSizes, withPortShifts } from './port-offsets.ts'
 import { getAsciiLayout } from './layout-hints.ts'
 import type {

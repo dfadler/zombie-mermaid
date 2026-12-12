@@ -1834,12 +1834,14 @@ function computeOtherLabelPlacements(
  * is what it must avoid), and treating the twin as a foreign stroke left no
  * free cell on the run, so both labels stayed put and one overwrote the other.
  */
-function sameStroke(a: AsciiEdge, b: AsciiEdge): boolean {
+function sameStroke(graph: AsciiGraph, a: AsciiEdge, b: AsciiEdge): boolean {
+  if (a.from !== b.from || a.to !== b.to || a.from === a.to) return false
+  // The drawn polylines, so a spread pair (ports shifted apart) is not one.
+  const pa = pathToDrawing(graph, a)
+  const pb = pathToDrawing(graph, b)
   return (
-    a.from === b.from &&
-    a.to === b.to &&
-    a.path.length === b.path.length &&
-    a.path.every((p, i) => p.x === b.path[i]!.x && p.y === b.path[i]!.y)
+    pa.length === pb.length &&
+    pa.every((p, i) => p.x === pb[i]!.x && p.y === pb[i]!.y)
   )
 }
 
@@ -1848,7 +1850,7 @@ export function twinLabelWidth(graph: AsciiGraph, edge: AsciiEdge): number {
   const at = graph.edges.indexOf(edge)
   let width = 0
   for (const other of graph.edges.slice(0, at)) {
-    if (other.text !== '' && sameStroke(other, edge)) {
+    if (other.text !== '' && sameStroke(graph, other, edge)) {
       width += displayWidth(other.text) + 1
     }
   }
@@ -1935,7 +1937,7 @@ function besideGeometryFree(
       for (const s of index.get(r) ?? []) {
         if (
           s.edge !== edge &&
-          !sameStroke(s.edge, edge) &&
+          !sameStroke(graph, s.edge, edge) &&
           x1 >= s.minX - clearance &&
           x0 <= s.maxX + clearance
         ) {
