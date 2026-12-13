@@ -2401,9 +2401,14 @@ function landFanIn(
         graph.subgraphs.some((sg) =>
           h ? y > sg.minX && y < sg.maxX : y > sg.minY && y < sg.maxY,
         )
+      // A side-face leg must not sit on a frame's wall column either: it would
+      // read as part of the wall.
+      const onWall = (x: number): boolean =>
+        h && graph.subgraphs.some((sg) => x === sg.minX || x === sg.maxX)
       if (
         -dir * (row - top) < STROKE_SPACING ||
-        (inFrame(row) && !inFrame(was))
+        (inFrame(row) && !inFrame(was)) ||
+        (onWall(row) && !onWall(was))
       )
         return
       // Moving a side-face leg stretches its lane along its own row: leave the
