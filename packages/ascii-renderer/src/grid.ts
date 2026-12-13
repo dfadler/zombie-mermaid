@@ -2310,7 +2310,7 @@ function fanInCenter(
   // can take a path of its own (see labeledFanInFits): unlabeled edges
   // bundle into one trunk, but labeled ones sharing the gap between the
   // parents would draw one label over the other.
-  if (labeled && !entersCluster && !labeledFanInFits(graph, child, lr)) {
+  if (labeled && !entersCluster && !labeledFanInFits(graph, child)) {
     return undefined
   }
   // Nor when a parent also feeds another node. `A & B --> C & D`: the
@@ -2362,16 +2362,12 @@ function fanInCenter(
  * rendering thousands of random labeled graphs and counting labels that
  * vanish: the shapes below are where centering made that worse. A parent
  * with another outgoing edge is excluded for every fan-in by `fanInCenter`.
- *  - LR: the face a parent enters by is the one the child's own out-edge may
- *    leave by, and the two edges meet.
+ *  - LR/RL fit too since #3258: each edge lands on a cell of the child's face
+ *    of its own (`landFanIn`), so the edges no longer meet there.
  *  - A child on a cycle: a back edge's label widens the column the side
  *    entry ends in and detaches the arrowhead.
  */
-function labeledFanInFits(
-  graph: AsciiGraph,
-  child: AsciiNode,
-  lr: boolean,
-): boolean {
+function labeledFanInFits(graph: AsciiGraph, child: AsciiNode): boolean {
   return !reachesAnyParent(graph, child)
 }
 
