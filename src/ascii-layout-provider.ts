@@ -47,6 +47,12 @@ export const LAYER_TOLERANCE = 20
 
 /** Ends within this many px along a face are one position. */
 const PORT_TOLERANCE = 0.5
+/**
+ * In a graph with a cluster fan, a cross-axis run shorter than this (px) is no bend: real
+ * draws the middle sibling of a fan as a 7px jog, under the half cell a grid can show, and
+ * it is a straight stroke here, not a round one beside the target (#3238).
+ */
+const MIN_FAN_RUN = 8
 /** A bend within this of 0.5 is "the gap's middle". */
 const MIDDLE = 0.05
 
@@ -82,6 +88,8 @@ const faceOf = (
 export function bendOf(
   points: { x: number; y: number }[],
   horizontal: boolean,
+  /** Runs shorter than this are no bend (px for hints; the default keeps any). */
+  minRun = 0,
 ): number | undefined {
   const [m, c] = horizontal ? (['x', 'y'] as const) : (['y', 'x'] as const)
   const from = points[0]![m]
@@ -98,7 +106,7 @@ export function bendOf(
       at = a[m]
     }
   }
-  return at === undefined
+  return at === undefined || longest < minRun
     ? undefined
     : Math.min(1, Math.max(0, (at - from) / span))
 }
@@ -116,6 +124,8 @@ export function buildHints(
    * subgraph id); they are not nodes, so layers and order ignore them.
    */
   groups: Box[] = [],
+  /** A cross-axis run shorter than this (px) is no bend (`MIN_FAN_RUN`). */
+  minRun = 0,
 ): AsciiLayoutHints {
   const horizontal = flow === 'LR' || flow === 'RL'
   const main = (b: Box): number => (horizontal ? b.cx : b.cy)
@@ -197,8 +207,8 @@ export function buildHints(
   const edges: AsciiLayoutHints['edges'] = []
   raw.forEach((r, index) => {
     if (!r) return
-    const own = bendOf(r.p.points, horizontal)
-    const real = r.p.bendPoints && bendOf(r.p.bendPoints, horizontal)
+    const own = bendOf(r.p.points, horizontal, minRun)
+    const real = r.p.bendPoints && bendOf(r.p.bendPoints, horizontal, minRun)
     // Only the gap's middle is taken from the real-size route: elsewhere (a jog
     // at a cluster border, say) it differs from mermaid@12.3.0 as often as the
     // legacy one does, and `System Architecture` F->I got further from it.
@@ -262,7 +272,11 @@ export const asciiLayoutProvider: AsciiLayoutProvider = {
       // mermaid@12.3.0 draws flowchart node labels at 16px and boxes edge labels at 16px.
       const mermaidSizes = !hasClusterFan(graph)
         ? {}
-        : { fontSizes: { nodeLabel: 16 }, layoutEdgeLabelFontSize: 16 }
+        : {
+            fontSizes: { nodeLabel: 16 },
+            layoutEdgeLabelFontSize: 16,
+            mermaidLabelBoxes: true,
+          }
       const real = layoutFlowchartSync(graph, {
         legacyNodeSizes: false,
         ...mermaidSizes,
@@ -294,6 +308,7 @@ export const asciiLayoutProvider: AsciiLayoutProvider = {
           w: g.width,
           h: g.height,
         })),
+        hasClusterFan(graph) ? MIN_FAN_RUN : 0,
       )
     }),
   er: (diagram) =>

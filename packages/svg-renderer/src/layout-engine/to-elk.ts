@@ -779,7 +779,7 @@ export function mermaidToElk(
     ...(usesMermaidElkPipeline(graph)
       ? {
           'elk.layered.cycleBreaking.strategy': 'DEPTH_FIRST',
-          ...(isStateGraph(graph)
+          ...(isStateGraph(graph) || opts.mermaidLabelBoxes
             ? { 'elk.spacing.portsSurrounding': PORTS_SURROUNDING }
             : {}),
         }

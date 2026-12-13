@@ -48,6 +48,13 @@ describe('bendOf', () => {
     expect(bendOf([pt(0, 0), pt(0, 40), pt(0, 80)], true)).toBeUndefined()
   })
 
+  it('ignores a run shorter than minRun, a dogleg under half a cell', () => {
+    const jog = [pt(0, 0), pt(100, 0), pt(100, 7), pt(200, 7)]
+    expect(bendOf(jog, true)).toBeCloseTo(0.5)
+    expect(bendOf(jog, true, 8)).toBeUndefined()
+    expect(bendOf(jog, true, 7)).toBeCloseTo(0.5)
+  })
+
   it('stays within 0 and 1 when the run lies outside the start and end', () => {
     expect(bendOf([pt(0, 0), pt(-30, 0), pt(-30, 50), pt(100, 50)], true)).toBe(
       0,
@@ -107,5 +114,25 @@ describe('buildHints', () => {
     // No real-size route, or one with no bend: the legacy bend stays.
     expect(bendFor(undefined)).toBeCloseTo(20 / 140)
     expect(bendFor([pt(60, 20), pt(200, 20)])).toBeCloseTo(20 / 140)
+  })
+})
+
+describe('buildHints minRun', () => {
+  // Real mermaid@12.3.0 draws the middle sibling of a cluster fan as a 7px jog.
+  const boxes = [
+    { id: 'a', cx: 30, cy: 20, w: 60, h: 40 },
+    { id: 'b', cx: 230, cy: 27, w: 60, h: 40 },
+  ]
+  const paths = [
+    {
+      from: 'a',
+      to: 'b',
+      points: [pt(60, 20), pt(150, 20), pt(150, 27), pt(200, 27)],
+    },
+  ]
+
+  it("keeps a short jog's bend by default and drops it when a minimum run is given", () => {
+    expect(buildHints(boxes, paths, 'LR').edges[0]!.bend).toBeCloseTo(0.64, 1)
+    expect(buildHints(boxes, paths, 'LR', [], 8).edges[0]!.bend).toBeUndefined()
   })
 })
