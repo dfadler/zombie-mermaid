@@ -1105,6 +1105,8 @@ function nestDecisionDuplicates(
   for (const a of bent) {
     const b = bent.find((o) => o !== a && o.to === a.to && o.from === a.from)
     if (!b || graph.edges.indexOf(a) > graph.edges.indexOf(b)) continue
+    // ELK's lanes already take a port and a bend row each: they nest as drawn.
+    if (a.hintedLane && b.hintedLane) continue
     const [hi, lo] = [a, b].sort(
       (x, y) => result.get(x)!.start - result.get(y)!.start,
     ) as [AsciiEdge, AsciiEdge]
