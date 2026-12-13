@@ -19,21 +19,21 @@ exports[`three edges between two decisions in a horizontal flow > snapshots SVG 
 `;
 
 exports[`three edges between two decisions in a horizontal flow > snapshots SVG and ASCII (unicode and ASCII-only), LR and RL > ascii-only-LR 1`] = `
-"    /\\                     /\\    
-  /    \\                 /    \\  
-< ES09B  >  5dJ   PZ   < 0u158Y >
-<        ><...........>.        >
-  \\    /                 \\    /  
-    \\/                     \\/    "
+"    /\\             /\\    
+  /    \\---8wr---/    \\  
+< ES09B  >     < 0u158Y >
+<        >-PZ-><        >
+  \\    /<..5dJ...\\    /  
+    \\/             \\/    "
 `;
 
 exports[`three edges between two decisions in a horizontal flow > snapshots SVG and ASCII (unicode and ASCII-only), LR and RL > ascii-only-RL 1`] = `
-"    /\\                     /\\    
-  /    \\                 /    \\  
-< 0u158Y >   PZ   5dJ  < ES09B  >
-<        .<...........><        >
-  \\    /                 \\    /  
-    \\/                     \\/    "
+"    /\\             /\\    
+  /    \\---8wr---/    \\  
+< 0u158Y >     < ES09B  >
+<        ><-PZ-<        >
+  \\    /...5dJ..>\\    /  
+    \\/             \\/    "
 `;
 
 exports[`three edges between two decisions in a horizontal flow > snapshots SVG and ASCII (unicode and ASCII-only), LR and RL > svg-LR 1`] = `
