@@ -7,9 +7,9 @@ exports[`a parallel lane that would double back along its own row > snapshots SV
 │     │     │    │        
 └───┬─┘     └────┘        
   ▲ │        ▲ ▲          
-  ┆38       Fp ┃          
- VW │        │ ┃          
-  ┆ └───┐  ┌──┘┃ Zq       
+  ┆38        │ ┃          
+ VW │       FpZq          
+  ┆ └───┐ ┌──┘ ┃          
   ┆     │ │    ┃          
   └┄┄┄┄┐│ │┌━━━┘          
        ┆│ │┃              
@@ -29,9 +29,9 @@ exports[`a parallel lane that would double back along its own row > snapshots SV
        ┆│ │┃              
   ┌┄┄┄┄┘│ │└━━━┐          
   ┆     │ │    ┃          
-  ┆ ┌───┘  └──┐┃ Zq       
- VW │        │ ┃          
-  ┆38       Fp ┃          
+  ┆ ┌───┘ └──┐ ┃          
+ VW │       FpZq          
+  ┆38        │ ┃          
   ▼ │        ▼ ▼          
 ┌───┴─┐     ┌────┐        
 │     │     │    │        
