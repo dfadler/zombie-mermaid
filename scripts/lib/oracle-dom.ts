@@ -11,7 +11,7 @@ export function readOracleDom(svg: string) {
   const nodes = [...host.querySelectorAll('g.node')].map((g) => {
     const m = /translate\(([-\d.]+),\s*([-\d.]+)\)/.exec(
       // A `click` node is wrapped in `<a transform=...>`; the g.node has none.
-      (g.closest('[transform]') ?? g).getAttribute('transform') ?? '',
+      g.closest('[transform]')!.getAttribute('transform')!,
     )!
     const shape = g.querySelector(
       ':scope > rect, :scope > polygon, :scope > path, :scope > circle, :scope > ellipse, :scope > g > path, :scope > g > rect',

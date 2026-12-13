@@ -50,4 +50,26 @@ describe('readOracleDom (#3249)', () => {
     ])
     expect(out.labels).toEqual([{ text: 'yes', w: 30, h: 12 }])
   })
+
+  it('falls back to the circle parent, then to 0x0, when the shape measures nothing', () => {
+    const { nodes } = readOracleDom(
+      `<svg><g class="node" id="start" transform="translate(1, 2)"><rect data-empty="1"/><g><circle/></g></g>` +
+        `<g class="node" id="bare" transform="translate(3, 4)"></g></svg>`,
+    )
+    expect(nodes).toMatchObject([
+      { id: 'start', w: 40, h: 20 },
+      { id: 'bare', w: 0, h: 0 },
+    ])
+  })
+
+  it('keeps an id that is not a flowchart-<id>-<n> and an edge label without a foreignObject', () => {
+    const out = readOracleDom(
+      `<svg><g class="node" id="plain" transform="translate(1, 2)"><rect/></g>` +
+        `<g class="edgeLabel">x</g>` +
+        `<path class="flowchart-link" id="only-id" data-points="${btoa('[]')}"/></svg>`,
+    )
+    expect(out.nodes[0]!.id).toBe('plain')
+    expect(out.labels).toEqual([{ text: 'x', w: 0, h: 0 }])
+    expect(out.edges).toEqual([{ id: 'only-id', pts: [], di: '' }])
+  })
 })
