@@ -1,11 +1,4 @@
-import { existsSync } from 'node:fs'
-import { chromium } from '@playwright/test'
-import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
-import {
-  startRealMermaid,
-  type RealMermaidSession,
-} from '../scripts/lib/real-mermaid.ts'
-import { oracleLayout } from '../scripts/lib/oracle-layout.ts'
+import { describe, it, expect, vi } from 'vitest'
 import { parseMermaid } from '@zombie-mermaid/mermaid-parser'
 import {
   describeSample,
@@ -620,35 +613,3 @@ describe('measureRealBends directions (#3234)', () => {
     expect(c.unscored).toBe(1)
   })
 })
-
-// #3249: a `click` node is wrapped in `<a transform=translate(..)>`, the g.node has none.
-// Real mermaid needs headless Chromium: skipped by name where it is not installed (as in
-// ascii-terminal-capture-golden.test.ts), launched in beforeAll rather than at import.
-const hasChromium = (() => {
-  try {
-    return existsSync(chromium.executablePath())
-  } catch {
-    return false
-  }
-})()
-
-describe.skipIf(!hasChromium)(
-  'oracleLayout with click directives (#3249)',
-  () => {
-    let session: RealMermaidSession
-    beforeAll(async () => {
-      session = await startRealMermaid()
-    }, 60_000)
-    afterAll(() => session?.close())
-
-    it('reads node positions from the wrapping <a>', async () => {
-      const l = await oracleLayout(
-        session,
-        'flowchart LR\n  A[A] --> B[B]\n  click A "https://example.com" "tip" _blank\n  click B "./" "tip2"',
-      )
-      expect(l.nodes.map((n) => n.id).sort()).toEqual(['A', 'B'])
-      expect(l.nodes.every((n) => n.x > 0 && n.w > 0)).toBe(true)
-      expect(l.edges).toHaveLength(1)
-    }, 60_000)
-  },
-)

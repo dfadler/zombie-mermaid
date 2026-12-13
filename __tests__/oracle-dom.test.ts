@@ -1,0 +1,53 @@
+// @vitest-environment jsdom
+import { describe, it, expect } from 'vitest'
+import { readOracleDom } from '../scripts/lib/oracle-dom.ts'
+
+// Jsdom has no layout: every shape measures 40x20.
+;(SVGElement.prototype as unknown as { getBBox: () => object }).getBBox =
+  () => ({
+    width: 40,
+    height: 20,
+  })
+
+const node = (id: string, inner = '') =>
+  `<g class="node default" id="r-flowchart-${id}-0"><rect/><text>${id}</text>${inner}</g>`
+
+describe('readOracleDom (#3249)', () => {
+  it('reads a plain node position from its own transform', () => {
+    const { nodes } = readOracleDom(
+      `<svg><g class="nodes"><g class="node default" id="r-flowchart-A-0" transform="translate(10, 20)"><rect/><text>A</text></g></g></svg>`,
+    )
+    expect(nodes).toEqual([{ id: 'A', x: 10, y: 20, w: 40, h: 20, label: 'A' }])
+  })
+
+  it('reads a click node position from the wrapping <a>, whose g.node has no transform', () => {
+    const { nodes } = readOracleDom(
+      `<svg><a href="./" transform="translate(88, 36)">${node('Docs')}</a></svg>`,
+    )
+    expect(nodes).toMatchObject([{ id: 'Docs', x: 88, y: 36 }])
+  })
+
+  it('reads edge routes and labels', () => {
+    const pts = btoa(
+      JSON.stringify([
+        { x: 1, y: 2 },
+        { x: 3, y: 4 },
+      ]),
+    )
+    const out = readOracleDom(
+      `<svg><path class="flowchart-link" id="e" data-id="L_A_B_0" data-points="${pts}"/>` +
+        `<g class="edgeLabel">yes<foreignObject width="30" height="12"/></g></svg>`,
+    )
+    expect(out.edges).toEqual([
+      {
+        id: 'e',
+        di: 'L_A_B_0',
+        pts: [
+          [1, 2],
+          [3, 4],
+        ],
+      },
+    ])
+    expect(out.labels).toEqual([{ text: 'yes', w: 30, h: 12 }])
+  })
+})

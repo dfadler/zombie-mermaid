@@ -8,6 +8,7 @@ import {
   renderRealMermaidSvg,
   type RealMermaidSession,
 } from './real-mermaid.ts'
+import { readOracleDom } from './oracle-dom.ts'
 
 export interface LNode {
   id: string
@@ -43,53 +44,7 @@ export async function oracleLayout(
   const svg = await renderRealMermaidSvg(s, id, src)
   const dir =
     /^\s*(?:flowchart|graph)\s+(TD|TB|BT|LR|RL)/m.exec(src)?.[1] ?? 'TD'
-  const out = await s.page.evaluate((svg) => {
-    const host = document.createElement('div')
-    host.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden'
-    host.innerHTML = svg
-    document.body.appendChild(host)
-    const nodes = [...host.querySelectorAll('g.node')].map((g) => {
-      const m = /translate\(([-\d.]+),\s*([-\d.]+)\)/.exec(
-        (g.closest('[transform]') ?? g).getAttribute('transform') ?? '',
-      )!
-      const shape = g.querySelector(
-        ':scope > rect, :scope > polygon, :scope > path, :scope > circle, :scope > ellipse, :scope > g > path, :scope > g > rect',
-      ) as SVGGraphicsElement
-      let b = shape?.getBBox() ?? { width: 0, height: 0 }
-      if (!b.width)
-        b =
-          (
-            g.querySelector('circle') as SVGGraphicsElement | null
-          )?.parentElement?.getBBox() ?? b
-      const nid = /flowchart-(.+)-\d+$/.exec(g.id)?.[1] ?? g.id
-      return {
-        id: nid,
-        x: +m[1]!,
-        y: +m[2]!,
-        w: b.width,
-        h: b.height,
-        label: g.textContent!.trim(),
-      }
-    })
-    const labels = [...host.querySelectorAll('g.edgeLabel')].map((g) => {
-      const fo = g.querySelector('foreignObject')
-      return {
-        text: g.textContent!.trim(),
-        w: fo ? +fo.getAttribute('width')! : 0,
-        h: fo ? +fo.getAttribute('height')! : 0,
-      }
-    })
-    const edges = [...host.querySelectorAll('path.flowchart-link')].map((p) => {
-      const pts = (
-        JSON.parse(atob(p.getAttribute('data-points')!)) as {
-          x: number
-          y: number
-        }[]
-      ).map((q) => [q.x, q.y] as [number, number])
-      return { id: p.id, pts, di: p.getAttribute('data-id') ?? '' }
-    })
-    return { nodes, edges, labels }
-  }, svg)
+  const out = await s.page.evaluate(readOracleDom, svg)
   const edges: LEdge[] = out.edges.map((e) => {
     const m = /L[_-](.+)[_-](.+?)[_-]\d+$/.exec(e.di || e.id)
     return {
