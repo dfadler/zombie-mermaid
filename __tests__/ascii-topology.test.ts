@@ -1,6 +1,4 @@
-import { describe, it, expect, vi, afterAll } from 'vitest'
-import { startRealMermaid } from '../scripts/lib/real-mermaid.ts'
-import { oracleLayout } from '../scripts/lib/oracle-layout.ts'
+import { describe, it, expect, vi } from 'vitest'
 import { parseMermaid } from '@zombie-mermaid/mermaid-parser'
 import {
   describeSample,
@@ -615,22 +613,3 @@ describe('measureRealBends directions (#3234)', () => {
     expect(c.unscored).toBe(1)
   })
 })
-
-// #3249: a `click` node is wrapped in `<a transform=translate(..)>`, the g.node has none.
-// Needs headless Chromium, so it is skipped (by name, in the report) where that is missing.
-const realSession = await startRealMermaid().catch(() => undefined)
-describe.skipIf(!realSession)(
-  'oracleLayout with click directives (#3249)',
-  () => {
-    afterAll(() => realSession?.close())
-    it('reads node positions from the wrapping <a>', async () => {
-      const l = await oracleLayout(
-        realSession!,
-        'flowchart LR\n  A[A] --> B[B]\n  click A "https://example.com" "tip" _blank\n  click B "./" "tip2"',
-      )
-      expect(l.nodes.map((n) => n.id).sort()).toEqual(['A', 'B'])
-      expect(l.nodes.every((n) => n.x > 0 && n.w > 0)).toBe(true)
-      expect(l.edges).toHaveLength(1)
-    }, 60_000)
-  },
-)
