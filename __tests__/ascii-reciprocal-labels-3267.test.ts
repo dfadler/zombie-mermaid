@@ -38,8 +38,9 @@ describe('a reciprocal pair on one run keeps both labels (#3267)', () => {
         }
         // `a` is a whole word on some row, not glued to another label.
         expect(text).toMatch(/(^|[^A-Za-z0-9])a([^A-Za-z0-9]|$)/m)
-        expect(text).toContain('A00')
-        expect(text).toContain('A000')
+        // Whole-token checks: `A00` is also the prefix of `A000`.
+        expect(text).toMatch(/(^|[^A-Za-z0-9])A00([^A-Za-z0-9]|$)/m)
+        expect(text).toMatch(/(^|[^A-Za-z0-9])A000([^A-Za-z0-9]|$)/m)
         expect(text).not.toMatch(/aA00|A00a/)
       })
     }
