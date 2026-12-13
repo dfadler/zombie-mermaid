@@ -97,6 +97,19 @@ describe('jog row per edge (#2888)', () => {
     expect(bestJogRows(jogs, 6, 11)).toEqual(first)
   })
 
+  it('keeps labelled and unlabelled decision jogs apart in its cache (#3281)', () => {
+    const spans = (tight: boolean): Jog[] =>
+      [
+        { near: 0, far: 2 },
+        { near: 2, far: 4 },
+      ].map((j) => ({ ...j, tight })) as Jog[]
+    // Adjacent rows cost a row of label room, unless both jogs carry their label on a drop.
+    const plain = bestJogRows(spans(false), 0, 2)
+    const tight = bestJogRows(spans(true), 0, 2)
+    expect(plain).not.toEqual(tight)
+    expect(bestJogRows(spans(false), 0, 2)).toEqual(plain)
+  })
+
   it('drops its cache when it fills, and still answers (#3093)', () => {
     const gap = (k: number): Jog[] =>
       [

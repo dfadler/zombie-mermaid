@@ -1262,7 +1262,7 @@ const JOG_ROWS_CACHE_MAX = 500
 
 /** The rows `lo..hi` that cost least for these jogs: exhaustive for the few a gap holds, else coordinate descent. */
 export function bestJogRows(jogs: Jog[], lo: number, hi: number): number[] {
-  const key = `${lo},${hi}|${jogs.map((j) => `${j.near},${j.far},${j.aim}`).join(';')}`
+  const key = `${lo},${hi}|${jogs.map((j) => `${j.near},${j.far},${j.aim},${j.tight ? 1 : 0}`).join(';')}`
   const hit = jogRowsCache.get(key)
   if (hit) return [...hit]
   const rows = searchJogRows(jogs, lo, hi)
