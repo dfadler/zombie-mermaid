@@ -50,7 +50,7 @@ export async function oracleLayout(
     document.body.appendChild(host)
     const nodes = [...host.querySelectorAll('g.node')].map((g) => {
       const m = /translate\(([-\d.]+),\s*([-\d.]+)\)/.exec(
-        g.getAttribute('transform') ?? '',
+        (g.closest('[transform]') ?? g).getAttribute('transform') ?? '',
       )!
       const shape = g.querySelector(
         ':scope > rect, :scope > polygon, :scope > path, :scope > circle, :scope > ellipse, :scope > g > path, :scope > g > rect',
