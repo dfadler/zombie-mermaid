@@ -230,9 +230,9 @@ exports[`ELK-hinted ASCII crashes (#3146) > snapshots SVG and ASCII (unicode and
 |        : :         | |
 |        : :         | |
 |        : +.x1...+  | |
-|        +.......+:  | |
-|        :       ::  | |
-|        :       ::  | |
+|       +:.......+:  | |
+|       ::       ::  | |
+|       ::       ::  | |
 |       /\\       ::  | |
 |    /      \\    ::  | |
 | <    End     ><+:  | |

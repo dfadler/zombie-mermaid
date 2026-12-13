@@ -68,9 +68,10 @@ exports[`a parallel lane that would double back along its own row > snapshots SV
  :  |        |  ‖         
 VW 38       Fp Zq         
  :  |        |  ‖         
- +..+....+---+==+         
-         :                
-        /+\\               
+ :  +---+ +--+  ‖         
+ +.....+| |+====+         
+       :| |‖              
+       |/-\\|              
        /   \\              
       <  3D >             
        \\   /              
@@ -82,9 +83,10 @@ exports[`a parallel lane that would double back along its own row > snapshots SV
        /   \\              
       <  3D >             
        \\   /              
-        \\+/               
-         :                
- +..+....+---+==+         
+       |\\-/|              
+       :| |‖              
+ +.....+| |+====+         
+ :  +---+ +--+  ‖         
  :  |        |  ‖         
 VW 38       Fp Zq         
  :  |        |  ‖         
