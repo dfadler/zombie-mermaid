@@ -23,7 +23,11 @@ import { DEFAULTS } from './constants.ts'
 import { alignLayerNodes } from './layer-alignment.ts'
 import { bundleEdgePaths } from './edge-bundling.ts'
 import { straightenTinyJogs } from './jog-straightening.ts'
-import { edgesReversedForLayout, isStateGraph } from './to-elk.ts'
+import {
+  edgesReversedForLayout,
+  isStateGraph,
+  usesMermaidElkPipeline,
+} from './to-elk.ts'
 import {
   extractEdgePoints,
   extractEdgeLabelPosition,
@@ -325,7 +329,10 @@ export function elkToPositioned(
   // group or composite staggers its layer on purpose (#3004).
   if (isStateGraph(graph))
     centreStateMarkers(nodes, groups, edges, graph.direction)
-  else alignLayerNodes(nodes, edges, graph.direction)
+  else {
+    if (usesMermaidElkPipeline(graph)) alignDegenerateNodes(nodes, edges)
+    alignLayerNodes(nodes, edges, graph.direction)
+  }
 
   // Synthesize self-loop edges now that node positions are final. These
   // were excluded from the graph handed to ELK (see to-elk.ts) since ELK
@@ -391,6 +398,43 @@ export function elkToPositioned(
     nodes,
     edges,
     groups,
+  }
+}
+
+/**
+ * mermaid@12.3.0 (`alignDegenerateNodeToAnchor`) slides a node thinner than twice
+ * the ports-surrounding margin (24px) along its face onto the first edge that
+ * reaches it, because ELK keeps such a node clear of the 12px margin on both
+ * sides of the port rather than centred on it. Once per node; a node reached
+ * on a face wide enough is left for a later edge.
+ */
+const DEGENERATE_NODE_SIZE = 24
+function alignDegenerateNodes(
+  nodes: PositionedNode[],
+  edges: PositionedEdge[],
+): void {
+  const byId = new Map(nodes.map((n) => [n.id, n]))
+  const aligned = new Set<string>()
+  for (const edge of edges) {
+    const first = edge.points[0]
+    const last = edge.points[edge.points.length - 1]
+    if (!first || !last) continue
+    for (const [id, anchor] of [
+      [edge.source, first],
+      [edge.target, last],
+    ] as const) {
+      const node = byId.get(id)
+      if (!node || aligned.has(id)) continue
+      const alongWidth =
+        Math.abs(anchor.y - node.y) <= 0.5 ||
+        Math.abs(anchor.y - (node.y + node.height)) <= 0.5
+      if ((alongWidth ? node.width : node.height) >= DEGENERATE_NODE_SIZE) {
+        continue
+      }
+      aligned.add(id)
+      if (alongWidth) node.x = anchor.x - node.width / 2
+      else node.y = anchor.y - node.height / 2
+    }
   }
 }
 

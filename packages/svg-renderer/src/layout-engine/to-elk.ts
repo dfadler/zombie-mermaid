@@ -457,6 +457,20 @@ export function estimateNodeSize(
     width += NODE_PADDING.horizontal
   }
 
+  // mermaid@12.3.0 pads these polygons' label box by 15 (the alt trapezoid by
+  // 30), not the 24 a rectangle gets: 39px and 54px for a one-line label.
+  if (mermaidBox) {
+    if (
+      shape === 'trapezoid' ||
+      shape === 'parallelogram' ||
+      shape === 'parallelogram-alt'
+    ) {
+      height = metrics.height + 15
+    } else if (shape === 'trapezoid-alt') {
+      height = metrics.height + 30
+    }
+  }
+
   if (shape === 'asymmetric') {
     width += ASYMMETRIC_NOTCH
   }

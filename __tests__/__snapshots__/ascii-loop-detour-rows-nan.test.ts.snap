@@ -211,7 +211,7 @@ exports[`self-loop detour through unseeded rows renders (BT crash) > snapshots S
 `;
 
 exports[`self-loop detour through unseeded rows renders (BT crash) > snapshots SVG and ASCII (unicode and ASCII-only) > svg 1`] = `
-"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480.68 741.2" width="480.68" height="741.2" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 482.5 756" width="482.5" height="756" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
 <style>
   text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
   svg {
@@ -237,73 +237,73 @@ exports[`self-loop detour through unseeded rows renders (BT crash) > snapshots S
   }
 </style>
 <defs>
-  <marker id="zm158rdgj-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+  <marker id="zm1nafjgl-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
-  <marker id="zm158rdgj-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+  <marker id="zm1nafjgl-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
 </defs>
-<path class="edge" data-from="n1" data-to="n3" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="0" d="M 198.08 208.3 L 198.08 191.15 Q 198.08 188.3, 200.93 188.3 L 200.93 188.3 Q 203.78 188.3, 203.78 185.45 L 203.78 115.07 Q 203.78 108, 210.85 108 L 261.26 108 Q 268.33 108, 268.33 100.93 L 268.33 88" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm158rdgj-arrowhead)" />
-<path class="edge" data-from="n6" data-to="n1" data-style="dotted" data-arrow-start="false" data-arrow-end="true" data-label="0" d="M 262 504.9 L 262 491.97 Q 262 484.9, 254.93 484.9 L 169.1 484.9 Q 162.03 484.9, 162.03 477.83 L 162.03 283.37 Q 162.03 276.3, 169.1 276.3 L 191.01 276.3 Q 198.08 276.3, 198.08 269.23 L 198.08 256.3" fill="none" stroke="var(--_line)" stroke-width="1" stroke-dasharray="2 2" marker-end="url(#zm158rdgj-arrowhead)" />
-<path class="edge" data-from="n6" data-to="n3" data-style="dotted" data-arrow-start="false" data-arrow-end="true" data-label="0" d="M 338 504.9 L 338 491.97 Q 338 484.9, 345.07 484.9 L 373.73 484.9 Q 380.8 484.9, 380.8 477.83 L 380.8 135.07 Q 380.8 128, 373.73 128 L 336.2 128 Q 329.13 128, 329.13 120.93 L 329.13 88" fill="none" stroke="var(--_line)" stroke-width="1" stroke-dasharray="2 2" marker-end="url(#zm158rdgj-arrowhead)" />
-<path class="edge" data-from="n5" data-to="n1" data-style="dotted" data-arrow-start="false" data-arrow-end="true" data-label="0" d="M 284.8 356.6 L 284.8 283.37 Q 284.8 276.3, 277.73 276.3 L 255.82 276.3 Q 248.75 276.3, 248.75 269.23 L 248.75 256.3" fill="none" stroke="var(--_line)" stroke-width="1" stroke-dasharray="2 2" marker-end="url(#zm158rdgj-arrowhead)" />
-<path class="edge" data-from="n3" data-to="n1" data-style="solid" data-arrow-start="false" data-arrow-end="false" data-label="ccc" d="M 298.73 88 L 298.73 120.93 Q 298.73 128, 291.66 128 L 250.12 128 Q 243.05 128, 243.05 135.07 L 243.05 185.45 Q 243.05 188.3, 245.9 188.3 L 245.9 188.3 Q 248.75 188.3, 248.75 191.15 L 248.75 208.3" fill="none" stroke="var(--_line)" stroke-width="1" />
-<path class="edge" data-from="n4" data-to="n6" data-style="thick" data-arrow-start="false" data-arrow-end="true" data-label="ccc" d="M 322.67 653.2 L 322.67 640.27 Q 322.67 633.2, 315.6 633.2 L 307.07 633.2 Q 300 633.2, 300 626.13 L 300 552.9" fill="none" stroke="var(--_line)" stroke-width="3.5" marker-end="url(#zm158rdgj-arrowhead)" />
-<path class="edge" data-from="n6" data-to="n5" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="a" d="M 300 504.9 L 300 491.97 Q 300 484.9, 292.93 484.9 L 291.87 484.9 Q 284.8 484.9, 284.8 477.83 L 284.8 404.6" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm158rdgj-arrowhead)" />
-<path class="edge" data-from="n4" data-to="n3" data-style="solid" data-arrow-start="false" data-arrow-end="false" d="M 373.33 653.2 L 373.33 640.27 Q 373.33 633.2, 380.4 633.2 L 402.31 633.2 Q 409.38 633.2, 409.38 626.13 L 409.38 115.07 Q 409.38 108, 402.31 108 L 366.6 108 Q 359.53 108, 359.53 100.93 L 359.53 88" fill="none" stroke="var(--_line)" stroke-width="1" />
-<path class="edge" data-from="n4" data-to="n4" data-style="thick" data-arrow-start="false" data-arrow-end="true" d="M 272 681.2 L 256 681.2 Q 252 681.2, 252 677.2 L 252 677.2 Q 252 673.2, 256 673.2 L 272 673.2" fill="none" stroke="var(--_line)" stroke-width="3.5" marker-end="url(#zm158rdgj-arrowhead)" />
+<path class="edge" data-from="n1" data-to="n3" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="0" d="M 204.85 212 L 204.85 194.03 Q 204.85 192, 206.88 192 L 206.88 192 Q 208.91 192, 208.91 189.97 L 208.91 115.07 Q 208.91 108, 215.98 108 L 265.43 108 Q 272.5 108, 272.5 100.93 L 272.5 88" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1nafjgl-arrowhead)" />
+<path class="edge" data-from="n6" data-to="n1" data-style="dotted" data-arrow-start="false" data-arrow-end="true" data-label="0" d="M 267 516 L 267 503.07 Q 267 496, 259.93 496 L 173.98 496 Q 166.91 496, 166.91 488.93 L 166.91 287.07 Q 166.91 280, 173.98 280 L 197.78 280 Q 204.85 280, 204.85 272.93 L 204.85 260" fill="none" stroke="var(--_line)" stroke-width="1" stroke-dasharray="2 2" marker-end="url(#zm1nafjgl-arrowhead)" />
+<path class="edge" data-from="n6" data-to="n3" data-style="dotted" data-arrow-start="false" data-arrow-end="true" data-label="0" d="M 333 516 L 333 503.07 Q 333 496, 340.07 496 L 375.73 496 Q 382.8 496, 382.8 488.93 L 382.8 135.07 Q 382.8 128, 375.73 128 L 332.37 128 Q 325.3 128, 325.3 120.93 L 325.3 88" fill="none" stroke="var(--_line)" stroke-width="1" stroke-dasharray="2 2" marker-end="url(#zm1nafjgl-arrowhead)" />
+<path class="edge" data-from="n5" data-to="n1" data-style="dotted" data-arrow-start="false" data-arrow-end="true" data-label="0" d="M 286.8 364 L 286.8 287.07 Q 286.8 280, 279.73 280 L 255.93 280 Q 248.85 280, 248.85 272.93 L 248.85 260" fill="none" stroke="var(--_line)" stroke-width="1" stroke-dasharray="2 2" marker-end="url(#zm1nafjgl-arrowhead)" />
+<path class="edge" data-from="n3" data-to="n1" data-style="solid" data-arrow-start="false" data-arrow-end="false" data-label="ccc" d="M 298.9 88 L 298.9 120.93 Q 298.9 128, 291.83 128 L 251.87 128 Q 244.8 128, 244.8 135.07 L 244.8 189.97 Q 244.8 192, 246.83 192 L 246.83 192 Q 248.85 192, 248.85 194.03 L 248.85 212" fill="none" stroke="var(--_line)" stroke-width="1" />
+<path class="edge" data-from="n4" data-to="n6" data-style="thick" data-arrow-start="false" data-arrow-end="true" data-label="ccc" d="M 326 668 L 326 655.07 Q 326 648, 318.93 648 L 307.07 648 Q 300 648, 300 640.93 L 300 564" fill="none" stroke="var(--_line)" stroke-width="3.5" marker-end="url(#zm1nafjgl-arrowhead)" />
+<path class="edge" data-from="n6" data-to="n5" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="a" d="M 300 516 L 300 502.6 Q 300 496, 293.4 496 L 293.4 496 Q 286.8 496, 286.8 489.4 L 286.8 412" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1nafjgl-arrowhead)" />
+<path class="edge" data-from="n4" data-to="n3" data-style="solid" data-arrow-start="false" data-arrow-end="false" d="M 370 668 L 370 655.07 Q 370 648, 377.07 648 L 400.87 648 Q 407.95 648, 407.95 640.93 L 407.95 115.07 Q 407.95 108, 400.87 108 L 358.77 108 Q 351.7 108, 351.7 100.93 L 351.7 88" fill="none" stroke="var(--_line)" stroke-width="1" />
+<path class="edge" data-from="n4" data-to="n4" data-style="thick" data-arrow-start="false" data-arrow-end="true" d="M 272 696 L 256 696 Q 252 696, 252 692 L 252 692 Q 252 688, 256 688 L 272 688" fill="none" stroke="var(--_line)" stroke-width="3.5" marker-end="url(#zm1nafjgl-arrowhead)" />
 <g class="edge-label" data-from="n1" data-to="n3" data-label="0">
-  <rect x="200.78" y="151" width="5.77" height="14.3" fill="var(--bg)" />
-  <text x="203.67" y="158.15" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">0</text>
+  <rect x="205.72" y="152.85" width="5.77" height="14.3" fill="var(--bg)" />
+  <text x="208.6" y="160" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">0</text>
 </g>
 <g class="edge-label" data-from="n6" data-to="n1" data-label="0">
-  <rect x="159.03" y="373.45" width="5.77" height="14.3" fill="var(--bg)" />
-  <text x="161.92" y="380.6" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">0</text>
+  <rect x="163.72" y="380.85" width="5.77" height="14.3" fill="var(--bg)" />
+  <text x="166.6" y="388" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">0</text>
 </g>
 <g class="edge-label" data-from="n6" data-to="n3" data-label="0">
-  <rect x="377.8" y="299.3" width="5.77" height="14.3" fill="var(--bg)" />
-  <text x="380.68" y="306.45" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">0</text>
+  <rect x="379.61" y="304.85" width="5.77" height="14.3" fill="var(--bg)" />
+  <text x="382.5" y="312" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">0</text>
 </g>
 <g class="edge-label" data-from="n5" data-to="n1" data-label="0">
-  <rect x="281.8" y="299.3" width="5.77" height="14.3" fill="var(--bg)" />
-  <text x="284.68" y="306.45" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">0</text>
+  <rect x="283.61" y="304.85" width="5.77" height="14.3" fill="var(--bg)" />
+  <text x="286.5" y="312" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">0</text>
 </g>
 <g class="edge-label" data-from="n3" data-to="n1" data-label="ccc">
-  <rect x="234.55" y="151" width="16.34" height="14.3" fill="var(--bg)" />
-  <text x="242.72" y="158.15" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">ccc</text>
+  <rect x="236.51" y="152.85" width="16.34" height="14.3" fill="var(--bg)" />
+  <text x="244.68" y="160" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">ccc</text>
 </g>
 <g class="edge-label" data-from="n4" data-to="n6" data-label="ccc">
-  <rect x="291.5" y="595.9" width="16.34" height="14.3" fill="var(--bg)" />
-  <text x="299.67" y="603.05" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">ccc</text>
+  <rect x="291.71" y="608.85" width="16.34" height="14.3" fill="var(--bg)" />
+  <text x="299.88" y="616" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">ccc</text>
 </g>
 <g class="edge-label" data-from="n6" data-to="n5" data-label="a">
-  <rect x="281.8" y="447.6" width="5.78" height="14.3" fill="var(--bg)" />
-  <text x="284.69" y="454.75" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">a</text>
+  <rect x="283.61" y="456.85" width="5.78" height="14.3" fill="var(--bg)" />
+  <text x="286.5" y="464" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">a</text>
 </g>
 <g class="node" data-id="n2" data-label="IwjRJr" data-shape="stadium">
-  <rect x="40" y="653.2" width="172" height="48" rx="24" ry="24" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
-  <text x="126" y="677.2" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">IwjRJr</text>
+  <rect x="40" y="668" width="172" height="48" rx="24" ry="24" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="126" y="692" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">IwjRJr</text>
 </g>
 <g class="node" data-id="n1" data-label="n1" data-shape="rectangle">
-  <rect x="147.42" y="208.3" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
-  <text x="223.42" y="232.3" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">n1</text>
+  <rect x="150.85" y="212" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="226.85" y="236" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">n1</text>
 </g>
 <g class="node" data-id="n3" data-label="n3" data-shape="rectangle">
-  <rect x="237.93" y="40" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
-  <text x="313.93" y="64" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">n3</text>
+  <rect x="236.1" y="40" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="312.1" y="64" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">n3</text>
 </g>
 <g class="node" data-id="n6" data-label="n6" data-shape="rectangle">
-  <rect x="224" y="504.9" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
-  <text x="300" y="528.9" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">n6</text>
+  <rect x="224" y="516" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="300" y="540" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">n6</text>
 </g>
 <g class="node" data-id="n5" data-label="n5" data-shape="rectangle">
-  <rect x="208.8" y="356.6" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
-  <text x="284.8" y="380.6" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">n5</text>
+  <rect x="210.8" y="364" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="286.8" y="388" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">n5</text>
 </g>
 <g class="node" data-id="n4" data-label="n4" data-shape="rectangle">
-  <rect x="272" y="653.2" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
-  <text x="348" y="677.2" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">n4</text>
+  <rect x="272" y="668" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="348" y="692" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">n4</text>
 </g>
 </svg>"
 `;

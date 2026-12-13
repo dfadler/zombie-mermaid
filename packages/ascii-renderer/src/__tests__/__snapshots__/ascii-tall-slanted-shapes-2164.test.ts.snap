@@ -37,17 +37,17 @@ exports[`taller slanted shapes keep their slant (#2164) > alt: ASCII and SVG sna
   }
 </style>
 <defs>
-  <marker id="zm1f2itzd-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+  <marker id="zm9or1o7-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
-  <marker id="zm1f2itzd-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+  <marker id="zm9or1o7-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
 </defs>
-<path class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 229 84.78 L 269 84.78" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1f2itzd-arrowhead)" />
-<path class="edge" data-from="B" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 358.55 84.78 L 398.55 84.78" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1f2itzd-arrowhead)" />
+<path class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 229 84.78 L 269 84.78" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm9or1o7-arrowhead)" />
+<path class="edge" data-from="B" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 358.55 84.78 L 398.55 84.78" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm9or1o7-arrowhead)" />
 <g class="node" data-id="A" data-label="Para" data-shape="parallelogram-alt">
-  <polygon points="40,60.78 200.65,60.78 229,108.78 68.35,108.78" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <polygon points="40,65.28 200.65,65.28 229,104.28 68.35,104.28" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
   <text x="134.5" y="84.78" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">Para</text>
 </g>
 <g class="node" data-id="B" data-label="Dbl" data-shape="doublecircle">
@@ -56,7 +56,7 @@ exports[`taller slanted shapes keep their slant (#2164) > alt: ASCII and SVG sna
   <text x="313.78" y="84.78" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">Dbl</text>
 </g>
 <g class="node" data-id="C" data-label="Trap" data-shape="trapezoid-alt">
-  <polygon points="398.55,60.78 632.55,60.78 597.45,108.78 433.65,108.78" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <polygon points="398.55,57.78 632.55,57.78 597.45,111.78 433.65,111.78" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
   <text x="515.55" y="84.78" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">Trap</text>
 </g>
 </svg>"
@@ -109,17 +109,17 @@ exports[`taller slanted shapes keep their slant (#2164) > para-trap: ASCII and S
   }
 </style>
 <defs>
-  <marker id="zm1ndj8g1-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+  <marker id="zm38mqnh-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
-  <marker id="zm1ndj8g1-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+  <marker id="zm38mqnh-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
 </defs>
-<path class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 229 84.78 L 269 84.78" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1ndj8g1-arrowhead)" />
-<path class="edge" data-from="B" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 358.55 84.78 L 398.55 84.78" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1ndj8g1-arrowhead)" />
+<path class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 229 84.78 L 269 84.78" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm38mqnh-arrowhead)" />
+<path class="edge" data-from="B" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 358.55 84.78 L 398.55 84.78" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm38mqnh-arrowhead)" />
 <g class="node" data-id="A" data-label="Para" data-shape="parallelogram">
-  <polygon points="68.35,60.78 229,60.78 200.65,108.78 40,108.78" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <polygon points="68.35,65.28 229,65.28 200.65,104.28 40,104.28" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
   <text x="134.5" y="84.78" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">Para</text>
 </g>
 <g class="node" data-id="B" data-label="Dbl" data-shape="doublecircle">
@@ -128,7 +128,7 @@ exports[`taller slanted shapes keep their slant (#2164) > para-trap: ASCII and S
   <text x="313.78" y="84.78" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">Dbl</text>
 </g>
 <g class="node" data-id="C" data-label="Trap" data-shape="trapezoid">
-  <polygon points="426.9,60.78 559.2,60.78 587.55,108.78 398.55,108.78" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <polygon points="426.9,65.28 559.2,65.28 587.55,104.28 398.55,104.28" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
   <text x="493.05" y="84.78" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">Trap</text>
 </g>
 </svg>"
