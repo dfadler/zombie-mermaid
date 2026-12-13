@@ -19,9 +19,14 @@ describe('ASCII fan-in labels (#1392)', () => {
     expect(out.match(/fourth label/g)).toHaveLength(1)
   })
 
-  it('keeps the tee where the second edge joins the first, and the arrowhead', () => {
-    const row = out.split('\n').find((r) => r.includes('third label'))!
-    expect(row).toContain('┴')
-    expect(row).toContain('►')
+  // #3258: each edge ends on its own row of E's face, as mermaid@12.3.0 draws
+  // them (C->E above D->E), so there is no shared tee.
+  it('gives each edge its own arrowhead row on E', () => {
+    const rows = out.split('\n')
+    const heads = rows.flatMap((r, i) =>
+      r.includes('►') && r.indexOf('►') > 20 ? [i] : [],
+    )
+    expect(heads).toHaveLength(2)
+    expect(rows[heads[1]!]).toContain('third label')
   })
 })
