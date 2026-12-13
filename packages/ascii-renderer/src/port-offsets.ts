@@ -1195,6 +1195,8 @@ export interface Jog {
   want?: number
   /** `want` as a drawn row, on the scale from the gap's first face to its far one (set by the planner). */
   aim?: number
+  /** A labelled stroke out of a decision in a vertical flow: its label sits on its own drop, so it may bend a row from its neighbours, as mermaid's do. */
+  tight?: boolean
 }
 
 const spanOf = (j: Jog): [number, number] => [
@@ -1230,7 +1232,8 @@ function jogCost(jogs: Jog[], rows: number[], lo: number): number {
       }
       if (a0 <= b1 && b0 <= a1) {
         if (rows[i] === rows[j]) cost += 100
-        else if (Math.abs(rows[i]! - rows[j]!) === 1) cost += 1
+        else if (Math.abs(rows[i]! - rows[j]!) === 1)
+          cost += jogs[i]!.tight && jogs[j]!.tight ? 0 : 1
       }
       for (const [x, y] of [
         [i, j],
@@ -1260,7 +1263,7 @@ const JOG_ROWS_CACHE_MAX = 500
 
 /** The rows `lo..hi` that cost least for these jogs: exhaustive for the few a gap holds, else coordinate descent. */
 export function bestJogRows(jogs: Jog[], lo: number, hi: number): number[] {
-  const key = `${lo},${hi}|${jogs.map((j) => `${j.near},${j.far},${j.aim}`).join(';')}`
+  const key = `${lo},${hi}|${jogs.map((j) => `${j.near},${j.far},${j.aim},${j.tight ? 1 : 0}`).join(';')}`
   const hit = jogRowsCache.get(key)
   if (hit) return [...hit]
   const rows = searchJogRows(jogs, lo, hi)
@@ -1368,6 +1371,9 @@ function planJogRows(
       far: f[cross],
       base: lineToDrawing(graph, p)[1]![main],
       ...(bend === undefined ? {} : { want: forward ? bend : 1 - bend }),
+      ...(!lr && edge.from.shape === 'diamond' && edge.text.length > 0
+        ? { tight: true }
+        : {}),
     }
     const g = p[1]![main]
     gaps.set(g, [...(gaps.get(g) ?? []), jog])
@@ -2109,7 +2115,19 @@ function placeFace(
   const fanEntry = list.some(
     (f) => f.role === 'E' && f.edge.clusterFan !== undefined,
   )
-  for (const gap of share ? [0] : fanEntry ? [1] : [STROKE_SPACING, 1]) {
+  // Two labelled strokes out of a decision land a label apart: mermaid@12.3.0
+  // draws their labels on one row of the drops with room between them.
+  const labelled =
+    graph.config.graphDirection !== 'LR' &&
+    list.length === 2 &&
+    list.every((f) => f.edge.text.length > 0 && f.edge.from.shape === 'diamond')
+  for (const gap of share
+    ? [0]
+    : fanEntry
+      ? [1]
+      : labelled
+        ? [STROKE_SPACING + 1, STROKE_SPACING, 1]
+        : [STROKE_SPACING, 1]) {
     // A cell `r` may take: off other edges' cells (one of its role, if
     // sharing), how far from the centre, and the stems it would run across.
     const cost = (r: Route, p: number): number => {

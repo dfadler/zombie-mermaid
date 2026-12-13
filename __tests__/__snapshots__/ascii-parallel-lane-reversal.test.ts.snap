@@ -6,12 +6,12 @@ exports[`a parallel lane that would double back along its own row > snapshots SV
 │  l2 │     │ F1 │        
 │     │     │    │        
 └───┬─┘     └────┘        
-  ▲ │        ▲ ▲          
-  ┆ │        │ ┃          
- VW │        │Zq          
-  ┆ └38─┐ Fp─┘ ┃          
-  ┆     │ │    ┃          
-  └┄┄┄┄┐│ │┌━━━┘          
+ ▲  │        ▲  ▲         
+ ┆  │        │  ┃         
+VW 38       Fp Zq         
+ ┆  │        │  ┃         
+ ┆  └───┐ ┌──┘  ┃         
+ └┄┄┄┄┄┐│ │┌━━━━┘         
        ┆│ │┃              
        │╱─╲│              
        ╱   ╲              
@@ -27,12 +27,12 @@ exports[`a parallel lane that would double back along its own row > snapshots SV
        ╲   ╱              
        │╲─╱│              
        ┆│ │┃              
-  ┌┄┄┄┄┘│ │└━━━┐          
-  ┆     │ │    ┃          
-  ┆ ┌38─┘ Fp─┐ ┃          
- VW │        │Zq          
-  ┆ │        │ ┃          
-  ▼ │        ▼ ▼          
+ ┌┄┄┄┄┄┘│ │└━━━━┐         
+ ┆  ┌───┘ └──┐  ┃         
+ ┆  │        │  ┃         
+VW 38       Fp Zq         
+ ┆  │        │  ┃         
+ ▼  │        ▼  ▼         
 ┌───┴─┐     ┌────┐        
 │     │     │    │        
 │  l2 │     │ F1 │        
@@ -64,12 +64,12 @@ exports[`a parallel lane that would double back along its own row > snapshots SV
 |  l2 |     | F1 |        
 |     |     |    |        
 +---+-+     +----+        
-  ^ |        ^ ^          
-  : |        | ‖          
- VW |        |Zq          
-  : +38-+ Fp-+ ‖          
-  :     | |    ‖          
-  +....+| |+===+          
+ ^  |        ^  ^         
+ :  |        |  ‖         
+VW 38       Fp Zq         
+ :  |        |  ‖         
+ :  +---+ +--+  ‖         
+ +.....+| |+====+         
        :| |‖              
        |/-\\|              
        /   \\              
@@ -85,12 +85,12 @@ exports[`a parallel lane that would double back along its own row > snapshots SV
        \\   /              
        |\\-/|              
        :| |‖              
-  +....+| |+===+          
-  :     | |    ‖          
-  : +38-+ Fp-+ ‖          
- VW |        |Zq          
-  : |        | ‖          
-  v |        v v          
+ +.....+| |+====+         
+ :  +---+ +--+  ‖         
+ :  |        |  ‖         
+VW 38       Fp Zq         
+ :  |        |  ‖         
+ v  |        v  v         
 +---+-+     +----+        
 |     |     |    |        
 |  l2 |     | F1 |        
