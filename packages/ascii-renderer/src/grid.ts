@@ -2372,7 +2372,6 @@ function labeledFanInFits(
   child: AsciiNode,
   lr: boolean,
 ): boolean {
-  if (lr) return false
   return !reachesAnyParent(graph, child)
 }
 

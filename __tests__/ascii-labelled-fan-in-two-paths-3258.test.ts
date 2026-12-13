@@ -55,7 +55,7 @@ describe('labelled fan-in whose lane would cross a node', () => {
       { colorMode: 'none' },
     )
     for (const t of ['9vD', '7S', 'wB', 'O2', '43XTO']) expect(out).toContain(t)
-    expect(out).toMatch(/│\s+A\s/)
-    expect(out).toMatch(/\sv\s/)
+    expect(out).toMatch(/\sA\s/)
+    expect(out).toMatch(/─v─/)
   })
 })

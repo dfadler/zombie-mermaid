@@ -3542,6 +3542,30 @@ export function determineLabelLine(
     return
   }
 
+  // A bent route into a centered, labelled LR/RL fan-in carries its label on the
+  // run out of the source, as mermaid puts it, not beside the drop (#3258).
+  if (
+    edge.path.length === 4 &&
+    edge.to.fanInCentered === true &&
+    graph.edges.every((e) => e.to !== edge.to || e.text.length > 0) &&
+    edge.path[0]!.y === edge.path[1]!.y &&
+    edge.path[1]!.x !== edge.path[0]!.x &&
+    edge.path[2]!.y === edge.path[3]!.y &&
+    graph.config.graphDirection === 'LR'
+  ) {
+    // The gap column past the source's border holds the run, and the label is
+    // centred between the border and the corner in the middle of that column:
+    // it needs twice the label and its stroke cells. Widen that column alone (a
+    // line's width would count the source node's own column too).
+    const gap = edge.path[1]!.x
+    graph.columnWidth.set(
+      gap,
+      Math.max(graph.columnWidth.get(gap) ?? 0, 2 * (lenLabel + 2)),
+    )
+    edge.labelLine = [edge.path[0]!, edge.path[1]!]
+    return
+  }
+
   // A straight run into a labelled side-face fan-in keeps a stroke cell either
   // side of its label, as mermaid's line shows on both sides of it (#3258): the
   // lane that used to widen this gap is gone now each edge lands on its own cell.
