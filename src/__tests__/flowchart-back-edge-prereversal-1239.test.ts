@@ -122,11 +122,11 @@ describe('edgesReversedForLayout', () => {
     expect(edgesReversedForLayout(g as never).size).toBe(0)
   })
 
-  it('is the DFS back edges on the legacy path (ASCII hints), computed once', () => {
+  it('is empty on the legacy path too (ASCII hints), computed once (#3286)', () => {
     const g = parseMermaid(FLAT_CYCLE)
     keepLegacyPipeline(g as never)
     const a = edgesReversedForLayout(g as never)
-    expect(a.size).toBe(1)
+    expect(a.size).toBe(0)
     expect(edgesReversedForLayout(g as never)).toBe(a)
   })
 })

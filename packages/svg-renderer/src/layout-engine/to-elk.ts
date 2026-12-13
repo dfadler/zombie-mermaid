@@ -32,10 +32,7 @@ import {
 import { DEFAULTS } from './constants.ts'
 import { wrapFlowchartLabel } from './wrap-label.ts'
 import { isUsecaseShape, usecaseNodeSize } from '../usecase/shapes.ts'
-import {
-  findBackEdgeIndexes,
-  subgraphFeedbackEdges,
-} from '@zombie-mermaid/core'
+import { subgraphFeedbackEdges } from '@zombie-mermaid/core'
 import {
   ELK_DIRECTION_FALLBACK,
   INLINE_CENTERED_EDGE_LABEL,
@@ -235,9 +232,8 @@ const PORTS_SURROUNDING = '[top=12,left=12,bottom=12,right=12]'
 const reversedCache = new WeakMap<MermaidGraph, Set<number>>()
 
 /**
- * Indices of the edges handed to ELK reversed, so the layout breaks cycles the
- * way mermaid.js (dagre) does: see `findBackEdgeIndexes`. `elkToPositioned`
- * flips each one's points back so they still run source to target.
+ * Indices of the edges handed to ELK reversed (those closing a cycle between
+ * subgraphs). `elkToPositioned` flips each one's points back so they still run source to target.
  *
  * Flowcharts only. State diagrams have their own cycle breaking (above), and a
  * graph with a subgraph direction override goes through hop edges and ports
@@ -248,13 +244,12 @@ export function edgesReversedForLayout(graph: MermaidGraph): Set<number> {
   // `elkToPositioned` asks first.
   let set = reversedCache.get(graph)
   if (!set) {
+    // mermaid@12.3.0 only swaps the edges that close a cycle between subgraphs;
+    // ELK's DEPTH_FIRST cycle breaking handles the rest, for the ASCII provider's
+    // legacy-size layout too (#3286).
     set = hasAnyDirectionOverride(graph.subgraphs)
       ? new Set()
-      : usesMermaidElkPipeline(graph)
-        ? // mermaid@12.3.0 only swaps the edges that close a cycle between
-          // subgraphs; ELK's DEPTH_FIRST cycle breaking handles the rest.
-          subgraphFeedbackEdges(graph)
-        : findBackEdgeIndexes(graph, undefined, subgraphFeedbackEdges(graph))
+      : subgraphFeedbackEdges(graph)
     reversedCache.set(graph, set)
   }
   return set
@@ -790,9 +785,9 @@ export function mermaidToElk(
         ? 'NONE'
         : 'LEFT_RIGHT_CONSTRAINT_LOCKING',
     'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
+    'elk.layered.cycleBreaking.strategy': 'DEPTH_FIRST',
     ...(usesMermaidElkPipeline(graph)
       ? {
-          'elk.layered.cycleBreaking.strategy': 'DEPTH_FIRST',
           ...(isStateGraph(graph) || opts.mermaidLabelBoxes
             ? { 'elk.spacing.portsSurrounding': PORTS_SURROUNDING }
             : {}),
