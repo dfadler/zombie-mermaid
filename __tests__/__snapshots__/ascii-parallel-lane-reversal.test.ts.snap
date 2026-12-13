@@ -7,13 +7,13 @@ exports[`a parallel lane that would double back along its own row > snapshots SV
 │     │     │    │        
 └───┬─┘     └────┘        
   ▲ │        ▲ ▲          
-  ┆ │        │ ┃          
+  ┆38       Fp ┃          
  VW │        │ ┃          
-  ┆ └────┐   │Zq          
-  ┆   38 │   │ ┃          
-  └┄┄┄┄┄┐│┌──┘ ┃          
-        ┆││ Fp ┃          
-        ╱┴│━━━━┘          
+  ┆ └───┐  ┌──┘┃ Zq       
+  ┆     │ │    ┃          
+  └┄┄┄┄┐│ │┌━━━┘          
+       ┆│ │┃              
+       │╱─╲│              
        ╱   ╲              
       <  3D >             
        ╲   ╱              
@@ -25,13 +25,13 @@ exports[`a parallel lane that would double back along its own row > snapshots SV
        ╱   ╲              
       <  3D >             
        ╲   ╱              
-        ╲┬│━━━━┐          
-        ┆││ Fp ┃          
-  ┌┄┄┄┄┄┘│└──┐ ┃          
-  ┆   38 │   │ ┃          
-  ┆ ┌────┘   │Zq          
+       │╲─╱│              
+       ┆│ │┃              
+  ┌┄┄┄┄┘│ │└━━━┐          
+  ┆     │ │    ┃          
+  ┆ ┌───┘  └──┐┃ Zq       
  VW │        │ ┃          
-  ┆ │        │ ┃          
+  ┆38       Fp ┃          
   ▼ │        ▼ ▼          
 ┌───┴─┐     ┌────┐        
 │     │     │    │        
@@ -66,11 +66,11 @@ exports[`a parallel lane that would double back along its own row > snapshots SV
 +---+-+     +----+        
   ^ |        ^ ^          
   : |        | ‖          
- VW |        | ‖          
-  : |        |Zq          
-  +.+....+---+ ‖          
-      38 :  Fp ‖          
-        /+=====+          
+ VW38       FpZq          
+  : |        | ‖          
+  +.+....+---+=+          
+         :                
+        /+\\               
        /   \\              
       <  3D >             
        \\   /              
@@ -82,11 +82,11 @@ exports[`a parallel lane that would double back along its own row > snapshots SV
        /   \\              
       <  3D >             
        \\   /              
-        \\+=====+          
-      38 :  Fp ‖          
-  +.+....+---+ ‖          
-  : |        |Zq          
- VW |        | ‖          
+        \\+/               
+         :                
+  +.+....+---+=+          
+  : |        | ‖          
+ VW38       FpZq          
   : |        | ‖          
   v |        v v          
 +---+-+     +----+        

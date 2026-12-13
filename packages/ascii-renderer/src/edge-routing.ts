@@ -3018,7 +3018,16 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
       edge.endDir = route.faces.endDir
     }
     if (edge.text.length > 0) {
-      applyLabelLine(graph, edge, route.labelSegment, displayWidth(edge.text))
+      // Out of a decision's slant the label rides the drop into the target, as
+      // mermaid puts it, like the first edge of the group.
+      const drop =
+        hf &&
+        edge.from.shape === 'diamond' &&
+        graph.config.graphDirection !== 'LR' &&
+        edge.path.length === 4
+          ? ([edge.path[2]!, edge.path[3]!] as [GridCoord, GridCoord])
+          : route.labelSegment
+      applyLabelLine(graph, edge, drop, displayWidth(edge.text))
     }
   }
   // An overflowing group's sibling takes ELK's faces below instead, and falls
@@ -3132,7 +3141,19 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
     detour =
       gatedVia && !nearFrame(gatedVia, 0) ? mergePath([...gatedVia, to]) : null
     const found = viaGate ?? detour ?? search
-    const plain = expandDiagonalSegments([from, to])
+    // Out of a decision's slant the stroke drops into the gap and bends there,
+    // as mermaid draws it, not along the decision's own bottom row.
+    const dropsThroughGap =
+      !lrFlow &&
+      edge.from.shape === 'diamond' &&
+      dirEquals(hinted[0], Down) &&
+      to.y - from.y >= 2 &&
+      to.x !== from.x
+    const plain = expandDiagonalSegments(
+      dropsThroughGap
+        ? [from, { x: from.x, y: from.y + 1 }, { x: to.x, y: from.y + 1 }, to]
+        : [from, to],
+    )
     // A re-route (`edge.path` is set: a style conflict blocked a cell) keeps the
     // faces too: its caller restores the old path when the detour runs through a node.
     const besideFrame = nearFrame(plain)
