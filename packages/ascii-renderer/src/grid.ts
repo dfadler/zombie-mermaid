@@ -1597,8 +1597,9 @@ function shiftCrossAxis(
  * the skip edge is declared before the edge into them, the slot before it
  * otherwise. A slot is opened for them by moving the nodes past it over.
  * Only ends and skipped nodes outside every subgraph move, and only graphs
- * with no back edge or same-rank edge (the routes around those are tuned to
- * the nodes staying put, see `centerParentsOverChildren`).
+ * with no self-loop (the routes around those are tuned to the nodes staying
+ * put, see `centerParentsOverChildren`). A back edge or another edge of the
+ * skipped node does not stop it: mermaid steps aside the same way (#3256).
  */
 /**
  * Grid units the skipped node steps aside by: two of a node's three, the
@@ -1619,7 +1620,7 @@ function sidestepSkippedNodes(graph: AsciiGraph): void {
     lr ? requireGridCoord(n).y : requireGridCoord(n).x
   if (
     graph.edges.some(
-      (e) => e.clusterSource || e.clusterTarget || rank(e.from) >= rank(e.to),
+      (e) => e.clusterSource || e.clusterTarget || e.from === e.to,
     )
   ) {
     return
@@ -1631,7 +1632,17 @@ function sidestepSkippedNodes(graph: AsciiGraph): void {
       if (cross(e.from) !== cross(e.to) || rank(e.to) - rank(e.from) <= 4) {
         return false
       }
-      return skipped(e).length > 0
+      const [n] = skipped(e)
+      if (!n) return false
+      // A back or same-rank edge must run from or to the skipped node, and not
+      // touch an end of the skip edge: the other routes are tuned to the nodes
+      // staying put (`centerParentsOverChildren`).
+      return graph.edges.every(
+        (o) =>
+          rank(o.from) < rank(o.to) ||
+          ((o.from === n || o.to === n) &&
+            ![e.from, e.to].some((end) => o.from === end || o.to === end)),
+      )
     })
     if (!skip) return
     const c = cross(skip.from)
@@ -1691,7 +1702,13 @@ function sidestepSkippedNodes(graph: AsciiGraph): void {
     const ok =
       tri.length === 3 &&
       tri.every((e) => e.text.length === 0) &&
-      graph.edges.filter((e) => e.to === n || e.from === n).length === 2 &&
+      // A reciprocal pair on the skipped node (a back edge and the edge it
+      // answers) does not make it a dense fan (#3256).
+      graph.edges.filter(
+        (e) =>
+          (e.to === n || e.from === n) &&
+          !graph.edges.some((o) => o.from === e.to && o.to === e.from),
+      ).length === 2 &&
       graph.edges.filter((e) => e.from === skip.from).length === 2 &&
       graph.edges.filter((e) => e.to === skip.to).length === 2
     return ok ? found : []

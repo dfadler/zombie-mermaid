@@ -868,7 +868,11 @@ function computePortShifts(graph: AsciiGraph): Map<AsciiEdge, PortShift> {
   }
 
   const offsets = new Map<string, number>() // Component root -> offset
-  for (const [root, keys] of components) {
+  const offsetsAt = new Map<string, Set<number>>() // Port -> offsets taken
+  // A bent edge's arrival picks its row first: a straight edge yields the row
+  // it would share, as mermaid@12.3.0 draws the two (#3256).
+  const byTies = [...components].sort((a, b) => a[1].length - b[1].length)
+  for (const [root, keys] of byTies) {
     if (pairOnly.has(root)) continue
     const members = keys.map((k) => slots.get(k)!)
     if (members.some((m) => m.fixed)) continue
@@ -882,7 +886,22 @@ function computePortShifts(graph: AsciiGraph): Map<AsciiEdge, PortShift> {
     )
     // Prefer a wide split so the two strokes of a reciprocal pair read as two
     // edges (#1400); settle for a narrower one where the port is too short.
+    // Where two bent edges meet on one face, one leaving or arriving by a
+    // leg to one side of the port and one by a leg to the other, each takes the
+    // row or column on its own side so the two do not cross (#3256).
+    const leg = (m: Slot): number => (m.role === 'S' ? m.run.turn : -m.run.turn)
+    const uncrossed =
+      members.length === 1 &&
+      ports.some((port) => {
+        const legs = new Set(
+          [...slots].filter(([k]) => portOf(k) === port).map(([, m]) => leg(m)),
+        )
+        return legs.has(-1) && legs.has(1)
+      })
     const push =
+      (uncrossed && leg(members[0]!) !== 0
+        ? (leg(members[0]!) as 1 | -1)
+        : undefined) ??
       nestedPush(slots, keys[0]!, portOf) ??
       nestedRow(slots, keys[0]!, portOf) ??
       nestedSides(slots, keys[0]!, portOf) ??
@@ -898,15 +917,27 @@ function computePortShifts(graph: AsciiGraph): Map<AsciiEdge, PortShift> {
           ? [STROKE_SPACING, 1]
           : [1]
         : Array.from({ length: PAIR_SPREAD }, (_, i) => PAIR_SPREAD - i)
-    const offset = magnitudes
-      .map((m) => push * m)
-      .find((o) =>
-        members.every((m) => {
-          const geo = portGeometry(graph, m.run)
-          return geo !== undefined && attachesAt(m.run, geo.centre + o, geo)
-        }),
-      )
-    if (offset !== undefined) offsets.set(root, offset)
+    const fits = (o: number): boolean =>
+      members.every((m) => {
+        const geo = portGeometry(graph, m.run)
+        return geo !== undefined && attachesAt(m.run, geo.centre + o, geo)
+      })
+    // A row another component took on the same port is not free (#3256): the
+    // arrival of a bent edge and the start of a straight one pick the same side.
+    const taken = (o: number): boolean =>
+      ports.some((port) => offsetsAt.get(port)?.has(o) === true)
+    const wanted = magnitudes.map((m) => push * m)
+    const offset =
+      wanted.find((o) => fits(o) && !taken(o)) ??
+      wanted.map((o) => -o).find((o) => fits(o) && !taken(o)) ??
+      wanted.find(fits)
+    if (offset !== undefined) {
+      offsets.set(root, offset)
+      for (const port of ports) {
+        const at = offsetsAt.get(port) ?? new Set<number>()
+        offsetsAt.set(port, at.add(offset))
+      }
+    }
   }
 
   const slotOffset = (key: string): number => offsets.get(find(key)) ?? 0

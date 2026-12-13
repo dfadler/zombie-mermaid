@@ -319,7 +319,16 @@ export function interiorCellsClearOfNodes(
   for (let i = 1; i < cells.length - 1; i++) {
     const cell = cells[i]!
     if (!isOccupied(grid, cell)) continue
-    if (ownNodes.some((n) => isCellInNodeBlock(n, cell))) continue
+    // Only the block's outer ring is grazed; its centre cell carries the
+    // node's text, so a stroke through it blanks the node (#3256).
+    if (
+      ownNodes.some(
+        (n) =>
+          isCellInNodeBlock(n, cell) &&
+          !(cell.x === n.gridCoord!.x + 1 && cell.y === n.gridCoord!.y + 1),
+      )
+    )
+      continue
     return false
   }
   return true
@@ -2622,6 +2631,45 @@ function flowFanOut(
   return new Set(out.map((o) => o.to)).size > 1
 }
 
+/**
+ * The start and end faces of a back edge whose reverse edge has another line style, off
+ * the grid's own diagonal (a shared row or column keeps its own routes): the
+ * face looking at the target, into the face looking back. Undefined otherwise.
+ */
+function reciprocalBackFaces(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  dir: string,
+): [Direction, Direction] | undefined {
+  if (edge.from === edge.to || edge.clusterSource || edge.clusterTarget) {
+    return undefined
+  }
+  if (getNodeSubgraph(graph, edge.from) || getNodeSubgraph(graph, edge.to)) {
+    return undefined
+  }
+  if (
+    !graph.edges.some(
+      (o) =>
+        o !== edge &&
+        o.from === edge.to &&
+        o.to === edge.from &&
+        // A pair of one style may share cells (port-offsets.ts draws it
+        // apart, #1349); two styles cannot, so each takes a route of its own.
+        o.style !== edge.style,
+    )
+  ) {
+    return undefined
+  }
+  const a = requireGridCoord(edge.from)
+  const b = requireGridCoord(edge.to)
+  if (a.x === b.x || a.y === b.y) return undefined
+  if (dir === 'TD' && b.y < a.y) return [Up, Down]
+  if (dir === 'BT' && b.y > a.y) return [Down, Up]
+  if (dir === 'LR' && b.x < a.x) return [Left, Right]
+  if (dir === 'RL' && b.x > a.x) return [Right, Left]
+  return undefined
+}
+
 export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
   exhaustedLaneEdges.delete(edge)
   edge.hintedFaces = false
@@ -2685,6 +2733,16 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
   if (pairedWithClusterBackEdge(graph, edge, effectiveDir)) {
     ;[preferredDir, preferredOppositeDir] = [Down, Up]
     ;[alternativeDir, alternativeOppositeDir] = [Down, Up]
+  }
+  // The back edge of a reciprocal pair runs between the two flow faces, back up
+  // the gap beside its forward partner, as mermaid@12.3.0 draws it (#3256). With
+  // layout hints ELK's own faces apply instead.
+  const backFaces = hintedFaces(graph, edge)
+    ? undefined
+    : reciprocalBackFaces(graph, edge, effectiveDir)
+  if (backFaces) {
+    ;[preferredDir, preferredOppositeDir] = backFaces
+    ;[alternativeDir, alternativeOppositeDir] = backFaces
   }
   if (loopEntersTop(graph, edge, effectiveDir)) {
     ;[preferredDir, preferredOppositeDir] = [Right, Up]
@@ -3383,7 +3441,23 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
     ]
     return
   }
-  edge.path = expandDiagonalSegments([prefFrom, prefTo])
+  const plain = expandDiagonalSegments([prefFrom, prefTo])
+  // The horizontal-first L runs back along the source's own face or through its
+  // text when the target lies behind the start face (#3256): step out of the
+  // face first, then run across, so the stroke never re-enters the block.
+  const second = pathCells(plain)[1]
+  if (second && isCellInNodeBlock(edge.from, second)) {
+    const out = { x: preferredDir.x - 1, y: preferredDir.y - 1 }
+    const step = { x: prefFrom.x + out.x, y: prefFrom.y + out.y }
+    edge.path = lanePath([
+      prefFrom,
+      step,
+      out.x !== 0 ? { x: step.x, y: prefTo.y } : { x: prefTo.x, y: step.y },
+      prefTo,
+    ])
+    return
+  }
+  edge.path = plain
 }
 
 /**
