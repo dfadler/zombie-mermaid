@@ -96,9 +96,12 @@ describe('plain fan-in is centered between its parents (#1339)', () => {
 })
 
 describe('fan-in that keeps the first-parent slot (#1339)', () => {
-  it('LR labeled fan-in is not centered, and keeps both labels', () => {
+  // #3258: with a stroke cell of its own per edge, an LR labeled fan-in sits
+  // between its parents as mermaid@12.3.0 draws it (c at y 82 between 36 and 127).
+  it('LR labeled fan-in is centered between its parents, and keeps both labels', () => {
     const rows = render('graph LR\nX -->|one| A\nY -->|two| A')
-    expect(rowOf(rows, 'A')).toBe(rowOf(rows, 'X'))
+    const mid = (rowOf(rows, 'X') + rowOf(rows, 'Y')) / 2
+    expect(Math.abs(rowOf(rows, 'A') - mid)).toBeLessThanOrEqual(1)
     const text = rows.join('\n')
     expect(text).toContain('one')
     expect(text).toContain('two')
