@@ -885,22 +885,20 @@ function computePortShifts(graph: AsciiGraph): Map<AsciiEdge, PortShift> {
     )
     // Prefer a wide split so the two strokes of a reciprocal pair read as two
     // edges (#1400); settle for a narrower one where the port is too short.
-    // Where two bent edges meet on one side face, one leaving or arriving by a
-    // leg above the port and one by a leg below it, each takes the row on its
-    // own side so the two do not cross (#3256).
+    // Where two bent edges meet on one face, one leaving or arriving by a
+    // leg to one side of the port and one by a leg to the other, each takes the
+    // row or column on its own side so the two do not cross (#3256).
     const leg = (m: Slot): number => (m.role === 'S' ? m.run.turn : -m.run.turn)
     const uncrossed =
       members.length === 1 &&
       ports.some((port) => {
         const legs = new Set(
-          [...slots]
-            .filter(([k]) => portOf(k) === port)
-            .map(([, m]) => (m.run.axis === 'h' ? leg(m) : 0)),
+          [...slots].filter(([k]) => portOf(k) === port).map(([, m]) => leg(m)),
         )
         return legs.has(-1) && legs.has(1)
       })
     const push =
-      (uncrossed && members[0]!.run.axis === 'h' && leg(members[0]!) !== 0
+      (uncrossed && leg(members[0]!) !== 0
         ? (leg(members[0]!) as 1 | -1)
         : undefined) ??
       nestedPush(slots, keys[0]!, portOf) ??

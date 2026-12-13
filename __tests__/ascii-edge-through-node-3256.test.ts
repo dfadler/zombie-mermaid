@@ -156,6 +156,16 @@ describe('a skip edge keeps its column when the skipped node has a reciprocal pa
     // The n2 --> n3 stroke takes the upper row, the dotted arrival the lower, as mermaid orders them.
     expect(shifts.get(out)?.start ?? 0).toBeLessThan(shifts.get(back)?.end ?? 0)
   })
+  it('TD: the dotted arrival is right of the stem of n2 --> n3, so they do not cross', () => {
+    const g = grid('TD')
+    const shifts = portShifts(g)
+    const out = g.edges.find((e) => e.from.name === 'n2' && e.to.name === 'n3')!
+    const back = g.edges.find(
+      (e) => e.from.name === 'n0' && e.to.name === 'n2',
+    )!
+    // The n2 --> n3 stroke bends left, so it takes the left port; the dotted edge comes from the right.
+    expect(shifts.get(out)?.start ?? 0).toBeLessThan(shifts.get(back)?.end ?? 0)
+  })
   it('LR: n2 steps below, n1 and n3 stay on one row', () => {
     const g = grid('LR')
     expect(at(g, 'n1').y).toBe(at(g, 'n3').y)
