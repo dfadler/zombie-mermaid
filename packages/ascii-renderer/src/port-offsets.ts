@@ -243,6 +243,10 @@ function portGeometry(graph: AsciiGraph, run: PortRun): Geometry | undefined {
   }
 }
 
+/** A slanted border glyph: the box-drawing one, or its ASCII-only stand-in (#3259). */
+const isSlant = (c: string | undefined): boolean =>
+  c === '╲' || c === '╱' || c === '\\' || c === '/'
+
 /** Whether a stroke at `pos` along the offset axis meets a plain border. */
 function attachesAt(
   run: PortRun,
@@ -269,17 +273,16 @@ function attachesAt(
       drawing[pos - dc.x - 1]?.[geo.border],
       drawing[pos - dc.x + 1]?.[geo.border],
     ]
-    const inner = next.find((c) => c === '╲' || c === '╱')
+    const inner = next.find(isSlant)
     // A fork/join bar is solid along its whole width.
     if (run.node.shape === 'fork-join' && (ch === '█' || ch === '#'))
       return true
     return (
       ch === '─' ||
       ch === '-' ||
-      ch === '╲' ||
-      ch === '╱' ||
+      isSlant(ch) ||
       (wide && inner !== undefined) ||
-      (beside && (near === '╲' || near === '╱'))
+      (beside && isSlant(near))
     )
   }
   // A slanted side (parallelogram, #2492) leaves blanks between the border
@@ -293,9 +296,7 @@ function attachesAt(
     (diamond && run.node.shape === 'diamond')
   // A stadium's sides are parentheses (#2913).
   const round = run.node.shape === 'stadium' && (ch === '(' || ch === ')')
-  return (
-    ch === '│' || ch === '|' || round || (slant && (ch === '╱' || ch === '╲'))
-  )
+  return ch === '│' || ch === '|' || round || (slant && isSlant(ch))
 }
 
 /**

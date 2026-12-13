@@ -27,29 +27,29 @@ exports[`four edges between two decisions, two each way > snapshots SVG and ASCI
 `;
 
 exports[`four edges between two decisions, two each way > snapshots SVG and ASCII (unicode and ASCII-only), LR and RL > ascii-only-LR 1`] = `
-"   /\\                 /\\   
-  /  \\               /  \\  
-  /  \\               /  \\  
- /    \\             /    \\ 
-< qVv  >  0AAA     < 60P  >
-<      ><---------><      >
- \\    /             \\    / 
-  \\  /               \\  /  
-  \\  /               \\  /  
-   \\/                 \\/   "
+"   /\\           /\\   
+  /  \\         /  \\  
+  /  \\-------->/  \\  
+ /    \\------>/    \\ 
+< qVv  >     < 60P  >
+<      >     <      >
+ \\    /<-0A---\\    / 
+  \\  /<--AA----\\  /  
+  \\  /         \\  /  
+   \\/           \\/   "
 `;
 
 exports[`four edges between two decisions, two each way > snapshots SVG and ASCII (unicode and ASCII-only), LR and RL > ascii-only-RL 1`] = `
-"   /\\                 /\\   
-  /  \\               /  \\  
-  /  \\               /  \\  
- /    \\             /    \\ 
-< 60P  >     AA0A  < qVv  >
-<      ><---------><      >
- \\    /             \\    / 
-  \\  /               \\  /  
-  \\  /               \\  /  
-   \\/                 \\/   "
+"   /\\           /\\   
+  /  \\         /  \\  
+  /  \\<--------/  \\  
+ /    \\<------/    \\ 
+< 60P  >     < qVv  >
+<      >     <      >
+ \\    /---0A->\\    / 
+  \\  /----AA-->\\  /  
+  \\  /         \\  /  
+   \\/           \\/   "
 `;
 
 exports[`four edges between two decisions, two each way > snapshots SVG and ASCII (unicode and ASCII-only), LR and RL > svg-LR 1`] = `
