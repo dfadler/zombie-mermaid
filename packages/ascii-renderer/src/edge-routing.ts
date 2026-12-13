@@ -319,7 +319,16 @@ export function interiorCellsClearOfNodes(
   for (let i = 1; i < cells.length - 1; i++) {
     const cell = cells[i]!
     if (!isOccupied(grid, cell)) continue
-    if (ownNodes.some((n) => isCellInNodeBlock(n, cell))) continue
+    // Only the block's outer ring is grazed; its centre cell carries the
+    // node's text, so a stroke through it blanks the node (#3256).
+    if (
+      ownNodes.some(
+        (n) =>
+          isCellInNodeBlock(n, cell) &&
+          !(cell.x === n.gridCoord!.x + 1 && cell.y === n.gridCoord!.y + 1),
+      )
+    )
+      continue
     return false
   }
   return true
@@ -3385,7 +3394,23 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
     ]
     return
   }
-  edge.path = expandDiagonalSegments([prefFrom, prefTo])
+  const plain = expandDiagonalSegments([prefFrom, prefTo])
+  // The horizontal-first L runs back along the source's own face or through its
+  // text when the target lies behind the start face (#3256): step out of the
+  // face first, then run across, so the stroke never re-enters the block.
+  const second = pathCells(plain)[1]
+  if (second && isCellInNodeBlock(edge.from, second)) {
+    const out = { x: preferredDir.x - 1, y: preferredDir.y - 1 }
+    const step = { x: prefFrom.x + out.x, y: prefFrom.y + out.y }
+    edge.path = lanePath([
+      prefFrom,
+      step,
+      out.x !== 0 ? { x: step.x, y: prefTo.y } : { x: prefTo.x, y: step.y },
+      prefTo,
+    ])
+    return
+  }
+  edge.path = plain
 }
 
 /**
