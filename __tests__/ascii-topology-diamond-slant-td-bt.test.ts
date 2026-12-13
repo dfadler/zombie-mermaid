@@ -77,6 +77,8 @@ describe('a decision’s slant start in TD/BT is measured where it is drawn', ()
       expect(beside).not.toMatch(/[┌┐└┘━┄]/)
       const bends = lines.filter((l) => /[┌┐└┘]/.test(l) && /[┄━─]{2}/.test(l))
       expect(bends.length).toBeGreaterThanOrEqual(2)
+      // The two labels of a pair never touch (CodeRabbit on #3272).
+      expect(lines.join('\n')).not.toMatch(/FpZq|ZqFp|VW38|38VW/)
       for (const label of ['VW', '38', 'Fp', 'Zq']) {
         expect(lines.filter((l) => l.includes(label))).toHaveLength(1)
       }

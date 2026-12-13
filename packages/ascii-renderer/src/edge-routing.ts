@@ -3025,7 +3025,9 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
         edge.from.shape === 'diamond' &&
         graph.config.graphDirection !== 'LR' &&
         edge.path.length === 4
-          ? ([edge.path[2]!, edge.path[3]!] as [GridCoord, GridCoord])
+          ? // The first edge of the pair labels its drop: this one takes its bend
+            // run, a row of its own, so the two labels do not touch.
+            ([edge.path[1]!, edge.path[2]!] as [GridCoord, GridCoord])
           : route.labelSegment
       applyLabelLine(graph, edge, drop, displayWidth(edge.text))
     }
