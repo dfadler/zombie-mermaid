@@ -81,6 +81,18 @@ describe('cluster exit siblings go round the target (#2886)', () => {
         expect(bends[0]!).toBeGreaterThanOrEqual(bends[over - 1]!)
       })
 
+      it(`${name} ${dir}: the middle sibling bumps only where real draws a bump`, () => {
+        const edges = withHints(() => readGrid(src).edges).filter(
+          (e) => e.from === 'S' && e.to === 'T',
+        )
+        // Six: real's #4 is a 17px bump, first run at 0.37; a drop beside T reads 0.55 or more.
+        // Five, Nine, No Other Exit: the middle one is a 7px jog real draws as nothing a grid can show.
+        const early = edges.flatMap((e, i) =>
+          e.bend !== undefined && e.bend < 0.5 ? [i] : [],
+        )
+        expect(early).toEqual(name.startsWith('Six') ? [3] : [])
+      })
+
       it(`${name} ${dir}: snapshots SVG and ASCII`, () => {
         expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
         expect(draw(src)).toMatchSnapshot('ascii-hints')
