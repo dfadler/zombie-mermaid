@@ -528,7 +528,15 @@ function spreadDiamondFaces(
     )
       continue
     uses
-      .sort((a, b) => a.y - b.y || (a.role === 'start' ? -1 : 1))
+      .sort(
+        (a, b) =>
+          a.y - b.y ||
+          (a.role === b.role
+            ? graph.edges.indexOf(a.edge) - graph.edges.indexOf(b.edge)
+            : a.role === 'start'
+              ? -1
+              : 1),
+      )
       .forEach((u, i) => {
         out.set(u.edge, { ...out.get(u.edge), [u.role]: rows[i]! })
       })
@@ -1097,6 +1105,8 @@ function nestDecisionDuplicates(
   for (const a of bent) {
     const b = bent.find((o) => o !== a && o.to === a.to && o.from === a.from)
     if (!b || graph.edges.indexOf(a) > graph.edges.indexOf(b)) continue
+    // ELK's lanes already take a port and a bend row each: they nest as drawn.
+    if (a.hintedLane && b.hintedLane) continue
     const [hi, lo] = [a, b].sort(
       (x, y) => result.get(x)!.start - result.get(y)!.start,
     ) as [AsciiEdge, AsciiEdge]

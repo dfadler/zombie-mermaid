@@ -1152,7 +1152,7 @@ export const allForkFixes: ForkFix[] = [
     pr: 3185,
     render: 'ascii',
     lookFor:
-      'Before: the `Zq` stroke runs across the `Fp` stroke. After: the two strokes to `F1` nest and do not cross. `VW` and `38` still leave in the opposite order from mermaid 12.3.0.',
+      'Before: the `Zq` stroke runs across the `Fp` stroke. After: the two strokes to `F1` nest and do not cross, and the four strokes leave on four ports, `VW` and `Zq` bending first and `38` and `Fp` one step lower, each label on its drop, as mermaid 12.3.0 draws it (#3161).',
   },
   {
     id: 'ascii-cluster-exit-lone-pair',

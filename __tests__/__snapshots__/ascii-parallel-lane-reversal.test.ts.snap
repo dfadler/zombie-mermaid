@@ -5,15 +5,15 @@ exports[`a parallel lane that would double back along its own row > snapshots SV
 │     │     │    │        
 │  l2 │     │ F1 │        
 │     │     │    │        
-└─┬───┘     └────┘        
-  │ ▲        ▲ ▲          
-  │ ┆        │ ┃          
-  │ ┆ VW     │ ┃          
-  │ └┄┄┄┄┐   │Zq          
-  │      ┆   │ ┃          
-  └─────┐┆┌──┘ ┃          
-    38  │┆│ Fp ┃          
-        ╱┴│━━━━┘          
+└───┬─┘     └────┘        
+  ▲ │        ▲ ▲          
+  ┆ │        │ ┃          
+ VW │        │Zq          
+  ┆ └38─┐ Fp─┘ ┃          
+  ┆     │ │    ┃          
+  └┄┄┄┄┐│ │┌━━━┘          
+       ┆│ │┃              
+       │╱─╲│              
        ╱   ╲              
       <  3D >             
        ╲   ╱              
@@ -25,15 +25,15 @@ exports[`a parallel lane that would double back along its own row > snapshots SV
        ╱   ╲              
       <  3D >             
        ╲   ╱              
-        ╲┬│━━━━┐          
-    38  │┆│ Fp ┃          
-  ┌─────┘┆└──┐ ┃          
-  │      ┆   │ ┃          
-  │ ┌┄┄┄┄┘   │Zq          
-  │ ┆ VW     │ ┃          
-  │ ┆        │ ┃          
-  │ ▼        ▼ ▼          
-┌─┴───┐     ┌────┐        
+       │╲─╱│              
+       ┆│ │┃              
+  ┌┄┄┄┄┘│ │└━━━┐          
+  ┆     │ │    ┃          
+  ┆ ┌38─┘ Fp─┐ ┃          
+ VW │        │Zq          
+  ┆ │        │ ┃          
+  ▼ │        ▼ ▼          
+┌───┴─┐     ┌────┐        
 │     │     │    │        
 │  l2 │     │ F1 │        
 │     │     │    │        
@@ -66,11 +66,11 @@ exports[`a parallel lane that would double back along its own row > snapshots SV
 +---+-+     +----+        
   ^ |        ^ ^          
   : |        | ‖          
- VW |        | ‖          
-  : |        |Zq          
-  +.+....+---+ ‖          
-      38 :  Fp ‖          
-        /+=====+          
+ VW |        |Zq          
+  : |        | ‖          
+  +.+38..+Fp-+=+          
+         :                
+        /+\\               
        /   \\              
       <  3D >             
        \\   /              
@@ -82,11 +82,11 @@ exports[`a parallel lane that would double back along its own row > snapshots SV
        /   \\              
       <  3D >             
        \\   /              
-        \\+=====+          
-      38 :  Fp ‖          
-  +.+....+---+ ‖          
-  : |        |Zq          
- VW |        | ‖          
+        \\+/               
+         :                
+  +.+38..+Fp-+=+          
+  : |        | ‖          
+ VW |        |Zq          
   : |        | ‖          
   v |        v v          
 +---+-+     +----+        

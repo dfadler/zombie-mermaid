@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
+import { renderMermaidASCII } from '../packages/ascii-renderer/src/index.ts'
 import { allForkFixes } from '../demo/fork-fixes-data.ts'
 import { samples } from '../samples/samples-data.ts'
 import { asciiLayoutProvider } from '../src/ascii-layout-provider.ts'
@@ -27,32 +28,60 @@ const starts = (src: string): string[] =>
 
 describe('a decision’s slant start in TD/BT is measured where it is drawn', () => {
   it.each([
-    ['TD', ['B', 'BL', 'BR', 'BR']],
-    ['BT', ['T', 'TL', 'TR', 'TR']],
+    ['TD', ['BL', 'BL', 'BR', 'BR']],
+    ['BT', ['TL', 'TL', 'TR', 'TR']],
   ] as const)(
     'lanes sample %s: left and right slants, the vertex stays the flow face',
     (dir, want) => {
       registerAsciiLayout(asciiLayoutProvider)
-      // Edge order: VW (vertex), 38 (left slant), Fp (right slant), Zq (right slant, leaves right).
+      // Edge order: VW, 38 (both on the left slant), Fp, Zq (both on the right slant): four ports, as mermaid@12.3.0.
+      // Two edges to one target keep their declaration order across the slants (#3161).
       expect(starts(dirOf(lanes, dir))).toEqual(want)
     },
   )
 
   it.each(['TD', 'BT'] as const)(
-    'lanes sample %s: only VW (ELK L, drawn on the vertex) stays a miss',
+    'lanes sample %s: every start is on the ELK face (VW leaves on the left slant)',
     (dir) => {
       registerAsciiLayout(asciiLayoutProvider)
       const c = measureSample(dirOf(lanes, dir))
-      expect(c.faceEnds - c.faceOk).toBe(1)
+      expect(c.faceEnds - c.faceOk).toBe(0)
     },
   )
 
   it.each(['TD', 'BT'] as const)(
-    'decision sample %s: the left lane start reads as a slant, the vertex start stays a miss',
+    'decision sample %s: the left and the right lane starts read as slants',
     (dir) => {
       registerAsciiLayout(asciiLayoutProvider)
       const s = starts(dirOf(decision, dir))
-      expect([s[1], s[5]]).toEqual(dir === 'TD' ? ['BL', 'B'] : ['TL', 'T'])
+      expect([s[1], s[5]]).toEqual(dir === 'TD' ? ['BL', 'BR'] : ['TL', 'TR'])
+    },
+  )
+
+  // mermaid@12.3.0 leaves a decision's four strokes on four ports and bends each one
+  // in the gap below it, not along the decision's own bottom row, with every label on
+  // its drop (#3161).
+  it.each(['TD', 'BT'] as const)(
+    'lanes sample %s: the four strokes bend below the decision and keep their labels',
+    (dir) => {
+      registerAsciiLayout(asciiLayoutProvider)
+      const lines = renderMermaidASCII(dirOf(lanes, dir), {
+        colorMode: 'none',
+      }).split('\n')
+      const vertex = lines.findIndex((l) =>
+        l.includes(dir === 'TD' ? '╲─╱' : '╱─╲'),
+      )
+      const beside = lines[dir === 'TD' ? vertex : vertex]!
+      // Strokes at both sides of the vertex, none running along its row.
+      expect(beside).toMatch(/│.*│/)
+      expect(beside).not.toMatch(/[┌┐└┘━┄]/)
+      const bends = lines.filter((l) => /[┌┐└┘]/.test(l) && /[┄━─]{2}/.test(l))
+      expect(bends.length).toBeGreaterThanOrEqual(2)
+      // The two labels of a pair never touch (CodeRabbit on #3272).
+      expect(lines.join('\n')).not.toMatch(/FpZq|ZqFp|VW38|38VW/)
+      for (const label of ['VW', '38', 'Fp', 'Zq']) {
+        expect(lines.filter((l) => l.includes(label))).toHaveLength(1)
+      }
     },
   )
 
