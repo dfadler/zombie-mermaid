@@ -123,3 +123,42 @@ describe('the dotted back edge of a mixed-style pair (#3256)', () => {
     })
   }
 })
+
+// A skip edge (`n1 --> n3` over `n2`) keeps the straight column and the skipped
+// node steps aside, as mermaid@12.3.0 draws it, even with a reciprocal pair on
+// the skipped node (a back edge no longer keeps the old layout).
+describe('a skip edge keeps its column when the skipped node has a reciprocal pair (#3256)', () => {
+  const grid = (dir: 'TD' | 'LR') => {
+    const g = convertToAsciiGraph(parseMermaid(source(dir)), {
+      useAscii: false,
+      paddingX: 5,
+      paddingY: 5,
+      boxBorderPadding: 1,
+      graphDirection: dir,
+    })
+    createMapping(g)
+    return g
+  }
+  const at = (g: ReturnType<typeof grid>, n: string) =>
+    g.nodes.find((x) => x.name === n)!.gridCoord!
+  it('TD: n2 steps right, n1 and n3 stay in one column', () => {
+    const g = grid('TD')
+    expect(at(g, 'n1').x).toBe(at(g, 'n3').x)
+    expect(at(g, 'n2').x).toBeGreaterThan(at(g, 'n1').x)
+  })
+  it('LR: the arrival of the dotted edge is below n2 --> n3 on the right face', () => {
+    const g = grid('LR')
+    const shifts = portShifts(g)
+    const out = g.edges.find((e) => e.from.name === 'n2' && e.to.name === 'n3')!
+    const back = g.edges.find(
+      (e) => e.from.name === 'n0' && e.to.name === 'n2',
+    )!
+    // The n2 --> n3 stroke takes the upper row, the dotted arrival the lower, as mermaid orders them.
+    expect(shifts.get(out)?.start ?? 0).toBeLessThan(shifts.get(back)?.end ?? 0)
+  })
+  it('LR: n2 steps below, n1 and n3 stay on one row', () => {
+    const g = grid('LR')
+    expect(at(g, 'n1').y).toBe(at(g, 'n3').y)
+    expect(at(g, 'n2').y).toBeGreaterThan(at(g, 'n1').y)
+  })
+})
