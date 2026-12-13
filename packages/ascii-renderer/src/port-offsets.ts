@@ -867,7 +867,11 @@ function computePortShifts(graph: AsciiGraph): Map<AsciiEdge, PortShift> {
   }
 
   const offsets = new Map<string, number>() // Component root -> offset
-  for (const [root, keys] of components) {
+  const offsetsAt = new Map<string, Set<number>>() // Port -> offsets taken
+  // A bent edge's arrival picks its row first: a straight edge yields the row
+  // it would share, as mermaid@12.3.0 draws the two (#3256).
+  const byTies = [...components].sort((a, b) => a[1].length - b[1].length)
+  for (const [root, keys] of byTies) {
     if (pairOnly.has(root)) continue
     const members = keys.map((k) => slots.get(k)!)
     if (members.some((m) => m.fixed)) continue
@@ -897,15 +901,27 @@ function computePortShifts(graph: AsciiGraph): Map<AsciiEdge, PortShift> {
           ? [STROKE_SPACING, 1]
           : [1]
         : Array.from({ length: PAIR_SPREAD }, (_, i) => PAIR_SPREAD - i)
-    const offset = magnitudes
-      .map((m) => push * m)
-      .find((o) =>
-        members.every((m) => {
-          const geo = portGeometry(graph, m.run)
-          return geo !== undefined && attachesAt(m.run, geo.centre + o, geo)
-        }),
-      )
-    if (offset !== undefined) offsets.set(root, offset)
+    const fits = (o: number): boolean =>
+      members.every((m) => {
+        const geo = portGeometry(graph, m.run)
+        return geo !== undefined && attachesAt(m.run, geo.centre + o, geo)
+      })
+    // A row another component took on the same port is not free (#3256): the
+    // arrival of a bent edge and the start of a straight one pick the same side.
+    const taken = (o: number): boolean =>
+      ports.some((port) => offsetsAt.get(port)?.has(o) === true)
+    const wanted = magnitudes.map((m) => push * m)
+    const offset =
+      wanted.find((o) => fits(o) && !taken(o)) ??
+      wanted.map((o) => -o).find((o) => fits(o) && !taken(o)) ??
+      wanted.find(fits)
+    if (offset !== undefined) {
+      offsets.set(root, offset)
+      for (const port of ports) {
+        const at = offsetsAt.get(port) ?? new Set<number>()
+        offsetsAt.set(port, at.add(offset))
+      }
+    }
   }
 
   const slotOffset = (key: string): number => offsets.get(find(key)) ?? 0
