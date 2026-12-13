@@ -1816,14 +1816,22 @@ function computeOtherLabelPlacements(
     // aware placement, which would close a cycle back to this edge.
     // #3255: two parallel edges that were not spread (no port shift) draw on
     // one stroke too, so the same applies when both ends are shared.
+    // #3282: a reciprocal pair whose bent paths share one run centres both
+    // labels on the same cell; the later one yields, keeping a blank cell.
+    const reciprocal = other.from === edge.to && other.to === edge.from
     const joined =
       i < at &&
-      (other.to === edge.to || other.from === edge.from) &&
+      (other.to === edge.to || other.from === edge.from || reciprocal) &&
       other.from !== other.to &&
       edge.from !== edge.to &&
       !verticalPairPartner(graph, other) &&
       !verticalPairPartner(graph, edge)
-    out.push(...(resolveLabelPlacement(graph, other, sibling || joined) ?? []))
+    const placed = resolveLabelPlacement(graph, other, sibling || joined) ?? []
+    out.push(
+      ...(joined && reciprocal
+        ? placed.map((p) => ({ ...p, x: p.x - 1, text: ` ${p.text} ` }))
+        : placed),
+    )
   }
   return out
 }
