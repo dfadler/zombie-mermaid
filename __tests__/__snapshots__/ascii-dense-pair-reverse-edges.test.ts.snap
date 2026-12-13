@@ -41,7 +41,7 @@ exports[`four edges that all run from the later node to the earlier > snapshots 
 `;
 
 exports[`four edges that all run from the later node to the earlier > snapshots SVG and ASCII (unicode and ASCII-only), LR and RL > svg-LR 1`] = `
-"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 522.15 191.6" width="522.15" height="191.6" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520.59 199" width="520.59" height="199" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
 <style>
   text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
   svg {
@@ -67,38 +67,38 @@ exports[`four edges that all run from the later node to the earlier > snapshots 
   }
 </style>
 <defs>
-  <marker id="zmdpzds7-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+  <marker id="zm7be1nw-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
-  <marker id="zmdpzds7-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+  <marker id="zm7be1nw-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
 </defs>
-<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="false" data-label="UN" d="M 190 91.25 L 202.93 91.25 Q 210 91.25, 210 84.18 L 210 58.07 Q 210 51, 217.07 51 L 305.08 51 Q 312.15 51, 312.15 58.07 L 312.15 84.18 Q 312.15 91.25, 319.22 91.25 L 332.15 91.25" fill="none" stroke="var(--_line)" stroke-width="1" />
-<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="false" data-label="14" d="M 190 102.05 L 225.13 102.05 Q 230 102.05, 230 97.17 L 230 97.17 Q 230 92.3, 234.88 92.3 L 287.28 92.3 Q 292.15 92.3, 292.15 97.17 L 292.15 97.17 Q 292.15 102.05, 297.03 102.05 L 332.15 102.05" fill="none" stroke="var(--_line)" stroke-width="1" />
-<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 190 112.85 L 225.13 112.85 Q 230 112.85, 230 117.72 L 230 117.72 Q 230 122.6, 234.88 122.6 L 287.28 122.6 Q 292.15 122.6, 292.15 117.72 L 292.15 117.72 Q 292.15 112.85, 297.03 112.85 L 332.15 112.85" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmdpzds7-arrowhead)" />
-<path class="edge" data-from="n2" data-to="n0" data-style="thick" data-arrow-start="false" data-arrow-end="true" d="M 190 123.65 L 202.93 123.65 Q 210 123.65, 210 130.72 L 210 136.53 Q 210 143.6, 217.07 143.6 L 305.08 143.6 Q 312.15 143.6, 312.15 136.53 L 312.15 130.72 Q 312.15 123.65, 319.22 123.65 L 332.15 123.65" fill="none" stroke="var(--_line)" stroke-width="3.5" marker-end="url(#zmdpzds7-arrowhead)" />
+<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="false" data-label="UN" d="M 190 103.55 L 202.93 103.55 Q 210 103.55, 210 96.48 L 210 59.57 Q 210 52.5, 217.07 52.5 L 303.51 52.5 Q 310.59 52.5, 310.59 59.57 L 310.59 96.48 Q 310.59 103.55, 317.66 103.55 L 330.59 103.55" fill="none" stroke="var(--_line)" stroke-width="1" />
+<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="false" data-label="14" d="M 190 110.35 L 223.57 110.35 Q 230 110.35, 230 103.92 L 230 103.92 Q 230 97.5, 236.43 97.5 L 284.16 97.5 Q 290.59 97.5, 290.59 103.92 L 290.59 103.92 Q 290.59 110.35, 297.01 110.35 L 330.59 110.35" fill="none" stroke="var(--_line)" stroke-width="1" />
+<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 190 117.15 L 223.57 117.15 Q 230 117.15, 230 123.58 L 230 123.58 Q 230 130, 236.43 130 L 284.16 130 Q 290.59 130, 290.59 123.58 L 290.59 123.58 Q 290.59 117.15, 297.01 117.15 L 330.59 117.15" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm7be1nw-arrowhead)" />
+<path class="edge" data-from="n2" data-to="n0" data-style="thick" data-arrow-start="false" data-arrow-end="true" d="M 190 123.95 L 202.93 123.95 Q 210 123.95, 210 131.02 L 210 143.93 Q 210 151, 217.07 151 L 303.51 151 Q 310.59 151, 310.59 143.93 L 310.59 131.02 Q 310.59 123.95, 317.66 123.95 L 330.59 123.95" fill="none" stroke="var(--_line)" stroke-width="3.5" marker-end="url(#zm7be1nw-arrowhead)" />
 <g class="edge-label" data-from="n2" data-to="n0" data-label="UN">
-  <rect x="254" y="43" width="14.15" height="14.3" fill="var(--bg)" />
-  <text x="261.08" y="50.15" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">UN</text>
+  <rect x="253.22" y="44.85" width="14.15" height="14.3" fill="var(--bg)" />
+  <text x="260.29" y="52" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">UN</text>
 </g>
 <g class="edge-label" data-from="n2" data-to="n0" data-label="14">
-  <rect x="255.31" y="84.3" width="11.54" height="14.3" fill="var(--bg)" />
-  <text x="261.08" y="91.45" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">14</text>
+  <rect x="254.52" y="89.85" width="11.54" height="14.3" fill="var(--bg)" />
+  <text x="260.29" y="97" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">14</text>
 </g>
 <g class="node" data-id="n0" data-label="uuJTo" data-shape="rounded">
-  <rect x="332.15" y="80.45" width="150" height="54" rx="6" ry="6" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
-  <text x="407.15" y="107.45" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">uuJTo</text>
+  <rect x="330.59" y="86.75" width="150" height="54" rx="6" ry="6" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="405.59" y="113.75" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">uuJTo</text>
 </g>
 <g class="node" data-id="n2" data-label="oBn9" data-shape="rounded">
-  <rect x="40" y="80.45" width="150" height="54" rx="6" ry="6" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
-  <text x="115" y="107.45" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">oBn9</text>
+  <rect x="40" y="86.75" width="150" height="54" rx="6" ry="6" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="115" y="113.75" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">oBn9</text>
 </g>
 </svg>"
 `;
 
 exports[`four edges that all run from the later node to the earlier > snapshots SVG and ASCII (unicode and ASCII-only), LR and RL > svg-RL 1`] = `
-"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 522.15 191.6" width="522.15" height="191.6" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520.59 199" width="520.59" height="199" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
 <style>
   text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
   svg {
@@ -124,32 +124,32 @@ exports[`four edges that all run from the later node to the earlier > snapshots 
   }
 </style>
 <defs>
-  <marker id="zm22wx43-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+  <marker id="zmbgybae-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
-  <marker id="zm22wx43-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+  <marker id="zmbgybae-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
 </defs>
-<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="false" data-label="UN" d="M 332.15 91.25 L 319.22 91.25 Q 312.15 91.25, 312.15 84.18 L 312.15 58.07 Q 312.15 51, 305.08 51 L 217.07 51 Q 210 51, 210 58.07 L 210 84.18 Q 210 91.25, 202.93 91.25 L 190 91.25" fill="none" stroke="var(--_line)" stroke-width="1" />
-<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="false" data-label="14" d="M 332.15 102.05 L 297.03 102.05 Q 292.15 102.05, 292.15 97.17 L 292.15 97.17 Q 292.15 92.3, 287.28 92.3 L 234.88 92.3 Q 230 92.3, 230 97.17 L 230 97.17 Q 230 102.05, 225.13 102.05 L 190 102.05" fill="none" stroke="var(--_line)" stroke-width="1" />
-<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 332.15 112.85 L 297.03 112.85 Q 292.15 112.85, 292.15 117.72 L 292.15 117.72 Q 292.15 122.6, 287.28 122.6 L 234.88 122.6 Q 230 122.6, 230 117.72 L 230 117.72 Q 230 112.85, 225.13 112.85 L 190 112.85" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm22wx43-arrowhead)" />
-<path class="edge" data-from="n2" data-to="n0" data-style="thick" data-arrow-start="false" data-arrow-end="true" d="M 332.15 123.65 L 319.22 123.65 Q 312.15 123.65, 312.15 130.72 L 312.15 136.53 Q 312.15 143.6, 305.08 143.6 L 217.07 143.6 Q 210 143.6, 210 136.53 L 210 130.72 Q 210 123.65, 202.93 123.65 L 190 123.65" fill="none" stroke="var(--_line)" stroke-width="3.5" marker-end="url(#zm22wx43-arrowhead)" />
+<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="false" data-label="UN" d="M 330.59 103.55 L 317.66 103.55 Q 310.59 103.55, 310.59 96.48 L 310.59 59.57 Q 310.59 52.5, 303.51 52.5 L 217.07 52.5 Q 210 52.5, 210 59.57 L 210 96.48 Q 210 103.55, 202.93 103.55 L 190 103.55" fill="none" stroke="var(--_line)" stroke-width="1" />
+<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="false" data-label="14" d="M 330.59 110.35 L 297.01 110.35 Q 290.59 110.35, 290.59 103.92 L 290.59 103.92 Q 290.59 97.5, 284.16 97.5 L 236.43 97.5 Q 230 97.5, 230 103.92 L 230 103.92 Q 230 110.35, 223.57 110.35 L 190 110.35" fill="none" stroke="var(--_line)" stroke-width="1" />
+<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 330.59 117.15 L 297.01 117.15 Q 290.59 117.15, 290.59 123.58 L 290.59 123.58 Q 290.59 130, 284.16 130 L 236.43 130 Q 230 130, 230 123.58 L 230 123.58 Q 230 117.15, 223.57 117.15 L 190 117.15" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmbgybae-arrowhead)" />
+<path class="edge" data-from="n2" data-to="n0" data-style="thick" data-arrow-start="false" data-arrow-end="true" d="M 330.59 123.95 L 317.66 123.95 Q 310.59 123.95, 310.59 131.02 L 310.59 143.93 Q 310.59 151, 303.51 151 L 217.07 151 Q 210 151, 210 143.93 L 210 131.02 Q 210 123.95, 202.93 123.95 L 190 123.95" fill="none" stroke="var(--_line)" stroke-width="3.5" marker-end="url(#zmbgybae-arrowhead)" />
 <g class="edge-label" data-from="n2" data-to="n0" data-label="UN">
-  <rect x="254" y="43" width="14.15" height="14.3" fill="var(--bg)" />
-  <text x="261.08" y="50.15" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">UN</text>
+  <rect x="253.22" y="44.85" width="14.15" height="14.3" fill="var(--bg)" />
+  <text x="260.29" y="52" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">UN</text>
 </g>
 <g class="edge-label" data-from="n2" data-to="n0" data-label="14">
-  <rect x="255.31" y="84.3" width="11.54" height="14.3" fill="var(--bg)" />
-  <text x="261.08" y="91.45" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">14</text>
+  <rect x="254.52" y="89.85" width="11.54" height="14.3" fill="var(--bg)" />
+  <text x="260.29" y="97" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">14</text>
 </g>
 <g class="node" data-id="n0" data-label="uuJTo" data-shape="rounded">
-  <rect x="40" y="80.45" width="150" height="54" rx="6" ry="6" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
-  <text x="115" y="107.45" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">uuJTo</text>
+  <rect x="40" y="86.75" width="150" height="54" rx="6" ry="6" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="115" y="113.75" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">uuJTo</text>
 </g>
 <g class="node" data-id="n2" data-label="oBn9" data-shape="rounded">
-  <rect x="332.15" y="80.45" width="150" height="54" rx="6" ry="6" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
-  <text x="407.15" y="107.45" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">oBn9</text>
+  <rect x="330.59" y="86.75" width="150" height="54" rx="6" ry="6" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="405.59" y="113.75" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">oBn9</text>
 </g>
 </svg>"
 `;

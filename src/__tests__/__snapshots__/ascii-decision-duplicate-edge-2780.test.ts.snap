@@ -47,19 +47,19 @@ exports[`decision with a duplicated edge (#2780) BT > SVG snapshot 1`] = `
   }
 </style>
 <defs>
-  <marker id="zmwdi178-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+  <marker id="zmbbggyn-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
-  <marker id="zmwdi178-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+  <marker id="zmbbggyn-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
 </defs>
-<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 295.5 171.5 L 295.5 114.92 Q 295.5 108, 288.58 108 L 288.58 108 Q 281.67 108, 281.67 101.08 L 281.67 88" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmwdi178-arrowhead)" />
-<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 339 128 L 339 88" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmwdi178-arrowhead)" />
-<path class="edge" data-from="n2" data-to="n3" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 382.5 171.5 L 382.5 115.07 Q 382.5 108, 389.57 108 L 515.26 108 Q 522.33 108, 522.33 100.93 L 522.33 88" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmwdi178-arrowhead)" />
+<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 300.5 166.5 L 300.5 114.08 Q 300.5 108, 294.42 108 L 294.42 108 Q 288.33 108, 288.33 101.92 L 288.33 88" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmbbggyn-arrowhead)" />
+<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 339 128 L 339 88" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmbbggyn-arrowhead)" />
+<path class="edge" data-from="n2" data-to="n3" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 377.5 166.5 L 377.5 115.07 Q 377.5 108, 384.57 108 L 518.6 108 Q 525.67 108, 525.67 100.93 L 525.67 88" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmbbggyn-arrowhead)" />
 <g class="node" data-id="n0" data-label="n54J9wn" data-shape="stadium">
-  <rect x="224.33" y="40" width="172" height="48" rx="24" ry="24" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
-  <text x="310.33" y="64" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">n54J9wn</text>
+  <rect x="227.67" y="40" width="172" height="48" rx="24" ry="24" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="313.67" y="64" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">n54J9wn</text>
 </g>
 <g class="node" data-id="n1" data-label="m" data-shape="stadium">
   <rect x="40" y="189.5" width="172" height="48" rx="24" ry="24" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
@@ -70,8 +70,8 @@ exports[`decision with a duplicated edge (#2780) BT > SVG snapshot 1`] = `
   <text x="339" y="215" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">1z</text>
 </g>
 <g class="node" data-id="n3" data-label="5Ux716" data-shape="stadium">
-  <rect x="436.33" y="40" width="172" height="48" rx="24" ry="24" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
-  <text x="522.33" y="64" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">5Ux716</text>
+  <rect x="439.67" y="40" width="172" height="48" rx="24" ry="24" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="525.67" y="64" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">5Ux716</text>
 </g>
 <g class="node" data-id="n4" data-label="E8Hl7O" data-shape="rounded">
   <rect x="466" y="189.5" width="150" height="54" rx="6" ry="6" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
@@ -133,19 +133,19 @@ exports[`decision with a duplicated edge (#2780) LR > SVG snapshot 1`] = `
   }
 </style>
 <defs>
-  <marker id="zm18ra0iz-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+  <marker id="zmkv0tqc-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
-  <marker id="zm18ra0iz-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+  <marker id="zmkv0tqc-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
 </defs>
-<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 176.5 171.5 L 227.13 171.5 Q 234 171.5, 234 178.38 L 234 178.38 Q 234 185.25, 240.88 185.25 L 254 185.25" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm18ra0iz-arrowhead)" />
-<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 220 215 L 227.13 215 Q 234 215, 234 208.13 L 234 208.13 Q 234 201.25, 240.88 201.25 L 254 201.25" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm18ra0iz-arrowhead)" />
-<path class="edge" data-from="n2" data-to="n3" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 176.5 258.5 L 226.93 258.5 Q 234 258.5, 234 265.57 L 234 274.18 Q 234 281.25, 241.07 281.25 L 254 281.25" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm18ra0iz-arrowhead)" />
+<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 181.5 176.5 L 226.93 176.5 Q 234 176.5, 234 183.57 L 234 184.01 Q 234 191.08, 241.07 191.08 L 254 191.08" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmkv0tqc-arrowhead)" />
+<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 220 215 L 227 215 Q 234 215, 234 208 L 234 207.49 Q 234 200.42, 241.07 200.42 L 254 200.42" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmkv0tqc-arrowhead)" />
+<path class="edge" data-from="n2" data-to="n3" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 181.5 253.5 L 226.93 253.5 Q 234 253.5, 234 260.57 L 234 276.68 Q 234 283.75, 241.07 283.75 L 254 283.75" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmkv0tqc-arrowhead)" />
 <g class="node" data-id="n0" data-label="n54J9wn" data-shape="stadium">
-  <rect x="254" y="169.25" width="172" height="48" rx="24" ry="24" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
-  <text x="340" y="193.25" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">n54J9wn</text>
+  <rect x="254" y="171.75" width="172" height="48" rx="24" ry="24" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="340" y="195.75" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">n54J9wn</text>
 </g>
 <g class="node" data-id="n1" data-label="m" data-shape="stadium">
   <rect x="46" y="40" width="172" height="48" rx="24" ry="24" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
@@ -156,8 +156,8 @@ exports[`decision with a duplicated edge (#2780) LR > SVG snapshot 1`] = `
   <text x="133" y="215" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">1z</text>
 </g>
 <g class="node" data-id="n3" data-label="5Ux716" data-shape="stadium">
-  <rect x="254" y="257.25" width="172" height="48" rx="24" ry="24" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
-  <text x="340" y="281.25" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">5Ux716</text>
+  <rect x="254" y="259.75" width="172" height="48" rx="24" ry="24" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="340" y="283.75" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">5Ux716</text>
 </g>
 <g class="node" data-id="n4" data-label="E8Hl7O" data-shape="rounded">
   <rect x="46" y="342" width="150" height="54" rx="6" ry="6" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
@@ -193,19 +193,19 @@ exports[`decision with a parallel pair plus a third branch keeps three direct ed
   }
 </style>
 <defs>
-  <marker id="zm1tkr6qd-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+  <marker id="zmrpd8bb-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
-  <marker id="zm1tkr6qd-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+  <marker id="zmrpd8bb-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
 </defs>
-<path class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 97.83 171.5 L 97.83 111.58 Q 97.83 108, 94.25 108 L 94.25 108 Q 90.67 108, 90.67 104.42 L 90.67 88" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1tkr6qd-arrowhead)" />
-<path class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 141.33 128 L 141.33 88" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1tkr6qd-arrowhead)" />
-<path class="edge" data-from="A" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 184.83 171.5 L 184.83 115.07 Q 184.83 108, 191.9 108 L 300.93 108 Q 308 108, 308 100.93 L 308 88" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1tkr6qd-arrowhead)" />
+<path class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 99.5 166.5 L 99.5 110.75 Q 99.5 108, 96.75 108 L 96.75 108 Q 94 108, 94 105.25 L 94 88" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmrpd8bb-arrowhead)" />
+<path class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 138 128 L 138 88" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmrpd8bb-arrowhead)" />
+<path class="edge" data-from="A" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 176.5 166.5 L 176.5 115.07 Q 176.5 108, 183.57 108 L 300.93 108 Q 308 108, 308 100.93 L 308 88" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmrpd8bb-arrowhead)" />
 <g class="node" data-id="A" data-label="Aaa" data-shape="diamond">
-  <polygon points="141.33,128 228.33,215 141.33,302 54.33,215" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
-  <text x="141.33" y="215" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">Aaa</text>
+  <polygon points="138,128 225,215 138,302 51,215" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="138" y="215" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">Aaa</text>
 </g>
 <g class="node" data-id="B" data-label="B" data-shape="rectangle">
   <rect x="40" y="40" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
@@ -263,27 +263,27 @@ exports[`decision with a parallel pair plus a third branch keeps three direct ed
   }
 </style>
 <defs>
-  <marker id="zmbov866-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+  <marker id="zm16tim6l-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
-  <marker id="zmbov866-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+  <marker id="zm16tim6l-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
 </defs>
-<path class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 170.5 83.5 L 231.38 83.5 Q 234 83.5, 234 86.13 L 234 86.13 Q 234 88.75, 236.63 88.75 L 254 88.75" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmbov866-arrowhead)" />
-<path class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 214 127 L 226.93 127 Q 234 127, 234 119.93 L 234 111.82 Q 234 104.75, 241.07 104.75 L 254 104.75" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmbov866-arrowhead)" />
-<path class="edge" data-from="A" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 170.5 170.5 L 226.93 170.5 Q 234 170.5, 234 177.57 L 234 177.68 Q 234 184.75, 241.07 184.75 L 254 184.75" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmbov866-arrowhead)" />
+<path class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 175.5 88.5 L 231.79 88.5 Q 234 88.5, 234 90.71 L 234 90.71 Q 234 92.92, 236.21 92.92 L 254 92.92" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm16tim6l-arrowhead)" />
+<path class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 214 127 L 226.93 127 Q 234 127, 234 119.93 L 234 109.32 Q 234 102.25, 241.07 102.25 L 254 102.25" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm16tim6l-arrowhead)" />
+<path class="edge" data-from="A" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 175.5 165.5 L 226.93 165.5 Q 234 165.5, 234 172.57 L 234 178.51 Q 234 185.58, 241.07 185.58 L 254 185.58" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm16tim6l-arrowhead)" />
 <g class="node" data-id="A" data-label="Aaa" data-shape="diamond">
   <polygon points="127,40 214,127 127,214 40,127" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
   <text x="127" y="127" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">Aaa</text>
 </g>
 <g class="node" data-id="B" data-label="B" data-shape="rectangle">
-  <rect x="254" y="72.75" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
-  <text x="330" y="96.75" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">B</text>
+  <rect x="254" y="73.58" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="330" y="97.58" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">B</text>
 </g>
 <g class="node" data-id="C" data-label="Ccc" data-shape="rectangle">
-  <rect x="254" y="160.75" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
-  <text x="330" y="184.75" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">Ccc</text>
+  <rect x="254" y="161.58" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="330" y="185.58" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">Ccc</text>
 </g>
 </svg>"
 `;
@@ -331,19 +331,19 @@ exports[`decision with a parallel pair plus a third branch keeps three direct ed
   }
 </style>
 <defs>
-  <marker id="zm1ot8fwt-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+  <marker id="zmhnykkj-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
-  <marker id="zm1ot8fwt-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+  <marker id="zmhnykkj-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
 </defs>
-<path class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 97.83 170.5 L 97.83 230.42 Q 97.83 234, 94.25 234 L 94.25 234 Q 90.67 234, 90.67 237.58 L 90.67 254" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1ot8fwt-arrowhead)" />
-<path class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 141.33 214 L 141.33 254" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1ot8fwt-arrowhead)" />
-<path class="edge" data-from="A" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 184.83 170.5 L 184.83 226.93 Q 184.83 234, 191.9 234 L 300.93 234 Q 308 234, 308 241.07 L 308 254" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1ot8fwt-arrowhead)" />
+<path class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 99.5 175.5 L 99.5 231.25 Q 99.5 234, 96.75 234 L 96.75 234 Q 94 234, 94 236.75 L 94 254" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmhnykkj-arrowhead)" />
+<path class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 138 214 L 138 254" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmhnykkj-arrowhead)" />
+<path class="edge" data-from="A" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 176.5 175.5 L 176.5 226.93 Q 176.5 234, 183.57 234 L 300.93 234 Q 308 234, 308 241.07 L 308 254" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmhnykkj-arrowhead)" />
 <g class="node" data-id="A" data-label="Aaa" data-shape="diamond">
-  <polygon points="141.33,40 228.33,127 141.33,214 54.33,127" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
-  <text x="141.33" y="127" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">Aaa</text>
+  <polygon points="138,40 225,127 138,214 51,127" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="138" y="127" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">Aaa</text>
 </g>
 <g class="node" data-id="B" data-label="B" data-shape="rectangle">
   <rect x="40" y="254" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
