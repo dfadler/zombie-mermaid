@@ -31,7 +31,7 @@ exports[`four edges between two decisions, two each way > snapshots SVG and ASCI
   /  \\               /  \\  
   /  \\               /  \\  
  /    \\             /    \\ 
-< qVv  >  0A       < 60P  >
+< qVv  >  0AAA     < 60P  >
 <      ><---------><      >
  \\    /             \\    / 
   \\  /               \\  /  
@@ -44,7 +44,7 @@ exports[`four edges between two decisions, two each way > snapshots SVG and ASCI
   /  \\               /  \\  
   /  \\               /  \\  
  /    \\             /    \\ 
-< 60P  >       0A  < qVv  >
+< 60P  >     AA0A  < qVv  >
 <      ><---------><      >
  \\    /             \\    / 
   \\  /               \\  /  
