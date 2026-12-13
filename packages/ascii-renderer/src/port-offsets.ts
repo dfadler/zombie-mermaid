@@ -2242,7 +2242,7 @@ function separateFanIns(
 ): Map<AsciiEdge, Landing> {
   const groups = new Map<string, AsciiEdge[]>()
   for (const [edge, { r, e }] of runs) {
-    if (!e || r.end?.axis !== 'v' || r.end.side !== 'top') continue
+    if (!e || !r.end || (r.end.axis === 'v' && r.end.side !== 'top')) continue
     const group = groups.get(e) ?? []
     group.push(edge)
     groups.set(e, group)
@@ -2253,6 +2253,13 @@ function separateFanIns(
     if (group.length < 2) continue
     if ([...slots].some(([k, m]) => m.fixed && portOf(k) === port)) continue
     if (new Set(group.map((g) => g.from)).size < 2) continue
+    // Side faces (LR/RL) keep their shared trunk unless an edge is labelled:
+    // two labels on one stroke read as one edge (#3258).
+    if (
+      runs.get(group[0]!)!.r.end!.axis === 'h' &&
+      !group.some((g) => g.text.length > 0)
+    )
+      continue
     // A port that also sends an edge up (#2100): the cells those ends hold
     // stay where `offsets` put them, and the fan-in lands beyond them.
     const held =
@@ -2275,6 +2282,11 @@ function landFanIn(
   out: Map<AsciiEdge, Landing>,
   crowded?: { held: number[]; own: number },
 ): void {
+  // A top face takes its strokes along x and its legs along rows; a side face
+  // (LR/RL) takes them along y and its legs along columns (#3258).
+  const h = runs.get(group[0]!)!.r.end!.axis === 'h'
+  const across = (c: { x: number; y: number }): number => (h ? c.y : c.x)
+  const depth = (c: { x: number; y: number }): number => (h ? c.x : c.y)
   // Which side each edge comes from, and how far its lane is from the port.
   const info = group.map((edge) => {
     const { r } = runs.get(edge)!
@@ -2283,14 +2295,14 @@ function landFanIn(
     const before = p[end.from - 1]
     const lane = p[end.from - 2]
     const bent = !r.straight && before !== undefined
-    const from = bent ? sign(before.x - end.cell.x) : 0
+    const from = bent ? sign(across(before) - across(end.cell)) : 0
     return {
       edge,
       r,
       end,
       bent,
       from,
-      dist: bent ? Math.abs(before.x - end.cell.x) : 0,
+      dist: bent ? Math.abs(across(before) - across(end.cell)) : 0,
       lane,
     }
   })
@@ -2298,9 +2310,15 @@ function landFanIn(
     if (!m.bent) continue
     const k = m.edge.path[m.end.from]!
     const l = m.edge.path[m.end.from - 1]!
-    // Only a plain lane, leg and stem can move: a vertical lane into a
-    // horizontal leg into the stem.
-    if (l.y !== k.y || m.from === 0 || m.lane?.x !== l.x) return
+    // Only a plain lane, leg and stem can move: a lane across the face into
+    // a leg along it into the stem.
+    if (
+      depth(l) !== depth(k) ||
+      m.from === 0 ||
+      m.lane === undefined ||
+      across(m.lane) !== across(l)
+    )
+      return
   }
   const order = [
     ...info.filter((m) => m.from < 0).sort((a, b) => b.dist - a.dist),
@@ -2359,21 +2377,60 @@ function landFanIn(
   // Rows: bent edges from one side take a row each, stacked up from the one
   // just above the arrowheads, the nearer lane highest. Sitting low keeps the
   // legs clear of the sources' own legs in the gap above.
-  const borderY = order[0]!.end.node.drawingCoord!.y
+  const first = order[0]!.end
+  const nodeAt = first.node.drawingCoord!
+  // Legs sit between the lanes and the face: before it on a top or left face,
+  // after it on a right one.
+  const dir = first.side === 'right' ? 1 : -1
+  const borderY = h
+    ? nodeAt.x + (dir > 0 ? first.node.drawing!.length - 1 : 0)
+    : nodeAt.y
   const dys = new Map<AsciiEdge, number>()
   for (const side of [-1, 1]) {
     const mine = order.filter((m) => m.bent && m.from === side)
     mine.sort((a, b) => a.dist - b.dist)
     for (const [i, m] of mine.entries()) {
       const row =
-        borderY - STROKE_SPACING - STROKE_SPACING * (mine.length - 1 - i)
-      const was = gridToDrawingCoord(graph, m.edge.path[m.end.from]!).y
+        borderY +
+        dir * (STROKE_SPACING + STROKE_SPACING * (mine.length - 1 - i))
+      const was = depth(gridToDrawingCoord(graph, m.edge.path[m.end.from]!))
       const dy = row - was
-      const top = gridToDrawingCoord(graph, m.lane!).y + STROKE_SPACING
+      const top = depth(gridToDrawingCoord(graph, m.lane!))
       // Stay out of a frame the leg was not already inside.
       const inFrame = (y: number): boolean =>
-        graph.subgraphs.some((sg) => y > sg.minY && y < sg.maxY)
-      if (row < top || (inFrame(row) && !inFrame(was))) return
+        graph.subgraphs.some((sg) =>
+          h ? y > sg.minX && y < sg.maxX : y > sg.minY && y < sg.maxY,
+        )
+      // A side-face leg must not sit on a frame's wall column either: it would
+      // read as part of the wall.
+      const onWall = (x: number): boolean =>
+        h && graph.subgraphs.some((sg) => x === sg.minX || x === sg.maxX)
+      if (
+        -dir * (row - top) < STROKE_SPACING ||
+        (inFrame(row) && !inFrame(was)) ||
+        (onWall(row) && !onWall(was))
+      )
+        return
+      // Moving a side-face leg stretches its lane along its own row: leave the
+      // group merged when that stretch would cross a node (#3258).
+      if (h) {
+        const laneY = across(gridToDrawingCoord(graph, m.lane!))
+        const [x0, x1] = was < row ? [was, row] : [row, was]
+        const crosses = graph.nodes.some((n) => {
+          const at = n.drawingCoord
+          const d = n.drawing
+          return (
+            at &&
+            d &&
+            n !== m.end.node &&
+            laneY >= at.y &&
+            laneY < at.y + (d[0]?.length ?? 0) &&
+            x1 >= at.x &&
+            x0 < at.x + d.length
+          )
+        })
+        if (crosses) return
+      }
       dys.set(m.edge, dy)
     }
   }
@@ -2385,8 +2442,8 @@ function landFanIn(
       return
     }
     const points = m.edge.path.map(() => ({ x: 0, y: 0 }))
-    points[m.end.from - 1]!.y = dy
-    points[m.end.from]!.y = dy
+    points[m.end.from - 1]![h ? 'x' : 'y'] = dy
+    points[m.end.from]![h ? 'x' : 'y'] = dy
     out.set(m.edge, { end: o, points })
   })
 }

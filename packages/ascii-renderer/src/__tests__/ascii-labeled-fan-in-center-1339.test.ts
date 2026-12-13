@@ -74,15 +74,17 @@ describe('labeled fan-in centered between its parents (#1339)', () => {
   })
 
   describe('keeps the first-parent slot', () => {
-    it('in LR, where the entry face collides with the child own out-edge', () => {
+    // #3258: LR no longer keeps the first-parent slot. Each edge lands on its own
+    // cell of A's face, so A sits between X and Y as in mermaid@12.3.0.
+    it('not in LR: each edge lands on its own cell, so A is centered', () => {
       const lines = render('graph LR\n  X -->|one| A\n  Y -->|two| A')
       const text = lines.join('\n')
       expect(text).toContain('one')
       expect(text).toContain('two')
-      // A sits on X's row (the first parent), not between X and Y.
       const xRow = lines.findIndex((l) => l.includes(' X '))
+      const yRow = lines.findIndex((l) => l.includes(' Y '))
       const aRow = lines.findIndex((l) => l.includes(' A '))
-      expect(aRow).toBe(xRow)
+      expect(Math.abs(aRow - (xRow + yRow) / 2)).toBeLessThanOrEqual(1)
     })
 
     it('when a parent also feeds another node', () => {
