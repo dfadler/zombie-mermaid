@@ -15,6 +15,7 @@ import { convertToAsciiGraph } from '../converter.ts'
 import { createMapping, gridToDrawingCoord } from '../grid.ts'
 import { planClusterExits } from '../cluster-boundary.ts'
 import { determinePath } from '../edge-routing.ts'
+import { drawArrow } from '../draw-arrows.ts'
 import type { AsciiConfig } from '../types.ts'
 
 const render = (src: string, opts: Record<string, unknown> = {}): string[] =>
@@ -830,5 +831,14 @@ describe('cluster-exit anchoring: shape of the whole composite-states render', (
     // straight-ahead `done` is the one that must leave it.
     expect(rows[0]).not.toBe(rows[1])
     expect(rows[0]).not.toBe(rows[2])
+  })
+})
+
+describe('a cluster exit whose path collapsed to one point (#3278)', () => {
+  it('draws without a wall start, as it did before the fallback', () => {
+    const graph = layout('flowchart TD\n  subgraph S\n    a\n  end\n  S --> C\n')
+    const edge = graph.edges.find((e) => e.clusterSource)!
+    edge.path = [edge.path[0]!]
+    expect(() => drawArrow(graph, edge)).not.toThrow()
   })
 })
