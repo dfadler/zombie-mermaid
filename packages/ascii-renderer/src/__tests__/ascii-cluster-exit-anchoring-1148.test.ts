@@ -836,7 +836,9 @@ describe('cluster-exit anchoring: shape of the whole composite-states render', (
 
 describe('a cluster exit whose path collapsed to one point (#3278)', () => {
   it('draws without a wall start, as it did before the fallback', () => {
-    const graph = layout('flowchart TD\n  subgraph S\n    a\n  end\n  S --> C\n')
+    const graph = layout(
+      'flowchart TD\n  subgraph S\n    a\n  end\n  S --> C\n',
+    )
     const edge = graph.edges.find((e) => e.clusterSource)!
     edge.path = [edge.path[0]!]
     expect(() => drawArrow(graph, edge)).not.toThrow()
