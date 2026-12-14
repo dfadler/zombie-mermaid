@@ -3,7 +3,7 @@
 Places where zombie-mermaid renders or parses differently from mermaid.js and the
 difference is either intentional or not yet fixed. The reference is the pinned
 `mermaid` devDependency (12.3.0), rendered headless through
-`scripts/lib/real-mermaid.ts`; GitHub renders 12.2.0 and mermaid.live 12.3.0 (see the
+`scripts/lib/real-mermaid.ts`; GitHub renders 12.3.0 (the pin) and mermaid.live 12.4.1 (see the
 table below; `tsx scripts/lib/renderer-versions.ts` re-reads both).
 The pin moved from 11.17.2 in the bump that added this note, and entries not
 listed below as re-checked were measured on 11.17.2: other versions may differ.
@@ -11,22 +11,31 @@ The "Labeled Fan-In (LR)" mirrored-order entry that used to sit under layout
 tie-breaks was removed after a re-check: on 12.1.0 mermaid and zombie-mermaid agree
 (100% / 100%, it was 17% on 11.17.2).
 
-## Which mermaid each surface renders (re-read 2026-11-10, #2830)
+## Which mermaid each surface renders (re-read 2026-12-14, #3242)
 
-| Surface                        | mermaid | Default layout | Evidence                                                                                                                                      |
-| ------------------------------ | ------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pinned oracle (`package.json`) | 12.3.0  | ELK            | `mermaid.mermaidAPI.getConfig().layout` is `elk` headless                                                                                     |
-| GitHub ` ```mermaid ` blocks   | 12.2.0  | ELK (config)   | Renderer bundle `viewscreen.githubusercontent.com/static/assets/mermaidMarkdown-*.js` calls `renderer.draw(e, t, "12.2.0")` (read 2026-11-09) |
-| mermaid.live                   | 12.3.0  | ELK            | Its `/_app/immutable` chunk calls `renderer.draw(n, e, \`12.3.0\`, y)` (read 2026-11-10); it was 12.2.0 on 2026-11-08                         |
+| Surface                        | mermaid | Default layout | Evidence                                                                                                                                                                                      |
+| ------------------------------ | ------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pinned oracle (`package.json`) | 12.3.0  | ELK            | `mermaid.mermaidAPI.getConfig().layout` is `elk` headless                                                                                                                                     |
+| GitHub ` ```mermaid ` blocks   | 12.3.0  | ELK (config)   | Renderer bundle `viewscreen.githubusercontent.com/static/assets/mermaidMarkdown-20b4b27cacbfaf2217dc.js` calls `renderer.draw(e, t, "12.3.0")` (read 2026-12-14); it was 12.2.0 on 2026-11-09 |
+| mermaid.live                   | 12.4.1  | ELK            | Its `/_app/immutable` chunk calls `renderer.draw` with `12.4.1` (read 2026-12-14 by `scripts/lib/renderer-versions.ts`); it was 12.3.0 on 2026-11-10 and 12.2.0 on 2026-11-08                 |
 
 GitHub's renderer sits in a cross-origin iframe and its bundle reports `version:"0.0.0"`, so read
 the version literal passed to `renderer.draw`. Identifier fingerprints (`upperCaseDirection`,
 `isUnconnected`) are not version markers: an earlier check used them, found them absent, and
 wrongly concluded 12.1.0 (#2976). 12.1.0 and 12.2.0 place the dense
 samples identically (gallery "Dense Duplicate Edges" TD and LR, and the #2160 sample 3
-with and without `n0["n0"]`/`n1["n1"]` declarations), so either version is a valid target on
-both surfaces; `layout: dagre` places them differently. Re-run the check when the pin
+with and without `n0["n0"]`/`n1["n1"]` declarations); `layout: dagre` places them
+differently. That comparison covers 12.1.0 and 12.2.0 only. Re-run the check when the pin
 moves; `tsx scripts/lib/mermaid-pin-freshness.ts` prints the last versions seen.
+
+The pin stays at 12.3.0 while mermaid.live runs 12.4.1 (#3242). Compared through
+`scripts/lib/oracle-layout.ts` on 2026-12-14 (mermaid 12.4.1 installed in an empty scratch
+directory, 12.4.1 published 2026-12-01): mermaid.live 12.4.1 differs from the pin by at most
+5.6 px on the 59 flowchart samples checked (56 identical to under 0.01 px; three LR
+parallel-edge samples differ: "Dense Duplicate Edges (LR)" by up to 3.24 px on a node centre
+and 5.6 px on an edge point, "Labeled Fan-In (LR)" and "Five Parallel Edges with Reciprocals
+(LR)" by up to 4.67 px on edge points). Other diagram types were not compared, nor SVG styling
+or text.
 
 ### Re-verifying
 
@@ -304,7 +313,7 @@ differently in mermaid itself.
 
 ## Gantt charts
 
-Checked on mermaid 12.3.0 (npm `latest`; mermaid.live's 12.2.0 renders the same
+Checked on mermaid 12.3.0 (npm `latest`; mermaid.live's 12.2.0 at the time rendered the same
 figures). `pnpm run gantt:oracle` renders every `Gantt:` sample through real mermaid
 and compares exclude ranges, stripes, bars, task-label rows and classes, axis ticks
 and labels, section labels and the title with `layoutGantt` at the same width; they
@@ -435,7 +444,7 @@ above.
 ## ASCII: a self-loop sits on the flow-side faces, not where mermaid puts it
 
 Not fixed ([#2101](https://github.com/dfadler/zombie-mermaid/issues/2101)). Mermaid
-12.1.0 and 12.2.0 (and mermaid.live, which runs 12.2.0) draw `a --> a` as a small loop on
+12.1.0 and 12.2.0 (and mermaid.live, which ran 12.2.0 when checked) draw `a --> a` as a small loop on
 the node's **left** face in `TD` and `BT`, and on its **top** face in `LR` and `RL`,
 alone or beside other edges. The ASCII renderer draws it on the flow-side faces: out of
 the bottom and back in at the right in `TD`/`BT`, out of the right and back in at the
@@ -789,7 +798,7 @@ has no pixel units, so these keys do nothing there.
 ## Architecture ASCII labels ([#2678](https://github.com/dfadler/zombie-mermaid/issues/2678))
 
 Checked against mermaid 12.3.0 (headless, `scripts/lib/real-mermaid.ts`) for the gallery architecture samples and the
-fork-fix architecture sources; not checked on GitHub (renders 12.2.0) or mermaid.live.
+fork-fix architecture sources; not checked on GitHub (renders 12.3.0, the pin, as of 2026-12-14) or mermaid.live (12.4.1).
 
 - **Every service and group title is drawn.** An icon mermaid has no art for (`general-94`'s `not-a-real-icon`) shows its
   `?` as the first line of the box, above the label, where mermaid puts the glyph above the text. Known icons
@@ -964,7 +973,7 @@ differently in mermaid itself.
 
 ## Gantt charts
 
-Checked on mermaid 12.3.0 (npm `latest`; mermaid.live's 12.2.0 renders the same
+Checked on mermaid 12.3.0 (npm `latest`; mermaid.live's 12.2.0 at the time rendered the same
 figures). `pnpm run gantt:oracle` renders every `Gantt:` sample through real mermaid
 and compares exclude ranges, stripes, bars, task-label rows and classes, axis ticks
 and labels, section labels and the title with `layoutGantt` at the same width; they
@@ -1095,7 +1104,7 @@ above.
 ## ASCII: a self-loop sits on the flow-side faces, not where mermaid puts it
 
 Not fixed ([#2101](https://github.com/dfadler/zombie-mermaid/issues/2101)). Mermaid
-12.1.0 and 12.2.0 (and mermaid.live, which runs 12.2.0) draw `a --> a` as a small loop on
+12.1.0 and 12.2.0 (and mermaid.live, which ran 12.2.0 when checked) draw `a --> a` as a small loop on
 the node's **left** face in `TD` and `BT`, and on its **top** face in `LR` and `RL`,
 alone or beside other edges. The ASCII renderer draws it on the flow-side faces: out of
 the bottom and back in at the right in `TD`/`BT`, out of the right and back in at the
@@ -1449,7 +1458,7 @@ has no pixel units, so these keys do nothing there.
 ## Architecture ASCII labels ([#2678](https://github.com/dfadler/zombie-mermaid/issues/2678))
 
 Checked against mermaid 12.3.0 (headless, `scripts/lib/real-mermaid.ts`) for the gallery architecture samples and the
-fork-fix architecture sources; not checked on GitHub (renders 12.2.0) or mermaid.live.
+fork-fix architecture sources; not checked on GitHub (renders 12.3.0, the pin, as of 2026-12-14) or mermaid.live (12.4.1).
 
 - **Every service and group title is drawn.** An icon mermaid has no art for (`general-94`'s `not-a-real-icon`) shows its
   `?` as the first line of the box, above the label, where mermaid puts the glyph above the text. Known icons
@@ -1572,8 +1581,9 @@ accelerators, comments, front matter).
   900 x 600 and no grid is drawn). This library has no site-config option, so they are not applied. `size [w, h]`
   in the source is honoured, as in mermaid. `showGrid` defaults to off in mermaid too.
 - **Degenerate links.** Two nodes on one spot draw no link; mermaid writes `NaN` coordinates.
-- **Not checked.** mermaid.live (12.2.0 today) and a GitHub block were not compared; both are
-  older than 12.3.0, so the pin's agreement with 12.3.0 is the reference.
+- **Not checked.** mermaid.live and a GitHub block were not compared when this was written (mermaid.live ran 12.2.0
+  and GitHub 12.2.0 then; by 2026-12-14 GitHub runs 12.3.0, the pin, and mermaid.live 12.4.1), so the pin's agreement
+  with 12.3.0 is the reference.
 - **ASCII.** Mermaid has no ASCII output; the grid layout is this library's own.
 
 ## Sankey diagrams
