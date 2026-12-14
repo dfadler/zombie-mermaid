@@ -100,6 +100,9 @@ export function analyzeEdgeBundles(graph: AsciiGraph): EdgeBundle[] {
     // Skip self-loops and already bundled edges
     if (edge.from === edge.to) continue
     if (bundledEdges.has(edge)) continue
+    // With ELK hints, an edge that lands stroke by stroke keeps a port of its own at its
+    // source too: a shared trunk would carry it onto the cell another end lands on (#3288).
+    if (graph.edgeHints && isStrokeFanIn(graph, edge)) continue
 
     const existing = edgesBySource.get(edge.from) ?? []
     existing.push(edge)

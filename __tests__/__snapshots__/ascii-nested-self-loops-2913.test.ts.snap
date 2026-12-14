@@ -313,12 +313,12 @@ exports[`duplicate self-loops nest (#2913) > BT: 3 loops on a middle node, with 
        │ c │  
        │   │  
        └───┘  
-         ▲    
-         │    
-         ├───┐
-         │   │
-         │   │
-       ┌─┴─┐ │
+        ▲ ▲   
+        │ └──┐
+        │    │
+        │    │
+        │    │
+       ┌┴──┐ │
  ┌────►│   │ │
  │     │   │ │
  │ ┌──►│   │ │
@@ -331,12 +331,12 @@ exports[`duplicate self-loops nest (#2913) > BT: 3 loops on a middle node, with 
  │     │   │ │
  └─────┤   │ │
        └───┘ │
-         ▲   │
-         │   │
-         ├───┘
-         │    
-         │    
-       ┌─┴─┐  
+        ▲    │
+        │    │
+        │ ┌──┘
+        │ │   
+        │ │   
+       ┌┴─┴┐  
        │   │  
        │ a │  
        │   │  
@@ -1438,12 +1438,12 @@ exports[`duplicate self-loops nest (#2913) > TD: 3 loops on a middle node, with 
        │   │  
        │ a │  
        │   │  
-       └─┬─┘  
-         │    
-         │    
-         ├───┐
-         │   │
-         ▼   │
+       └┬─┬┘  
+        │ │   
+        │ │   
+        │ └──┐
+        │    │
+        ▼    │
        ┌───┐ │
  ┌─────┤   │ │
  │     │   │ │
@@ -1456,12 +1456,12 @@ exports[`duplicate self-loops nest (#2913) > TD: 3 loops on a middle node, with 
  │ └──►│   │ │
  │     │   │ │
  └────►│   │ │
-       └─┬─┘ │
-         │   │
-         │   │
-         ├───┘
-         │    
-         ▼    
+       └┬──┘ │
+        │    │
+        │    │
+        │    │
+        │ ┌──┘
+        ▼ ▼   
        ┌───┐  
        │   │  
        │ c │  
