@@ -120,8 +120,16 @@ function analyse(graph: AsciiGraph, group: AsciiEdge[]): FanGroup | null {
     (bendOf(graph, e) ?? 0) >= FAN_MIN_BEND
   const split = splitSiblings(group.map(goesRound))
   if (!split) return null
-  const over = group.slice(0, split.over)
-  const under = group.slice(group.length - split.under)
+  let over = group.slice(0, split.over)
+  let under = group.slice(group.length - split.under)
+  // A lone middle sibling that real draws as a bump round the middle of the
+  // target (a hint bend below the round threshold, not the jog the provider
+  // drops) takes the innermost run of the side with fewer siblings.
+  const middle = group.slice(split.over, group.length - split.under)
+  if (middle.length === 1 && bendOf(graph, middle[0]!) !== undefined) {
+    if (over.length < under.length) over = [...over, middle[0]!]
+    else under = [middle[0]!, ...under]
+  }
 
   // Another exit of the cluster, to a target further on, drops beside the
   // cluster before any of the fan's, so the fan's rises give way to it: below
