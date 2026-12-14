@@ -844,3 +844,28 @@ describe('a cluster exit whose path collapsed to one point (#3278)', () => {
     expect(() => drawArrow(graph, edge)).not.toThrow()
   })
 })
+
+describe('the label of an exit drawn from the wall stays on the drawn stroke (#3278)', () => {
+  const src = 'flowchart TD\n  subgraph S\n    a\n  end\n  S -->|x| C\n'
+  const rows = (paddingY: number) => {
+    const lines = render(src, { paddingY })
+    return {
+      lines,
+      wall: lines.findIndex((l) => l.startsWith('└')),
+      label: lines.findIndex((l) => /\bx\b/.test(l)),
+    }
+  }
+
+  it('with room, the stroke starts on the wall and the label sits below it', () => {
+    const { wall, label } = rows(5)
+    expect(wall).toBeGreaterThan(0)
+    expect(label).toBeGreaterThan(wall)
+  })
+
+  it('with a gap too short for the label, the stroke keeps its member start and the wall row stays a wall', () => {
+    const { lines, wall, label } = rows(3)
+    expect(label).toBeGreaterThan(0)
+    expect(label).not.toBe(wall)
+    expect(lines[wall]).toMatch(/^└─+[┬┼]─+┘$/)
+  })
+})

@@ -280,6 +280,10 @@ function unplannedWallStart(
     ? [start.x, next.x, sg.maxX]
     : [start.y, next.y, sg.maxY]
   if (!(a < wall && wall < b)) return undefined
+  // A label on the first leg of a vertical flow needs a row of its own between
+  // the wall and the stroke's end, clear of both: a shorter gap keeps the
+  // member start, where the label sits beside the stroke as it did.
+  if (!lr && edge.text !== '' && b - wall < 3) return undefined
   return lr
     ? { x: wall, y: start.y + shift.y }
     : { x: start.x + shift.x, y: wall }
