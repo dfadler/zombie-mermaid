@@ -169,7 +169,7 @@ describe('cluster-exit anchoring: engagement and fallbacks', () => {
     expect(plan!.edges.size).toBe(2)
   })
 
-  it('single-exit cluster: untouched, byte-identical to the pre-#1148 render', () => {
+  it('single-exit cluster: no plan, and the exit starts on the wall (#3278), not on the member', () => {
     const src = `flowchart TD
   subgraph S
     a
@@ -190,9 +190,9 @@ describe('cluster-exit anchoring: engagement and fallbacks', () => {
         '│ │   │ │',
         '│ │ a ├─┼─────┐',
         '│ │   │ │     │',
-        '│ └─┬─┘ │     │',
-        '│   │   │     │',
-        '└───┼───┘     │',
+        '│ └───┘ │     │',
+        '│       │     │',
+        '└───┬───┘     │',
         '    │         │',
         '    │         │',
         '    ▼         ▼',
@@ -703,7 +703,7 @@ describe('chain-overlap threshold only tightens for engaged cluster exits', () =
     const graph = layout(SINGLE_EXIT)
     expect(graph.clusterExitPlans).toBeUndefined()
     const out = render(SINGLE_EXIT).join('\n')
-    expect(out).toContain('│ a1 ├')
+    expect(out).toContain('│ a1 │ ├──►')
     expect(out).not.toContain('a┌')
   })
 })

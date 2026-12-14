@@ -81,6 +81,13 @@ describe('cluster exit siblings go round the target (#2886)', () => {
         expect(bends[0]!).toBeGreaterThanOrEqual(bends[over - 1]!)
       })
 
+      it(`${name} ${dir}: every stroke starts on the cluster's wall, none crosses it (#3278)`, () => {
+        const lines = draw(src).split('\n')
+        // A stroke through the wall would draw a cross; one leaving the member would break its border.
+        expect(lines.some((l) => l.includes('┼'))).toBe(false)
+        expect(lines.some((l) => /│ a │/.test(l))).toBe(true)
+      })
+
       it(`${name} ${dir}: snapshots SVG and ASCII`, () => {
         expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
         expect(draw(src)).toMatchSnapshot('ascii-hints')
@@ -163,7 +170,7 @@ describe('cluster exit siblings go round the target (#2886)', () => {
     const lines = draw(src).split('\n')
     const early = lines.find((l) => l.includes('early'))!
     // The first sibling leaves the wall and rises in the fan's rise column.
-    const rise = lines.find((l) => l.includes('├─┼'))!.lastIndexOf('┘')
+    const rise = lines.find((l) => l.includes('├─┘'))!.lastIndexOf('┘')
     expect(rise).toBeGreaterThan(0)
     expect(early.indexOf('┌')).toBe(rise)
   })
