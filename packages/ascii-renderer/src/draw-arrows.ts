@@ -246,8 +246,9 @@ function clusterWallStart(
   edge: AsciiEdge,
 ): DrawingCoord | undefined {
   const sg = edge.clusterSource
-  if (!sg || graph.clusterExitPlans?.get(sg)?.edges.has(edge) !== true) {
-    return undefined
+  if (!sg) return undefined
+  if (graph.clusterExitPlans?.get(sg)?.edges.has(edge) !== true) {
+    return unplannedWallStart(graph, edge, sg)
   }
   // An engaged exit's path is the stub then the outside leg: >= 2 points.
   const start = gridToDrawingCoord(graph, edge.path[0]!)
@@ -255,6 +256,37 @@ function clusterWallStart(
   return graph.config.graphDirection === 'LR'
     ? { x: sg.maxX, y: landing ?? start.y }
     : { x: landing ?? start.x, y: sg.maxY }
+}
+
+/**
+ * The wall start of an exit the planner did not engage (a sibling fan, a lone
+ * exit): mermaid@12.3.0 starts every edge of a cluster on its border, so a
+ * first leg that runs along the flow past the flow-side wall begins on the
+ * wall, in the leg's own row (column), at the port shift the leg is drawn at,
+ * not on the stand-in's face (#3278). Undefined when the first leg turns
+ * before the wall or runs against the flow.
+ */
+function unplannedWallStart(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  sg: AsciiSubgraph,
+): DrawingCoord | undefined {
+  if (edge.path.length < 2) return undefined
+  const lr = graph.config.graphDirection === 'LR'
+  const shift = edgePointShifts(graph, edge)?.[0] ?? { x: 0, y: 0 }
+  const start = gridToDrawingCoord(graph, edge.path[0]!)
+  const next = gridToDrawingCoord(graph, edge.path[1]!)
+  const [a, b, wall] = lr
+    ? [start.x, next.x, sg.maxX]
+    : [start.y, next.y, sg.maxY]
+  if (!(a < wall && wall < b)) return undefined
+  // A label on the first leg of a vertical flow needs a row of its own between
+  // the wall and the stroke's end, clear of both: a shorter gap keeps the
+  // member start, where the label sits beside the stroke as it did.
+  if (!lr && edge.text !== '' && b - wall < 3) return undefined
+  return lr
+    ? { x: wall, y: start.y + shift.y }
+    : { x: start.x + shift.x, y: wall }
 }
 
 /**

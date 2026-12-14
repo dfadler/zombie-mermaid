@@ -15,6 +15,7 @@ import { convertToAsciiGraph } from '../converter.ts'
 import { createMapping, gridToDrawingCoord } from '../grid.ts'
 import { planClusterExits } from '../cluster-boundary.ts'
 import { determinePath } from '../edge-routing.ts'
+import { drawArrow } from '../draw-arrows.ts'
 import type { AsciiConfig } from '../types.ts'
 
 const render = (src: string, opts: Record<string, unknown> = {}): string[] =>
@@ -169,7 +170,7 @@ describe('cluster-exit anchoring: engagement and fallbacks', () => {
     expect(plan!.edges.size).toBe(2)
   })
 
-  it('single-exit cluster: untouched, byte-identical to the pre-#1148 render', () => {
+  it('single-exit cluster: no plan, and the exit starts on the wall (#3278), not on the member', () => {
     const src = `flowchart TD
   subgraph S
     a
@@ -190,9 +191,9 @@ describe('cluster-exit anchoring: engagement and fallbacks', () => {
         '│ │   │ │',
         '│ │ a ├─┼─────┐',
         '│ │   │ │     │',
-        '│ └─┬─┘ │     │',
-        '│   │   │     │',
-        '└───┼───┘     │',
+        '│ └───┘ │     │',
+        '│       │     │',
+        '└───┬───┘     │',
         '    │         │',
         '    │         │',
         '    ▼         ▼',
@@ -703,7 +704,7 @@ describe('chain-overlap threshold only tightens for engaged cluster exits', () =
     const graph = layout(SINGLE_EXIT)
     expect(graph.clusterExitPlans).toBeUndefined()
     const out = render(SINGLE_EXIT).join('\n')
-    expect(out).toContain('│ a1 ├')
+    expect(out).toContain('│ a1 │ ├──►')
     expect(out).not.toContain('a┌')
   })
 })
@@ -830,5 +831,41 @@ describe('cluster-exit anchoring: shape of the whole composite-states render', (
     // straight-ahead `done` is the one that must leave it.
     expect(rows[0]).not.toBe(rows[1])
     expect(rows[0]).not.toBe(rows[2])
+  })
+})
+
+describe('a cluster exit whose path collapsed to one point (#3278)', () => {
+  it('draws without a wall start, as it did before the fallback', () => {
+    const graph = layout(
+      'flowchart TD\n  subgraph S\n    a\n  end\n  S --> C\n',
+    )
+    const edge = graph.edges.find((e) => e.clusterSource)!
+    edge.path = [edge.path[0]!]
+    expect(() => drawArrow(graph, edge)).not.toThrow()
+  })
+})
+
+describe('the label of an exit drawn from the wall stays on the drawn stroke (#3278)', () => {
+  const src = 'flowchart TD\n  subgraph S\n    a\n  end\n  S -->|x| C\n'
+  const rows = (paddingY: number) => {
+    const lines = render(src, { paddingY })
+    return {
+      lines,
+      wall: lines.findIndex((l) => l.startsWith('└')),
+      label: lines.findIndex((l) => /\bx\b/.test(l)),
+    }
+  }
+
+  it('with room, the stroke starts on the wall and the label sits below it', () => {
+    const { wall, label } = rows(5)
+    expect(wall).toBeGreaterThan(0)
+    expect(label).toBeGreaterThan(wall)
+  })
+
+  it('with a gap too short for the label, the stroke keeps its member start and the wall row stays a wall', () => {
+    const { lines, wall, label } = rows(3)
+    expect(label).toBeGreaterThan(0)
+    expect(label).not.toBe(wall)
+    expect(lines[wall]).toMatch(/^└─+[┬┼]─+┘$/)
   })
 })
