@@ -2921,7 +2921,7 @@ moves; `tsx scripts/lib/mermaid-pin-freshness.ts` prints the last versions seen.
 
 The pin stays at 12.3.0 while mermaid.live runs 12.4.1 (#3242). Compared through
 `scripts/lib/oracle-layout.ts` on 2026-12-14 (mermaid 12.4.1 installed in an empty scratch
-directory, 12.4.1 published 2026-12-01): mermaid.live 12.4.1 differs from the pin by at most
+directory, 12.4.1 published 2026-12-01): npm mermaid 12.4.1 (the version mermaid.live reports; the site's own bundle was not rendered) differs from the pin by at most
 5.6 px on the 59 flowchart samples checked (56 identical to under 0.01 px; three LR
 parallel-edge samples differ: "Dense Duplicate Edges (LR)" by up to 3.24 px on a node centre
 and 5.6 px on an edge point, "Labeled Fan-In (LR)" and "Five Parallel Edges with Reciprocals
@@ -3136,8 +3136,8 @@ workflow fails on a drift (`packages/svg-renderer/src/__tests__/quadrant-svg.tes
 pins the campaigns numbers). Colours (below) are not compared; empty quadrant labels are (checked on 12.3.0).
 
 - **Point colour.** Mermaid 12.2.0's default theme emits `fill="hsl(240, 100%, NaN%)"`
-  for every point without a `color`, which browsers drop, so mermaid.live and GitHub show
-  near-black dots. zombie-mermaid draws them in `var(--fg)`: the same dot on a light
+  for every point without a `color`, which browsers drop, so mermaid.live and GitHub showed
+  near-black dots (seen when they ran 12.2.0; not re-rendered on GitHub 12.3.0 or mermaid.live 12.4.1). zombie-mermaid draws them in `var(--fg)`: the same dot on a light
   theme, still visible on a dark one. A point's own `color`, `stroke-color` and
   `stroke-width` (or its class's) are drawn as written.
 - **Palette.** With no theme accent on a light background (the default), cell fills,
