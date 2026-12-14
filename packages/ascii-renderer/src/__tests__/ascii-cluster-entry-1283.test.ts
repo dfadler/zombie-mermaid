@@ -85,7 +85,7 @@ describe('ASCII: edges addressed to a subgraph end at its wall (#1283)', () => {
     // centered between its sources, so X's edge jogs down to its landing).
     expect(rows.filter((r) => /►│ [│ ]/.test(r))).toHaveLength(2)
     const yRow = rows.find((r) => r.includes('│ Y ├'))!
-    expect(yRow).toMatch(/│ Y ├go─+►│/)
+    expect(yRow).toMatch(/│ Y ├─go─+►│/)
   })
 
   it('keeps a direct edge to a member on ordinary routing', () => {

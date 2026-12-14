@@ -182,7 +182,7 @@ describe('issue #64: edge-routing crashes and layout bugs', () => {
       const topRow = out.split('\n').find((l) => l.includes('top*'))!
       // The connector must be immediately adjacent to Source's box — no
       // run of blank space between the border and the line/label.
-      expect(topRow).toMatch(/Source ├top\*/)
+      expect(topRow).toMatch(/Source ├─top\*/)
     })
   })
 })
