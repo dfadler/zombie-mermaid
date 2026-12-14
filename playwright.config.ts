@@ -36,6 +36,9 @@ export default defineConfig({
     // most of the time, but a real margin is better than relying on that.
     timeout: 15000,
     toHaveScreenshot: {
+      // The ASCII suite overrides this to zero tolerance on CI (see
+      // ASCII_PIXELS in ascii-samples.visual.test.ts); this applies to SVG
+      // everywhere and to ASCII off CI.
       // Font rasterization has genuine run-to-run jitter concentrated on
       // repeated text glyphs (confirmed by inspecting diff images: same
       // font/weight/color, a handful to a few hundred pixels of
