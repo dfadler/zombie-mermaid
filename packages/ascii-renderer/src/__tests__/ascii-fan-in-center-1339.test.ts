@@ -143,18 +143,20 @@ describe('LR centered fan-in routing', () => {
   // under their centers, drawing a vertical line joining A and B and
   // stretching their boxes. Each parent must leave through its right face and
   // join in the gap before the child.
+  // Mermaid@12.3.0 ends each parent on a cell of its own of the child's left
+  // face (A at y 75, B at y 85), so the trunk splits into two strokes (#3274).
   const GOLDEN = [
     '┌───┐',
     '│   │',
-    '│ A ├──┐',
-    '│   │  │',
-    '└───┘  │  ┌───┐',
-    '       │  │   │',
-    '       ├─►│ C │',
-    '       │  │   │',
-    '┌───┐  │  └───┘',
-    '│   │  │',
-    '│ B ├──┘',
+    '│ A ├───┐',
+    '│   │   │',
+    '└───┘   │ ┌───┐',
+    '        └►│   │',
+    '          │ C │',
+    '        ┌►│   │',
+    '┌───┐   │ └───┘',
+    '│   │   │',
+    '│ B ├───┘',
     '│   │',
     '└───┘',
   ]
@@ -163,18 +165,18 @@ describe('LR centered fan-in routing', () => {
     expect(render('graph LR\nA & B --> C')).toEqual(GOLDEN)
   })
 
-  it('has no bottom/top port on a parent and one arrowhead into the child', () => {
+  it('has no bottom/top port on a parent and one arrowhead per edge into the child', () => {
     const text = render('graph LR\nA & B --> C').join('\n')
     expect(text).not.toMatch(/[┬┴]/)
-    expect(text.match(/►/g)).toHaveLength(1)
+    expect(text.match(/►/g)).toHaveLength(2)
   })
 
   it('mirrors for RL: parents leave through their left face', () => {
     const text = render('graph RL\nA & B --> C').join('\n')
     expect(text).not.toMatch(/[┬┴]/)
-    expect(text.match(/◄/g)).toHaveLength(1)
-    expect(text).toMatch(/┌──┤ A │/)
-    expect(text).toMatch(/└──┤ B │/)
+    expect(text.match(/◄/g)).toHaveLength(2)
+    expect(text).toMatch(/┌───┤ A │/)
+    expect(text).toMatch(/└───┤ B │/)
   })
 
   it('routes a middle parent straight through the trunk', () => {

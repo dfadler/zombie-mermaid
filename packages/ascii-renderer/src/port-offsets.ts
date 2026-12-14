@@ -2313,11 +2313,15 @@ function separateFanIns(
     if (group.length < 2) continue
     if ([...slots].some(([k, m]) => m.fixed && portOf(k) === port)) continue
     if (new Set(group.map((g) => g.from)).size < 2) continue
-    // Side faces (LR/RL) keep their shared trunk unless an edge is labelled:
-    // two labels on one stroke read as one edge (#3258).
+    // Side faces (LR/RL) spread when an edge is labelled (two labels on one
+    // stroke read as one edge, #3258) or every edge is bent into the face with
+    // no port of its own: mermaid ends each on a cell of its own (#3274). A
+    // straight edge among them, or a bypass that holds its own ports
+    // (#2043), keeps the placing it has: neither's order is derived here.
     if (
       runs.get(group[0]!)!.r.end!.axis === 'h' &&
-      !group.some((g) => g.text.length > 0)
+      !group.some((g) => g.text.length > 0) &&
+      group.some((g) => g.ownPorts || g.faceLane || runs.get(g)!.r.straight)
     )
       continue
     // A port that also sends an edge up (#2100): the cells those ends hold
