@@ -3433,12 +3433,23 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
       : 0
   const gap = prefTo.x + side
   if (side !== 0 && prefFrom.y !== prefTo.y && (prefFrom.x - gap) * side > 0) {
-    edge.path = [
-      prefFrom,
-      { x: gap, y: prefFrom.y },
-      { x: gap, y: prefTo.y },
-      prefTo,
-    ]
+    // A start face above or below the source runs its first leg along the
+    // block's own row, through its text (#3282): step out of the face first.
+    const stepY = prefFrom.y + preferredDir.y - 1
+    const outOfBlock =
+      preferredDir.x === 1 &&
+      pathCells([prefFrom, { x: gap, y: prefFrom.y }])
+        .slice(1)
+        .some((c) => isCellInNodeBlock(edge.from, c))
+    edge.path = outOfBlock
+      ? [
+          prefFrom,
+          { x: prefFrom.x, y: stepY },
+          { x: gap, y: stepY },
+          { x: gap, y: prefTo.y },
+          prefTo,
+        ]
+      : [prefFrom, { x: gap, y: prefFrom.y }, { x: gap, y: prefTo.y }, prefTo]
     return
   }
   const plain = expandDiagonalSegments([prefFrom, prefTo])
