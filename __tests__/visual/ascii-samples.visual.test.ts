@@ -41,8 +41,11 @@ function slug(text: string): string {
 }
 
 // ASCII output is deterministic text, so on CI (the Linux baselines are the
-// authority) any differing pixel fails. Elsewhere the config's tolerance stays,
-// so environment drift on a developer machine does not fail local runs.
+// authority) any differing non-anti-aliased pixel fails. Playwright's
+// comparator (pixelmatch, includeAA false) does not count pixels it classifies
+// as anti-aliased, and no toHaveScreenshot option changes that. Elsewhere the
+// config's tolerance stays, so environment drift on a developer machine does
+// not fail local runs.
 const ASCII_PIXELS = process.env.CI
   ? { threshold: 0, maxDiffPixels: 0, maxDiffPixelRatio: 0 }
   : {}
