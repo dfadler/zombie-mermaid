@@ -3343,8 +3343,8 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
   // invariant lives in this function's control flow, not in Direction's
   // type, so it's narrowed explicitly at the routeEdge boundary rather than
   // trusted silently across the module.
-  const prefFrom = gridCoordDirection(requireGridCoord(edge.from), preferredDir)
-  const prefTo = gridCoordDirection(
+  let prefFrom = gridCoordDirection(requireGridCoord(edge.from), preferredDir)
+  let prefTo = gridCoordDirection(
     requireGridCoord(edge.to),
     preferredOppositeDir,
   )
@@ -3420,6 +3420,20 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
   // source — keeps every downstream consumer (drawing, label placement,
   // conflict detection, corner glyphs) working from the same axis-aligned
   // path instead of each needing its own diagonal-awareness.
+  // A target below and beyond the source in a horizontal flow, with no clear
+  // route out of the bottom face: leave the right face for the left face, as
+  // mermaid does (#3282).
+  const toLeftFace =
+    effectiveDir === 'LR' &&
+    dirEquals(preferredDir, Down) &&
+    dirEquals(preferredOppositeDir, Left)
+  if (toLeftFace) {
+    preferredDir = Right
+    ;[prefFrom, prefTo] = [
+      gridCoordDirection(requireGridCoord(edge.from), Right),
+      gridCoordDirection(requireGridCoord(edge.to), Left),
+    ]
+  }
   edge.startDir = preferredDir
   edge.endDir = preferredOppositeDir
   // A side-face port whose gap cell another edge already holds is sealed
@@ -3433,23 +3447,12 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
       : 0
   const gap = prefTo.x + side
   if (side !== 0 && prefFrom.y !== prefTo.y && (prefFrom.x - gap) * side > 0) {
-    // A start face above or below the source runs its first leg along the
-    // block's own row, through its text (#3282): step out of the face first.
-    const stepY = prefFrom.y + preferredDir.y - 1
-    const outOfBlock =
-      preferredDir.x === 1 &&
-      pathCells([prefFrom, { x: gap, y: prefFrom.y }])
-        .slice(1)
-        .some((c) => isCellInNodeBlock(edge.from, c))
-    edge.path = outOfBlock
-      ? [
-          prefFrom,
-          { x: prefFrom.x, y: stepY },
-          { x: gap, y: stepY },
-          { x: gap, y: prefTo.y },
-          prefTo,
-        ]
-      : [prefFrom, { x: gap, y: prefFrom.y }, { x: gap, y: prefTo.y }, prefTo]
+    edge.path = [
+      prefFrom,
+      { x: gap, y: prefFrom.y },
+      { x: gap, y: prefTo.y },
+      prefTo,
+    ]
     return
   }
   const plain = expandDiagonalSegments([prefFrom, prefTo])

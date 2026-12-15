@@ -32,7 +32,7 @@ const draw = (dir: string, hints: boolean): string => {
   }
 }
 
-describe('a route leaving a bottom face never runs over the source text (#3282)', () => {
+describe('a route below and beyond leaves the right face, not over the source text (#3282)', () => {
   for (const hints of [false, true]) {
     for (const dir of ['LR', 'RL']) {
       it(`${dir} ${hints ? 'with' : 'without'} a layout provider`, () => {
@@ -43,6 +43,9 @@ describe('a route leaving a bottom face never runs over the source text (#3282)'
         // `q` is the label, once: the node text above holds no `q` of its own
         // to be counted instead of it.
         expect(text.split('q').length - 1).toBe(2)
+        // The solid `n0 --> n3` leaves n0's right face, as mermaid draws it,
+        // not its bottom face: the bottom border stays one unbroken run.
+        if (!hints) expect(text).toMatch(/└─{11}┘/)
       })
     }
   }
