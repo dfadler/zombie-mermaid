@@ -105,20 +105,20 @@ describe('upstream #112: LR fan-out box-start connector stays on the border', ()
     )
   })
 
-  it('renders the full fan-out with ├ flush on the border (unicode)', () => {
+  it('renders the full fan-out with ├ flush on the border and a stroke cell before the label (unicode)', () => {
     const out = renderMermaidASCII(LR_FANOUT_FRAMED, { colorMode: 'none' })
     const rows = lines(out)
     const top = rows.findIndex((l) => l.includes('┌────────┐'))
     expect(
       rows.slice(top, top + 6).map((l) => l.replace(/^│ | │$/g, '').trimEnd()),
     ).toEqual([
-      '┌────────┐      ┌───────────────┐',
-      '│        │      │               │',
-      '│ Source ├top*─►│   Top Target  │',
-      '│        │      │               │',
+      '┌────────┐       ┌───────────────┐',
+      '│        │       │               │',
+      '│ Source ├─top*─►│   Top Target  │',
+      '│        │       │               │',
       // The Mid and Bot edges bend the same way at different depths, so each
       // has its own stem out of the bottom border (#1308).
-      '└────┬─┬─┘      └───────────────┘',
+      '└────┬─┬─┘       └───────────────┘',
       '     │ │',
     ])
   })

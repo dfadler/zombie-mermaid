@@ -82,19 +82,19 @@ export function pinFreshness(
 }
 
 /**
- * Last observed mermaid version per user-facing surface (2026-11-10, #2830;
+ * Last observed mermaid version per user-facing surface (2026-12-14, #3242;
  * method in docs/known-differences.md). `tsx scripts/lib/renderer-versions.ts`
  * reads both live and exits 1 when either differs from this table.
  */
 export const SURFACE_VERSIONS = {
-  'GitHub ```mermaid blocks': '12.2.0 (renderer.draw literal)',
-  'mermaid.live': '12.3.0 (renderer.draw literal)',
+  'GitHub ```mermaid blocks': '12.3.0 (renderer.draw literal)',
+  'mermaid.live': '12.4.1 (renderer.draw literal)',
 } as const
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const r = pinFreshness()
   const seen = Object.entries(SURFACE_VERSIONS).map(([k, v]) => `${k} ${v}`)
   console.log(
-    `${r.stale ? 'STALE   ' : 'ok      '} ${r.message}\n         last recorded 2026-11-10 (run scripts/lib/renderer-versions.ts to re-read): ${seen.join('; ')}`,
+    `${r.stale ? 'STALE   ' : 'ok      '} ${r.message}\n         last recorded 2026-12-14 (run scripts/lib/renderer-versions.ts to re-read): ${seen.join('; ')}`,
   )
 }
