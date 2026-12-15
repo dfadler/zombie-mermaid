@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-11-30T14:01:47.365Z",
+  "generatedAt": "2026-12-07T14:01:41.602Z",
   "fork": {
     "owner": "dfadler",
     "name": "zombie-mermaid",
     "url": "https://github.com/dfadler/zombie-mermaid",
-    "lastPushedAt": "2026-11-30T07:03:00Z",
-    "openIssues": 117,
-    "openPRs": 12,
-    "mergedPRs": 1722,
+    "lastPushedAt": "2026-12-07T07:02:31Z",
+    "openIssues": 122,
+    "openPRs": 13,
+    "mergedPRs": 1730,
     "releaseCount": 30,
     "latestRelease": {
       "tag": "zombie-mermaid@5.18.0",
@@ -19,8 +19,8 @@
     "name": "beautiful-mermaid",
     "url": "https://github.com/lukilabs/beautiful-mermaid",
     "lastPushedAt": "2026-05-06T10:53:19Z",
-    "openIssues": 54,
-    "openPRs": 45,
+    "openIssues": 55,
+    "openPRs": 46,
     "mergedPRs": 13,
     "releaseCount": 6,
     "latestRelease": {
