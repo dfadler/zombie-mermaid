@@ -98,7 +98,7 @@ describe('run (#2830)', () => {
   })
 
   it('defaults compare against the recorded table', async () => {
-    const r = await run(fake('12.2.0', '12.3.0'))
+    const r = await run(fake('12.3.0', '12.4.1'))
     expect(r.code).toBe(0)
   })
 })
