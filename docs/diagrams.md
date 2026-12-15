@@ -1145,7 +1145,7 @@ instead of box-drawing characters in ASCII mode.
 
 `gantt` follows [Mermaid's syntax](https://mermaid.ai/open-source/syntax/gantt.html)
 and its renderer's layout, checked against `mermaid@12.3.0` (npm `latest`;
-mermaid.live runs 12.2.0, which renders the same figures):
+mermaid.live ran 12.2.0 when checked, which rendered the same figures):
 
 ```mermaid
 gantt
@@ -1222,7 +1222,7 @@ Another
 
 `timeline` follows [Mermaid's syntax](https://mermaid.ai/open-source/syntax/timeline.html)
 and its renderer's layout. `pnpm run timeline:oracle` compares the gallery samples
-box by box with `mermaid@12.3.0`; mermaid 12.2.0 (the pin and mermaid.live today)
+box by box with `mermaid@12.3.0`; mermaid 12.2.0 (what the pin and mermaid.live ran when checked)
 renders the same sources identically.
 
 ```mermaid
@@ -1394,7 +1394,7 @@ listed row by row.
 
 `requirementDiagram` follows [Mermaid's syntax](https://mermaid.ai/open-source/syntax/requirementDiagram.html)
 and its renderer's layout. `pnpm run requirement:oracle` compares the gallery samples
-box by box with `mermaid@12.3.0`; mermaid 12.2.0 (the pin and mermaid.live today)
+box by box with `mermaid@12.3.0`; mermaid 12.2.0 (what the pin and mermaid.live ran when checked)
 reads the same sources the same way.
 
 ```mermaid
@@ -1481,7 +1481,7 @@ blank row where the SVG has a divider, relationships dotted with an arrowhead an
 `gitGraph` follows [Mermaid's syntax](https://mermaid.ai/open-source/syntax/gitgraph.html)
 and its renderer's geometry. `pnpm run gitgraph:oracle` compares the gallery samples
 with `mermaid@12.3.0` (branch lines and label boxes, arrow routes, commit symbols,
-commit labels, tags and the drawing size); 12.2.0 (the pin and mermaid.live today)
+commit labels, tags and the drawing size); 12.2.0 (what the pin and mermaid.live ran when checked)
 scores the same on every sample.
 
 ```mermaid
@@ -1654,7 +1654,7 @@ label if the row still fits in 120 columns); a label wider than its box ends in
 
 `requirementDiagram` follows [Mermaid's syntax](https://mermaid.ai/open-source/syntax/requirementDiagram.html)
 and its renderer's layout. `pnpm run requirement:oracle` compares the gallery samples
-box by box with `mermaid@12.3.0`; mermaid 12.2.0 (the pin and mermaid.live today)
+box by box with `mermaid@12.3.0`; mermaid 12.2.0 (what the pin and mermaid.live ran when checked)
 reads the same sources the same way.
 
 ```mermaid
