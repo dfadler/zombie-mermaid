@@ -1,5 +1,22 @@
 # @zombie-mermaid/svg-renderer
 
+## 5.18.1
+
+### Patch Changes
+
+- [#3288](https://github.com/dfadler/zombie-mermaid/pull/3288) [`9300399`](https://github.com/dfadler/zombie-mermaid/commit/93003990f6993c3222fc72fd003ff49a671afdfc) Thanks [@dfadler](https://github.com/dfadler)! - The ASCII layout provider breaks the cycle of a reciprocal pair the way mermaid@12.3.0 does: the first-declared edge is the forward one, so its target is no longer mirrored ([#3286](https://github.com/dfadler/zombie-mermaid/issues/3286)). With ELK hints, an edge that lands on its own cell of the target no longer shares its source's fan-out trunk, so two edges into a narrow node keep an arrowhead each ([#3288](https://github.com/dfadler/zombie-mermaid/issues/3288)).
+
+- [#3271](https://github.com/dfadler/zombie-mermaid/pull/3271) [`672cb0e`](https://github.com/dfadler/zombie-mermaid/commit/672cb0e7f9b8bf1c5b2850dc326c53097b8c4bfd) Thanks [@dfadler](https://github.com/dfadler)! - Fix, SVG and ASCII: a flowchart with a subgraph is laid out with mermaid@12.3.0's `elk.spacing.portsSurrounding`, so edge ends sit as close together on a node as in mermaid (nine edges into one node spread over 22px, not 39px). The distance from a cluster to the target of several labelled exits in TD and BT is now exact for `Five`, `Six` and `Nine Cluster Exit Siblings`, and the ASCII layout hints use mermaid's edge-label boxes for LR and RL graphs with a cluster fan.
+
+- [#3253](https://github.com/dfadler/zombie-mermaid/pull/3253) [`fab448e`](https://github.com/dfadler/zombie-mermaid/commit/fab448ee5a6a6174cf36f6f375dd7a9d647a1960) Thanks [@dfadler](https://github.com/dfadler)! - Output change, SVG: a flowchart with a subgraph now lays its edge labels out in the boxes mermaid@12.3.0 uses (the text's width by a 24px line, laid out as 16px text, whatever size is drawn) and spaces parallel edges 20px apart as mermaid does, instead of 70px. In `Five Cluster Exit Siblings` (LR) the target now sits level with Start and the exits straddle its ports, as in mermaid; before, it sat 43px above them. `Nine Cluster Exit Siblings` (TD) puts the target 336px below the cluster, as mermaid does. Flowcharts without a subgraph are unchanged.
+
+- [#3285](https://github.com/dfadler/zombie-mermaid/pull/3285) [`802056e`](https://github.com/dfadler/zombie-mermaid/commit/802056ec8581694a2cd8855bd423fd3941dc0265) Thanks [@dfadler](https://github.com/dfadler)! - Fix, SVG: a flowchart without a subgraph is now laid out the way mermaid@12.3.0 lays it out: label boxes at 16px, its ports-surrounding margin and parallel-edge spacing, so `Dense Duplicate Edges` bends its `b --> c` pair at 0.40 and 0.20 as mermaid does (it was 0.50), and a node thinner than 24px (a small circle) sits on the edge that reaches it. Parallelograms and trapezoids are 39px tall (the alt trapezoid 54px), as in mermaid.
+
+- [#3240](https://github.com/dfadler/zombie-mermaid/pull/3240) [`d869d77`](https://github.com/dfadler/zombie-mermaid/commit/d869d77765c5e63f52d565f0073b283c9df8609a) Thanks [@dfadler](https://github.com/dfadler)! - Internal layout option `layoutEdgeLabelFontSize` boxes flowchart edge labels at a font size other than the drawn one (mermaid@12.3.0 boxes them at 16px). Off by default, so no SVG or ASCII output changes.
+- Updated dependencies []:
+  - @zombie-mermaid/core@5.18.1
+  - @zombie-mermaid/mermaid-parser@5.18.1
+
 ## 5.18.0
 
 ### Minor Changes

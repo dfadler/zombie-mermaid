@@ -1,5 +1,15 @@
 # @zombie-mermaid/cli
 
+## 5.18.1
+
+### Patch Changes
+
+- Updated dependencies [[`2412dab`](https://github.com/dfadler/zombie-mermaid/commit/2412dabd33713e2ec4dd0e303846012abad3aeb2), [`613753c`](https://github.com/dfadler/zombie-mermaid/commit/613753c591b672c0b132499deda90332a4b3a09c), [`6918d5e`](https://github.com/dfadler/zombie-mermaid/commit/6918d5e968b8a9d98168808f84527b0b2824c1e2), [`1551f0c`](https://github.com/dfadler/zombie-mermaid/commit/1551f0c7cdb4529fd7e278ee1966b0acbe0576a6), [`a8f6e65`](https://github.com/dfadler/zombie-mermaid/commit/a8f6e65a684b154c0ec5e1ad05cacaa3e991acfe), [`466ec79`](https://github.com/dfadler/zombie-mermaid/commit/466ec79142fb499e09da9096f78939e416fed590), [`37c7f02`](https://github.com/dfadler/zombie-mermaid/commit/37c7f02e493ce9eccdca3b6c40eea93b1fcf5deb), [`9b0286e`](https://github.com/dfadler/zombie-mermaid/commit/9b0286eb155e80549d43c584029e61045e64e407), [`9300399`](https://github.com/dfadler/zombie-mermaid/commit/93003990f6993c3222fc72fd003ff49a671afdfc), [`d869d77`](https://github.com/dfadler/zombie-mermaid/commit/d869d77765c5e63f52d565f0073b283c9df8609a), [`5d2cbff`](https://github.com/dfadler/zombie-mermaid/commit/5d2cbffcf940c00666256b9ef4ab603f6172c6c5), [`9be6213`](https://github.com/dfadler/zombie-mermaid/commit/9be621374252974c0494fa2d286cec2b03134dab), [`241fe5f`](https://github.com/dfadler/zombie-mermaid/commit/241fe5fc21aa36dfa9c25fcc8533e96fbe3c545e), [`42a88fa`](https://github.com/dfadler/zombie-mermaid/commit/42a88fa5682dc1d2c867ffe989e1d8e59b80b3fe), [`ba24c6f`](https://github.com/dfadler/zombie-mermaid/commit/ba24c6f9bf889964e81eed021c9c0962230e96d2), [`7c322fd`](https://github.com/dfadler/zombie-mermaid/commit/7c322fd3ba67d53d4cc019e51dc200b13b1319f2), [`f6ed6c2`](https://github.com/dfadler/zombie-mermaid/commit/f6ed6c21eb7b7c1630195b16d048bb239bae941f), [`672cb0e`](https://github.com/dfadler/zombie-mermaid/commit/672cb0e7f9b8bf1c5b2850dc326c53097b8c4bfd), [`eab4e26`](https://github.com/dfadler/zombie-mermaid/commit/eab4e267ab4b40dc0380e065bec5fdca4bca2bf8), [`fab448e`](https://github.com/dfadler/zombie-mermaid/commit/fab448ee5a6a6174cf36f6f375dd7a9d647a1960), [`802056e`](https://github.com/dfadler/zombie-mermaid/commit/802056ec8581694a2cd8855bd423fd3941dc0265), [`d869d77`](https://github.com/dfadler/zombie-mermaid/commit/d869d77765c5e63f52d565f0073b283c9df8609a)]:
+  - @zombie-mermaid/ascii-renderer@5.18.1
+  - @zombie-mermaid/svg-renderer@5.18.1
+  - @zombie-mermaid/mcp@5.18.1
+  - @zombie-mermaid/core@5.18.1
+
 ## 5.18.0
 
 ### Minor Changes
