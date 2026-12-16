@@ -3343,8 +3343,8 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
   // invariant lives in this function's control flow, not in Direction's
   // type, so it's narrowed explicitly at the routeEdge boundary rather than
   // trusted silently across the module.
-  const prefFrom = gridCoordDirection(requireGridCoord(edge.from), preferredDir)
-  const prefTo = gridCoordDirection(
+  let prefFrom = gridCoordDirection(requireGridCoord(edge.from), preferredDir)
+  let prefTo = gridCoordDirection(
     requireGridCoord(edge.to),
     preferredOppositeDir,
   )
@@ -3420,6 +3420,20 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
   // source — keeps every downstream consumer (drawing, label placement,
   // conflict detection, corner glyphs) working from the same axis-aligned
   // path instead of each needing its own diagonal-awareness.
+  // A target below and beyond the source in a horizontal flow, with no clear
+  // route out of the bottom face: leave the right face for the left face, as
+  // mermaid does (#3282).
+  const toLeftFace =
+    effectiveDir === 'LR' &&
+    dirEquals(preferredDir, Down) &&
+    dirEquals(preferredOppositeDir, Left)
+  if (toLeftFace) {
+    preferredDir = Right
+    ;[prefFrom, prefTo] = [
+      gridCoordDirection(requireGridCoord(edge.from), Right),
+      gridCoordDirection(requireGridCoord(edge.to), Left),
+    ]
+  }
   edge.startDir = preferredDir
   edge.endDir = preferredOppositeDir
   // A side-face port whose gap cell another edge already holds is sealed
