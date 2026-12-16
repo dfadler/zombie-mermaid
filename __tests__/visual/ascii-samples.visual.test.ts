@@ -40,6 +40,16 @@ function slug(text: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
+// ASCII output is deterministic text, so on CI (the Linux baselines are the
+// authority) any differing non-anti-aliased pixel fails. Playwright's
+// comparator (pixelmatch, includeAA false) does not count pixels it classifies
+// as anti-aliased, and no toHaveScreenshot option changes that. Elsewhere the
+// config's tolerance stays, so environment drift on a developer machine does
+// not fail local runs.
+const ASCII_PIXELS = process.env.CI
+  ? { threshold: 0, maxDiffPixels: 0, maxDiffPixelRatio: 0 }
+  : {}
+
 test.describe('gallery samples (samples-data.ts), ASCII/terminal', () => {
   // Snapshot specs are deterministic per input: a mismatch reruns identically,
   // so 2 CI retries just triple the cost of a real failure (#1577). One keeps
@@ -71,6 +81,7 @@ test.describe('gallery samples (samples-data.ts), ASCII/terminal', () => {
 
       await expect(page.locator('.ascii-panel')).toHaveScreenshot(
         `general-${i}-${slug(sample.category ?? 'uncategorized')}-${slug(sample.title)}.png`,
+        ASCII_PIXELS,
       )
     })
   }
@@ -97,6 +108,7 @@ test.describe('xychart samples (xychart-samples-data.ts), ASCII/terminal', () =>
 
       await expect(page.locator('.ascii-panel')).toHaveScreenshot(
         `xychart-${i}-${slug(sample.category ?? 'uncategorized')}-${slug(sample.title)}.png`,
+        ASCII_PIXELS,
       )
     })
   }

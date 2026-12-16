@@ -23,6 +23,11 @@ CI gates on `-chromium-linux.png`, so those need a separate path.
 | Container result for an SVG baseline is surprising        | Trust a real CI run over the container (docs/visual-regression.md, #551).                                                                                                          |
 | Need the darwin baselines                                 | `pnpm run test:visual:update` (rewrites only your platform).                                                                                                                       |
 
+The ASCII suite runs at zero pixel tolerance when `CI` is set (docs/visual-regression.md,
+"ASCII tolerance"), so any change to ASCII output fails CI on each moved
+`ascii-samples` Linux baseline: replace them from the failing run's artifacts, and
+never from a local or Docker render. The SVG suite keeps the 0.2% tolerance.
+
 Never use a stock `mcr.microsoft.com/playwright:*` image: it lacks DejaVu and
 mis-sizes ASCII panels (#326, #614). Use the wrapper.
 
