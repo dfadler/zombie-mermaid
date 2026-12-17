@@ -1935,7 +1935,9 @@ function besideGeometryFree(
   for (const { x, y, text } of placement) {
     const x0 = x
     const x1 = x + displayWidth(text) - 1
-    if (x0 < 0) return false
+    // Off the canvas's left or top edge the text is clipped away: a run on the
+    // first row has no row above it for a label.
+    if (x0 < 0 || y < 0) return false
     for (const node of graph.nodes) {
       if (!node.drawingCoord || !node.drawing) continue
       const nx = node.drawingCoord.x
