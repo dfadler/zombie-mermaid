@@ -228,9 +228,9 @@ function fromFrame(
   horiz: boolean,
 ): { x: number; y: number }[] {
   const pts = pathToDrawing(g, e)
-  // LR/RL only: a TD/BT stroke leaves a frame's bottom wall, whose mirrored extent this does not read.
-  const wall = horiz ? e.clusterSource?.maxX : undefined
-  const m = 'x'
+  // `afterDraw` sees the grid in its drawn (TD/LR) frame for every direction, so the wall a stroke leaves is `maxX` or `maxY`.
+  const wall = e.clusterSource?.[horiz ? 'maxX' : 'maxY']
+  const m = horiz ? 'x' : 'y'
   const first = pts[0]![m]
   const last = pts[pts.length - 1]![m]
   if (wall === undefined || (wall - first) * (last - wall) <= 0) return pts
