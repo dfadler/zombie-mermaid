@@ -58,4 +58,27 @@ describe('parallel edges leave by the flow face with their labels apart (#3311)'
       expect(text).toContain('0cRX')
     })
   }
+
+  // The other side of the stub rule: a bend beside the target (ELK bend >= 0.5)
+  // keeps the label on the run it already had (the long first run is the near
+  // one here), so the rule must not move it.
+  it('RL: a bend beside the target keeps its label on the run', () => {
+    const text = render(`flowchart RL
+  n0("9Y")
+  n1("5qw38")
+  n2(["3VwM8"])
+  n3("5wHhG6")
+  n4(["JEwPcGu"])
+  n5("x72")
+  n3 -->|a0| n4
+  n1 --> n5
+  n2 -.-> n3
+  n5 --> n4
+  n2 --> n4
+  n5 -->|a00A| n3
+  n5 --> n2
+`)
+    expect(word(text, 'a0')).toBe(true)
+    expect(text).toContain('◄a0┘')
+  })
 })
