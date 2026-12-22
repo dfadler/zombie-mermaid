@@ -125,3 +125,18 @@ describe('maxWidth measures what the screen shows (review on #2119)', () => {
     }
   })
 })
+
+describe('maxWidth counts tab stops (review on #2119)', () => {
+  it('measures a tab as advancing to the next 8-column stop', () => {
+    expect(maxLineWidth('a\tb')).toBe(9)
+    expect(maxLineWidth('abcdefgh\tb')).toBe(17)
+    expect(maxLineWidth('a' + '\t'.repeat(20) + 'b')).toBe(161)
+  })
+
+  it('rejects a front matter title whose tabs make it wider than maxWidth', () => {
+    const src = `---\ntitle: "a${'\t'.repeat(20)}b"\n---\ngraph LR\n  A`
+    expect(() =>
+      renderMermaidASCII(src, { colorMode: 'none', maxWidth: 80 }),
+    ).toThrow(AsciiWidthError)
+  })
+})

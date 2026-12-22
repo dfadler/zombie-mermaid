@@ -58,15 +58,23 @@ function dropTags(s: string): string {
   return out
 }
 
+/** Width of one line with each tab advancing to the next 8-column stop, as a terminal draws it. */
+function tabbedWidth(line: string): number {
+  if (!line.includes('\t')) return displayWidth(line)
+  let col = 0
+  for (const [i, part] of line.split('\t').entries()) {
+    if (i > 0) col += 8 - (col % 8)
+    col += displayWidth(part)
+  }
+  return col
+}
+
 /** Widest line in terminal columns, ignoring color codes, OSC 8 links and html tags. */
 export function maxLineWidth(rendered: string, html = false): number {
   let w = 0
   for (const line of rendered.split('\n')) {
     const plain = stripOsc8(line.replace(SGR, ''))
-    w = Math.max(
-      w,
-      displayWidth(html ? decodeEntities(dropTags(plain)) : plain),
-    )
+    w = Math.max(w, tabbedWidth(html ? decodeEntities(dropTags(plain)) : plain))
   }
   return w
 }

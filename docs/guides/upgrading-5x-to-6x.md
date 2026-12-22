@@ -5,12 +5,12 @@ release's full notes are in the [CHANGELOG](../../CHANGELOG.md).
 
 ## Do I need to change anything?
 
-| You…                                        | Change needed                                              |
-| ------------------------------------------- | ---------------------------------------------------------- |
-| pass `-w` / `--max-width` to the CLI        | [Handle the non-zero exit](#--max-width-is-now-an-error)   |
-| call `renderMermaidASCII` with `maxWidth`   | none: the option is new (5.x ignored unknown options)      |
-| write ER attributes with several keys       | [Use commas](#er-attribute-keys-are-parsed-like-mermaidjs) |
-| use only the library or MCP without a width | none                                                       |
+| You…                                        | Change needed                                                                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| pass `-w` / `--max-width` to the CLI        | [Handle the non-zero exit](#--max-width-is-now-an-error)                                                                  |
+| call `renderMermaidASCII` with `maxWidth`   | [Remove it, or handle `AsciiWidthError` / `RangeError`](../api-reference.md#width-limit-optionsmaxwidth) (5.x ignored it) |
+| write ER attributes with several keys       | [Use commas](#er-attribute-keys-are-parsed-like-mermaidjs)                                                                |
+| use only the library or MCP without a width | none                                                                                                                      |
 
 ## `--max-width` is now an error
 
