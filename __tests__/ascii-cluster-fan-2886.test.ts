@@ -310,6 +310,45 @@ describe('cluster exit siblings go round the target (#2886)', () => {
       expect(u.bend).toBeCloseTo(0.25, 1)
     })
   }
+  // #3310 case 2 (#3238's numbers): two siblings between the round ones, the unlabelled third
+  // (real jogs of 7 and 5 px, no hint) and the fourth (a 26 px dip, real bend 0.24). The fourth
+  // is drawn as a bump round the target like a lone middle one; the third has no hint and stays.
+  for (const dir of ['LR', 'RL'] as const) {
+    const two = `flowchart ${dir}
+  subgraph S [Cluster]
+    a
+  end
+  S -->|first label| T
+  S -->|second| T
+  S --> T
+  S -->|fourth| T
+  S -->|fifth one| T
+  S -->|other| U`
+    it(`the fourth of two middle siblings is drawn as a bump, ${dir}`, () => {
+      const edges = withHints(() => readGrid(two).edges).filter(
+        (e) => e.from === 'S' && e.to === 'T',
+      )
+      // Real: 0.24 (first run before the middle of the gap).
+      expect(edges[3]!.runs![0]!.at).toBeLessThan(0.5)
+      expect(edges[3]!.runs).toHaveLength(2)
+      expect(edges[2]!.runs).toBeUndefined()
+      const text = draw(two)
+      for (const label of [
+        'first label',
+        'second',
+        'fourth',
+        'fifth one',
+        'other',
+      ])
+        expect(text).toContain(label)
+      expect(text.match(/[►◄]/g)).toHaveLength(6)
+    })
+
+    it(`the same graph without a layout provider keeps every arrowhead on its own cell, ${dir}`, () => {
+      const edges = readGrid(two).edges.filter((e) => e.to === 'T')
+      expect(new Set(edges.map((e) => e.endCell)).size).toBe(edges.length)
+    })
+  }
   // #3310: in TD and BT the stroke leaves the cluster's bottom wall as well. Six's fourth sibling
   // bends on row 27 of a 20..35 gap (the wall to the target): 0.47, below the middle, where real's
   // is 0.67. Measured from the node's face above the wall it read 0.53, on the right side.
@@ -322,6 +361,8 @@ describe('cluster exit siblings go round the target (#2886)', () => {
         (e) => e.from === 'S' && e.to === 'T',
       )
       expect(edges[3]!.bend).toBeCloseTo(0.47, 1)
+      // Pins the side: toBeCloseTo alone would also accept 0.51.
+      expect(edges[3]!.bend).toBeLessThan(0.5)
     })
   }
 })
