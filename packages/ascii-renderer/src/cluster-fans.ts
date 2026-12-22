@@ -126,9 +126,17 @@ function analyse(graph: AsciiGraph, group: AsciiEdge[]): FanGroup | null {
   // target (a hint bend below the round threshold, not the jog the provider
   // drops) takes the innermost run of the side with fewer siblings.
   const middle = group.slice(split.over, group.length - split.under)
-  if (middle.length === 1 && bendOf(graph, middle[0]!) !== undefined) {
+  // With several middle siblings, each one real bumps (it has a hint bend) joins a side in
+  // order: the first middle ones to the over side, the last ones to the under side, as nested.
+  const bumped = middle.filter((e) => bendOf(graph, e) !== undefined)
+  if (middle.length === 1 && bumped.length === 1) {
     if (over.length < under.length) over = [...over, middle[0]!]
     else under = [middle[0]!, ...under]
+  } else if (middle.length > 1) {
+    const toUnder = bumped.filter((e) => middle.indexOf(e) >= middle.length / 2)
+    const toOver = bumped.filter((e) => !toUnder.includes(e))
+    over = [...over, ...toOver]
+    under = [...toUnder, ...under]
   }
 
   // Another exit of the cluster, to a target further on, drops beside the

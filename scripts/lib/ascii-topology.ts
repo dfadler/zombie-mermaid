@@ -216,6 +216,27 @@ export interface GridRender {
   /** Arrowhead glyphs in the drawn text. */
 }
 
+/**
+ * The drawn path of `e`, its flow-axis start moved from the stand-in node's face to the
+ * cluster wall the stroke leaves from (#3310). Real mermaid's route, and the hint's
+ * bend, start on the cluster frame: measured from the node's face inside it, a bend
+ * drawn a quarter of the way along the gap reads as the middle.
+ */
+function fromFrame(
+  g: AsciiGraph,
+  e: AsciiGraph['edges'][number],
+  horiz: boolean,
+): { x: number; y: number }[] {
+  const pts = pathToDrawing(g, e)
+  // LR/RL only: a TD/BT stroke leaves a frame's bottom wall, whose mirrored extent this does not read.
+  const wall = horiz ? e.clusterSource?.maxX : undefined
+  const m = 'x'
+  const first = pts[0]![m]
+  const last = pts[pts.length - 1]![m]
+  if (wall === undefined || (wall - first) * (last - wall) <= 0) return pts
+  return [{ ...pts[0]!, [m]: wall }, ...pts.slice(1)]
+}
+
 /** Draws the sample and reads node spots and edge-end faces off the grid. */
 export function readGrid(
   source: string,
@@ -260,8 +281,8 @@ export function readGrid(
             ? `bundle:${e.bundle.sharedNode.name}`
             : undefined,
         arrows: Number(e.hasArrowStart) + Number(e.hasArrowEnd),
-        bend: bendOf(pathToDrawing(g, e), horiz),
-        runs: runsOf(pathToDrawing(g, e), horiz),
+        bend: bendOf(fromFrame(g, e, horiz), horiz),
+        runs: runsOf(fromFrame(g, e, horiz), horiz),
       })
     }
   }

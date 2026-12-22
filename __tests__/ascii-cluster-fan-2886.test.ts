@@ -290,4 +290,63 @@ describe('cluster exit siblings go round the target (#2886)', () => {
     )
     for (const r of rows) expect(r).toBeGreaterThan(t)
   })
+  // #3310: a stroke out of a cluster starts on the cluster's wall in real and in the hint, not on
+  // the stand-in node's face inside it; read from the face, a bend a quarter of the way along
+  // the gap measured as the middle.
+  for (const dir of ['LR', 'RL'] as const) {
+    it(`an unlabelled exit to a node beside the fan bends where the hint says, ${dir}`, () => {
+      const src = `flowchart ${dir}
+  subgraph S [Cluster]
+    a
+  end
+  S -->|first label| T
+  S -->|second| T
+  S --> T
+  S -->|fourth| T
+  S -->|fifth one| T
+  S --> U`
+      const u = withHints(() => readGrid(src).edges).find((e) => e.to === 'U')!
+      // Real mermaid@12.3.0 and the ELK hint: 0.25 (scripts/lib/oracle-layout.ts).
+      expect(u.bend).toBeCloseTo(0.25, 1)
+    })
+  }
+  // #3310 case 2 (#3238's numbers): two siblings between the round ones, the unlabelled third
+  // (real jogs of 7 and 5 px, no hint) and the fourth (a 26 px dip, real bend 0.24). The fourth
+  // is drawn as a bump round the target like a lone middle one; the third has no hint and stays.
+  for (const dir of ['LR', 'RL'] as const) {
+    const two = `flowchart ${dir}
+  subgraph S [Cluster]
+    a
+  end
+  S -->|first label| T
+  S -->|second| T
+  S --> T
+  S -->|fourth| T
+  S -->|fifth one| T
+  S -->|other| U`
+    it(`the fourth of two middle siblings is drawn as a bump, ${dir}`, () => {
+      const edges = withHints(() => readGrid(two).edges).filter(
+        (e) => e.from === 'S' && e.to === 'T',
+      )
+      // Real: 0.24 (first run before the middle of the gap).
+      expect(edges[3]!.runs![0]!.at).toBeLessThan(0.5)
+      expect(edges[3]!.runs).toHaveLength(2)
+      expect(edges[2]!.runs).toBeUndefined()
+      const text = draw(two)
+      for (const label of [
+        'first label',
+        'second',
+        'fourth',
+        'fifth one',
+        'other',
+      ])
+        expect(text).toContain(label)
+      expect(text.match(/[►◄]/g)).toHaveLength(6)
+    })
+
+    it(`the same graph without a layout provider keeps every arrowhead on its own cell, ${dir}`, () => {
+      const edges = readGrid(two).edges.filter((e) => e.to === 'T')
+      expect(new Set(edges.map((e) => e.endCell)).size).toBe(edges.length)
+    })
+  }
 })
