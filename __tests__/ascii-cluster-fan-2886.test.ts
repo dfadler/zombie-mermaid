@@ -290,6 +290,26 @@ describe('cluster exit siblings go round the target (#2886)', () => {
     )
     for (const r of rows) expect(r).toBeGreaterThan(t)
   })
+  // #3310: a stroke out of a cluster starts on the cluster's wall in real and in the hint, not on
+  // the stand-in node's face inside it; read from the face, a bend a quarter of the way along
+  // the gap measured as the middle.
+  for (const dir of ['LR', 'RL'] as const) {
+    it(`an unlabelled exit to a node beside the fan bends where the hint says, ${dir}`, () => {
+      const src = `flowchart ${dir}
+  subgraph S [Cluster]
+    a
+  end
+  S -->|first label| T
+  S -->|second| T
+  S --> T
+  S -->|fourth| T
+  S -->|fifth one| T
+  S --> U`
+      const u = withHints(() => readGrid(src).edges).find((e) => e.to === 'U')!
+      // Real mermaid@12.3.0 and the ELK hint: 0.25 (scripts/lib/oracle-layout.ts).
+      expect(u.bend).toBeCloseTo(0.25, 1)
+    })
+  }
   // #3310 case 2 (#3238's numbers): two siblings between the round ones, the unlabelled third
   // (real jogs of 7 and 5 px, no hint) and the fourth (a 26 px dip, real bend 0.24). The fourth
   // is drawn as a bump round the target like a lone middle one; the third has no hint and stays.
