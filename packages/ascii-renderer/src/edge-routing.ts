@@ -3860,10 +3860,7 @@ export function determineLabelLine(
     // source's wall is a stub of the bend's own width, too short for any label
     // (the gap column's width goes to the far run), so the label goes on the far
     // one as mermaid@12.3.0 draws it (#3311).
-    if (
-      far.width >= near.width ||
-      (bend < 0.5 && isNodeOccupiedColumn(graph, near.line[0].x))
-    ) {
+    if (far.width >= near.width || bend < 0.5) {
       applyLabelLine(graph, edge, far.line, lenLabel)
       return
     }

@@ -24,8 +24,9 @@ const render = (src: string): string => {
   }
 }
 
+// Whole-token match without a dynamic RegExp (Semgrep detect-non-literal-regexp).
 const word = (text: string, w: string): boolean =>
-  new RegExp(`(^|[^A-Za-z0-9])${w}([^A-Za-z0-9]|$)`, 'm').test(text)
+  text.split(/[^A-Za-z0-9]+/).includes(w)
 
 describe('parallel edges leave by the flow face with their labels apart (#3311)', () => {
   for (const dir of ['LR', 'RL', 'TD', 'BT']) {
