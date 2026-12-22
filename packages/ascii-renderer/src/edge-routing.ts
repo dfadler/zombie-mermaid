@@ -2502,6 +2502,28 @@ function overflowsFace(graph: AsciiGraph, edge: AsciiEdge): boolean {
   )
 }
 
+/**
+ * ELK's flow faces for a parallel-lane sibling whose grid faces (`preferredDir`)
+ * lie on the other axis (a diagonal pair): out of the flow face, into the
+ * target's opposite one. Undefined without a hint, or when the hint is not
+ * that pair.
+ */
+function flowFaceHint(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  preferredDir: Direction,
+): [Direction, Direction] | undefined {
+  const h = graph.edgeHints?.get(edge)
+  if (!h || edge.from === edge.to) return undefined
+  const lr = graph.config.graphDirection === 'LR'
+  const [out, into] = lr ? (['R', 'L'] as const) : (['B', 'T'] as const)
+  const flowAxis = lr ? 'x' : 'y'
+  if (h.start.face !== out || h.end.face !== into) return undefined
+  // Only the diagonal pair: the grid's own faces are not on the flow axis.
+  if (preferredDir[flowAxis] !== 1) return undefined
+  return [FACE_DIR[out], FACE_DIR[into]]
+}
+
 /** The faces ELK's route leaves and enters by, as grid directions, or undefined without a hint. */
 function hintedFaces(
   graph: AsciiGraph,
@@ -2710,6 +2732,15 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
     alternativeDir,
     alternativeOppositeDir,
   ] = determineStartAndEndDir(edge, effectiveDir)
+  // The first edge of a diagonal parallel group takes the same flow faces as
+  // its siblings (see `routeAsLane`), so the group leaves one face (#3311).
+  if (edge.parallelLane && !hintedFaces(graph, edge)) {
+    const flow = flowFaceHint(graph, edge, preferredDir)
+    if (flow) {
+      ;[preferredDir, preferredOppositeDir] = flow
+      ;[alternativeDir, alternativeOppositeDir] = flow
+    }
+  }
   // Mermaid leaves every edge of a fan-out by the flow face (bottom in TD) and
   // enters each target by its top face, so a diagonal child is reached from
   // the source's bottom, not by a side-face L. port-offsets.ts gives each
@@ -3047,9 +3078,19 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
     // ELK's faces for the group (#2902): the lanes run between those faces.
     const hf = hintedFaces(graph, edge)
     edge.hintedLane = hf !== undefined
-    const laneDir = hf ? hf[0] : degenerateFace ? alternativeDir : preferredDir
-    const laneOppositeDir = hf
-      ? hf[1]
+    // A sibling past the first of a diagonal pair would leave by the grid's
+    // side face (bottom in LR) and enter by the target's near side, a route
+    // that doubles back on its own lane. ELK, like mermaid@12.3.0, leaves every
+    // edge of the group by the flow face: take those faces for the lane (#3311).
+    const flowFaces = flowFaceHint(graph, edge, preferredDir)
+    const faces = hf ?? flowFaces
+    const laneDir = faces
+      ? faces[0]
+      : degenerateFace
+        ? alternativeDir
+        : preferredDir
+    const laneOppositeDir = faces
+      ? faces[1]
       : degenerateFace
         ? alternativeOppositeDir
         : preferredOppositeDir
@@ -3063,7 +3104,7 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
         laneOppositeDir,
         edge.parallelLane!.index,
         avoid,
-        hf !== undefined,
+        faces !== undefined,
       )
     // Keeping off other edges' runs is a preference: with no such offset,
     // share a run rather than fall back to the placeholder.
@@ -3815,7 +3856,11 @@ export function determineLabelLine(
       bend < 0.5 ? [segments[2]!, segments[0]!] : [segments[0]!, segments[2]!]
     // Where the grid bends on the other side of the gap than ELK does, the run
     // ELK would label is the short one: keep the search below.
-    if (far.width >= near.width) {
+    // ... or where ELK's vertical sits beside the source: that run out of the
+    // source's wall is a stub of the bend's own width, too short for any label
+    // (the gap column's width goes to the far run), so the label goes on the far
+    // one as mermaid@12.3.0 draws it (#3311).
+    if (far.width >= near.width || bend < 0.5) {
       applyLabelLine(graph, edge, far.line, lenLabel)
       return
     }
