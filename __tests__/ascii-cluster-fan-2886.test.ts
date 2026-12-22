@@ -349,4 +349,20 @@ describe('cluster exit siblings go round the target (#2886)', () => {
       expect(new Set(edges.map((e) => e.endCell)).size).toBe(edges.length)
     })
   }
+  // #3310: in TD and BT the stroke leaves the cluster's bottom wall as well. Six's fourth sibling
+  // bends on row 27 of a 20..35 gap (the wall to the target): 0.47, below the middle, where real's
+  // is 0.67. Measured from the node's face above the wall it read 0.53, on the right side.
+  for (const dir of ['TD', 'BT'] as const) {
+    it(`a TD/BT cluster exit is measured from the cluster wall, ${dir}`, () => {
+      const src = samples
+        .find((s) => s.title.includes('Six Cluster Exit'))!
+        .source.replace('flowchart TD', `flowchart ${dir}`)
+      const edges = withHints(() => readGrid(src).edges).filter(
+        (e) => e.from === 'S' && e.to === 'T',
+      )
+      expect(edges[3]!.bend).toBeCloseTo(0.47, 1)
+      // Pins the side: toBeCloseTo alone would also accept 0.51.
+      expect(edges[3]!.bend).toBeLessThan(0.5)
+    })
+  }
 })
