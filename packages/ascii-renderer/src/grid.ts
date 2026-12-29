@@ -40,6 +40,7 @@ import {
   noteRejectedFaceLanes,
   splitSharedLabeledLane,
   reserveUnderRow,
+  isNodeOccupiedColumn,
   spreadCandidates,
   type SpreadCandidate,
 } from './edge-routing.ts'
@@ -1152,10 +1153,36 @@ function widenGapsForCrossingLabels(graph: AsciiGraph): boolean {
             y <= sg.maxY &&
             [sg.minX, sg.maxX].some((wall) => wall >= x && wall <= end),
         )
-        if (!hit) continue
+        // #3304: a label in the gap between two frames, touching the wall of
+        // one, has no stroke cell on that side; mermaid@12.3.0 shows the line
+        // on both sides of it (`stores` between two namespaces). A label
+        // beside a single wall is left alone: only the gap between two facing
+        // walls is sized for the label alone.
+        const onRow = framed.filter((sg) => y >= sg.minY && y <= sg.maxY)
+        const left = Math.max(
+          -1,
+          ...onRow.map((sg) => sg.maxX).filter((w) => w < x),
+        )
+        const right = Math.min(
+          Infinity,
+          ...onRow.map((sg) => sg.minX).filter((w) => w > end),
+        )
+        const walled =
+          left >= 0 &&
+          right !== Infinity &&
+          (left === x - 1 || right === end + 1) &&
+          !onRow.some((sg) => sg.minX > left && sg.maxX < right)
+        if (!hit && !walled) continue
         const mid = x + (end - x) / 2
         let best: GridCoord | null = null
-        for (const c of edge.path) {
+        // A walled label widens the gap itself: a node's own column would
+        // grow the node, and its edges would start off its border.
+        const cells = hit
+          ? edge.path
+          : pathCells(edge.path).filter(
+              (c) => !isNodeOccupiedColumn(graph, c.x),
+            )
+        for (const c of cells) {
           if (
             !best ||
             Math.abs(gridToDrawingCoord(graph, c).x - mid) <

@@ -3530,7 +3530,7 @@ function hasLabeledFanIn(graph: AsciiGraph, node: AsciiNode): boolean {
 }
 
 /** Check whether grid column `x` falls inside any node's reserved 3-column block. */
-function isNodeOccupiedColumn(graph: AsciiGraph, x: number): boolean {
+export function isNodeOccupiedColumn(graph: AsciiGraph, x: number): boolean {
   for (const node of graph.nodes) {
     const gc = node.gridCoord
     if (gc && x >= gc.x && x <= gc.x + 2) return true
