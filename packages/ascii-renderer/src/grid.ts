@@ -652,6 +652,21 @@ function sharesFanOutStem(
   )
 }
 
+/**
+ * A hinted route between plain nodes: the ends `planJogRows` (port-offsets.ts)
+ * draws on their own ports with the bend where ELK has it. A decision's or a
+ * frame's edge is bent by its own planner, not at the hint.
+ */
+function bendsAtHint(edge: AsciiEdge): boolean {
+  return (
+    edge.hintedFaces === true &&
+    edge.from.shape !== 'diamond' &&
+    edge.to.shape !== 'diamond' &&
+    !edge.clusterSource &&
+    !edge.clusterTarget
+  )
+}
+
 function rerouteAroundStyleConflicts(
   graph: AsciiGraph,
   edge: AsciiEdge,
@@ -736,8 +751,14 @@ function rerouteAroundStyleConflicts(
           graph,
           pathCells(edge.path),
           // A self-loop's detour must never cut through its own node's
-          // block (#2028): the own-node exemption would allow it.
-          edge.from === edge.to ? [] : [edge.from, edge.to],
+          // block (#2028): the own-node exemption would allow it. Nor a
+          // hinted route's: its fallback is an L up the end node's own
+          // border column into the corner (#3317), where the old route's
+          // shared port cell is drawn as a port per edge (port-offsets.ts),
+          // as mermaid@12.3.0 ends each edge on its own point of the face.
+          edge.from === edge.to || bendsAtHint(edge)
+            ? []
+            : [edge.from, edge.to],
           nodeOnlyGrid,
         )
       ) {

@@ -46,8 +46,8 @@ describe('a label on a one-cell stub beside a node moves to the long run (#3317)
     const row = rows.find((r) => r.includes('0aAaA0a'))!
     expect(row).toContain('5Zgv9OZ')
     expect(row).toMatch(/─0aAaA0a─/)
-    // The stub into the target keeps its arrowhead.
-    expect(rows.find((r) => r.includes('YKNq'))).toMatch(/YKNq \)◄─+┘/)
+    // The stub into the target keeps its arrowhead, on its own cell of the face.
+    expect(rows.some((r) => /^\( +\)◄─+┘/.test(r))).toBe(true)
   })
 })
 
