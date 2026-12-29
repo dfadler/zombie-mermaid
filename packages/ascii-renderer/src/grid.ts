@@ -524,6 +524,51 @@ function lrFanInGap(graph: AsciiGraph, node: AsciiNode): number {
   return 0
 }
 
+/**
+ * #3313: an edge that runs along an earlier labelled edge out of the same
+ * source (past their shared stem) leaves that label no run of its own.
+ * mermaid@12.3.0 draws the two as separate paths. Re-route with the shared
+ * cells blocked; keep the old route when none is clear.
+ */
+function keepOffLabelledRun(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  nodeOnlyGrid: Grid,
+): void {
+  if (graph.edgeHints || edge.bundle || edge.parallelLane) return
+  const key = (c: GridCoord): string => `${c.x},${c.y}`
+  for (const o of graph.edges) {
+    if (
+      o === edge ||
+      o.text === '' ||
+      o.from !== edge.from ||
+      o.to === edge.to ||
+      o.path.length < 3
+    )
+      continue
+    const run = new Set(pathCells(o.path.slice(1)).map(key))
+    const shared = pathCells(edge.path).filter((c) => run.has(key(c)))
+    if (shared.length < 2) continue
+    const added = shared.filter((c) => !graph.grid.has(c.x, c.y))
+    for (const c of added) graph.grid.add(c.x, c.y)
+    const { path, startDir, endDir, labelLine } = edge
+    determinePath(graph, edge)
+    for (const c of added) graph.grid.delete(c.x, c.y)
+    const cells = pathCells(edge.path)
+    if (
+      cells.filter((c) => run.has(key(c))).length >= 2 ||
+      !interiorCellsClearOfNodes(
+        graph,
+        cells,
+        [edge.from, edge.to],
+        nodeOnlyGrid,
+      )
+    )
+      Object.assign(edge, { path, startDir, endDir, labelLine })
+    return
+  }
+}
+
 /** Ensure grid has width/height entries for all cells along an edge path. */
 export function increaseGridSizeForPath(
   graph: AsciiGraph,
@@ -3414,6 +3459,7 @@ export function createMapping(graph: AsciiGraph): void {
       cellOwners,
       nodeOnlyGrid,
     )
+    keepOffLabelledRun(graph, edge, nodeOnlyGrid)
     graph.preferStraightRoutes = prevStraight
     unblock(graph, frameCells)
     if (graph.config.graphDirection === 'TD' && !isPortFixedEdge(edge)) {
