@@ -405,6 +405,68 @@ function labelsFitBesideStrokes(group: readonly AsciiEdge[]): boolean {
   )
 }
 
+/**
+ * Shapes whose side face is a plain vertical border on every interior row, so
+ * each cell of it takes an end (`attachesAt`, port-offsets.ts). A circle, a
+ * decision or a hexagon has slanted or curved side glyphs that reject one.
+ */
+const PLAIN_SIDE_SHAPES: ReadonlySet<string> = new Set([
+  'rectangle',
+  'rounded',
+  'stadium',
+  'subroutine',
+  'cylinder',
+])
+
+/**
+ * Unlabelled edges into `node` from different sources in earlier columns, none
+ * on the node's own row, so every one bends into its flow-side face (#3293):
+ * how many (`strokes`), and the most that come from one side (`legs`, each a
+ * column of the gap before the node). Zero without three of them, with a layout
+ * provider (its hints size the face), when a labelled or straight edge joins
+ * them (those keep the placing `separateFanIns`, port-offsets.ts, gives them),
+ * for a target whose side is not a plain border, or when a source sits in
+ * another frame than the target: none of those is spread, so growing the face
+ * would only stretch the node.
+ */
+export function bentSideFanIns(
+  graph: AsciiGraph,
+  node: AsciiNode,
+): { strokes: number; legs: number } {
+  const none = { strokes: 0, legs: 0 }
+  if (
+    graph.config.graphDirection !== 'LR' ||
+    graph.edgeHints ||
+    !PLAIN_SIDE_SHAPES.has(node.shape)
+  )
+    return none
+  const at = requireGridCoord(node)
+  const frame = getNodeSubgraph(graph, node)
+  const sources = new Set<AsciiNode>()
+  let above = 0
+  for (const e of graph.edges) {
+    if (e.to !== node || e.from === node) continue
+    const from = requireGridCoord(e.from)
+    if (from.x >= at.x) continue
+    if (
+      e.text.length > 0 ||
+      e.clusterSource ||
+      e.clusterTarget ||
+      from.y === at.y ||
+      sources.has(e.from) ||
+      // A leg that crosses a frame wall is not moved (`landFanIn`).
+      getNodeSubgraph(graph, e.from) !== frame
+    )
+      return none
+    sources.add(e.from)
+    if (from.y < at.y) above++
+  }
+  const strokes = sources.size
+  return strokes < 3
+    ? none
+    : { strokes, legs: Math.max(above, strokes - above) }
+}
+
 /** A group of 3+ parallel edges `spreadsOnFaces` can draw side by side. */
 export interface SpreadCandidate {
   vertical: boolean
@@ -481,6 +543,17 @@ export function spreadCandidates(
         { vertical, strokes: 2 * ends - 2, rows: 0, below: false },
       ])
     }
+  }
+  // #3293: three or more unlabelled edges that all bend into one side face
+  // (LR/RL, no layout provider) end on a cell each, a stroke spacing apart
+  // (`landFanIn`): the face needs the interior of that many strokes.
+  for (const n of graph.nodes) {
+    const { strokes } = bentSideFanIns(graph, n)
+    if (strokes === 0) continue
+    out.set(n, [
+      ...(out.get(n) ?? []),
+      { vertical, strokes, rows: 0, below: false },
+    ])
   }
   for (const [from, targets] of byPair) {
     for (const [to, group] of targets) {

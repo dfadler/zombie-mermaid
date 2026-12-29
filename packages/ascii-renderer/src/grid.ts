@@ -40,6 +40,7 @@ import {
   noteRejectedFaceLanes,
   splitSharedLabeledLane,
   reserveUnderRow,
+  bentSideFanIns,
   isNodeOccupiedColumn,
   spreadCandidates,
   type SpreadCandidate,
@@ -508,7 +509,10 @@ function lrFanInGap(graph: AsciiGraph, node: AsciiNode): number {
   for (const e of graph.edges) {
     if (e.to === node && e.from !== node) parents.add(e.from)
   }
-  if (parents.size > 1) return 3
+  // #3293: bent fan-ins that take a cell each need a leg column per edge of
+  // the fuller side, a stroke spacing apart, clear of the sources' border.
+  const { legs } = bentSideFanIns(graph, node)
+  if (parents.size > 1) return Math.max(3, 2 * legs + 1)
   // Origin gap (#1915): a same-row parent whose other edge bypasses this node
   // to a farther same-row node leaves east and drops in this gap, sharing the
   // parent's line. It too needs a junction column plus the arrowhead column.
