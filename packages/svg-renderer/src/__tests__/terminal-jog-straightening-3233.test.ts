@@ -125,6 +125,33 @@ describe('straightenTerminalJogs', () => {
     ])
     expect(out.labels[0]!.centre).toEqual(pt(50, 140))
   })
+
+  it('projects onto the first run when that is the nearer one, and onto a run of no length', () => {
+    const both = [
+      pt(0, 0),
+      pt(0, 20),
+      pt(-10, 20),
+      pt(-10, 100),
+      pt(60, 100),
+      pt(60, 180),
+      pt(50, 180),
+      pt(50, 200),
+    ]
+    const near: LabelBox = { centre: pt(-10, 60), width: 8, height: 24 }
+    expect(straighten([both], [near]).labels[0]!.centre).toEqual(pt(0, 60))
+    // The run after the jog goes down and comes back to where it began.
+    const back = [
+      pt(0, 0),
+      pt(0, 20),
+      pt(-10, 20),
+      pt(-10, 100),
+      pt(-10, 20),
+      pt(40, 20),
+      pt(40, 140),
+    ]
+    const label: LabelBox = { centre: pt(-10, 60), width: 8, height: 24 }
+    expect(straighten([back], [label]).labels[0]!.centre).toEqual(pt(0, 20))
+  })
 })
 
 const FIVE = `flowchart TD
