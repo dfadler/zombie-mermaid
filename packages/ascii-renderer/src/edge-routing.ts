@@ -406,9 +406,10 @@ function labelsFitBesideStrokes(group: readonly AsciiEdge[]): boolean {
 }
 
 /**
- * Shapes whose side face is a plain vertical border on every interior row, so
- * each cell of it takes an end (`attachesAt`, port-offsets.ts). A circle, a
- * decision or a hexagon has slanted or curved side glyphs that reject one.
+ * Shapes whose side face takes an end on every interior row (`attachesAt`,
+ * port-offsets.ts): a plain vertical border, or a parallelogram's slant, which
+ * it accepts too. A circle, a decision, a hexagon or a trapezoid has side
+ * glyphs that reject one.
  */
 const PLAIN_SIDE_SHAPES: ReadonlySet<string> = new Set([
   'rectangle',
@@ -416,6 +417,10 @@ const PLAIN_SIDE_SHAPES: ReadonlySet<string> = new Set([
   'stadium',
   'subroutine',
   'cylinder',
+  'parallelogram',
+  'parallelogram-alt',
+  'document',
+  'stacked-process',
 ])
 
 /**
