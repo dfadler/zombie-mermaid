@@ -475,15 +475,25 @@ export function setColumnWidth(
         ? paddingOffset(graph.config.paddingY, DEFAULT_PADDING_Y, 4, 1)
         : graph.config.paddingY
     // #3295: a labelled exit of a frame starts on the frame's wall, as
-    // mermaid@12.3.0 draws it, and a label of two or more lines needs a row
-    // per line between the wall and the arrowhead's row; two rows of this gap
-    // are the frame's own, before the rows added below for a frame round the
-    // target or a title band. (A one-line label fits beside the arrowhead.)
+    // mermaid@12.3.0 draws it, with the line showing on both sides of the
+    // label. A label of two or more lines needs a stroke row, a row per line,
+    // a stroke row and the arrowhead's row between the wall and the target.
+    // The label is centred between the member and the target
+    // (draw-arrows.ts), not between the wall and the target, so the rows are
+    // counted from that centre: two more for every two lines, and two more
+    // where the frame's title band lies on this side. Two rows of the gap are
+    // the frame's own. (A one-line label fits beside the arrowhead.)
     if (graph.config.graphDirection !== 'LR') {
       for (const e of graph.edges) {
         const lines =
           e.to === node && e.clusterSource ? splitLines(e.text).length : 0
-        if (lines > 1) basePadding = Math.max(basePadding, lines + 3)
+        if (lines > 1) {
+          const band = entersFromTitleBelowFrame(graph, node) ? 2 : 0
+          basePadding = Math.max(
+            basePadding,
+            7 + 2 * Math.floor((lines - 1) / 2) + band,
+          )
+        }
       }
     }
     // Extra vertical padding for nodes with incoming edges from outside their subgraph
