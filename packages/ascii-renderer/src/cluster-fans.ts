@@ -13,6 +13,10 @@
  * rows and columns they run on. `buildClusterFanRoute` draws each as a
  * six-point path, and port-offsets.ts spreads the runs of a side into their
  * own rows and columns.
+ *
+ * The middle sibling is not always straight: where the target sits off the
+ * cluster's middle, mermaid steps it across by a few px (#3310). The hint's
+ * `steps` say so, and it is drawn with a one-row step (`side: 'jog'`).
  */
 
 import type {
@@ -46,6 +50,8 @@ interface FanGroup {
   /** Other exits of the cluster, to a target further on, that drop beside it before or after the fan. */
   above: AsciiEdge[]
   below: AsciiEdge[]
+  /** The lone middle sibling, where mermaid steps it across a row (#3310). */
+  jog?: { edge: AsciiEdge; down: boolean; late: boolean }
   to: AsciiNode
 }
 
@@ -154,6 +160,26 @@ function analyse(graph: AsciiGraph, group: AsciiEdge[]): FanGroup | null {
       !goesRound(e) &&
       requireGridCoord(e.to).x > a.x + 3,
   )
+  // The one middle sibling with no bend (its runs are under the provider's
+  // `MIN_FAN_RUN`) whose ends are a row or more apart: a one-row step, where
+  // its largest step lies. The stand-in and the target share a grid row, so the
+  // step is drawn by moving the exit a row (port-offsets.ts).
+  // ponytail: one row, one step. A stair of two (#3310 case 2) is drawn as its
+  // larger step; more rows need the target placed off the cluster's middle.
+  const plain = middle.filter((e) => !bumped.includes(e))
+  const steps = (plain[0] && graph.edgeHints!.get(plain[0])?.steps) || []
+  const net = steps.reduce((sum, s) => sum + s.rows, 0)
+  const jog =
+    plain.length === 1 && net !== 0 && a.y === t.y
+      ? {
+          edge: plain[0]!,
+          down: net > 0,
+          // The largest step, the first of equals (a stable sort).
+          late:
+            [...steps].sort((p, q) => Math.abs(q.rows) - Math.abs(p.rows))[0]!
+              .at >= 0.5,
+        }
+      : undefined
   const index = (e: AsciiEdge): number => graph.edges.indexOf(e)
   const firstIdx = index(group[0]!)
   const lastIdx = index(group[group.length - 1]!)
@@ -161,6 +187,7 @@ function analyse(graph: AsciiGraph, group: AsciiEdge[]): FanGroup | null {
     over,
     under,
     to,
+    ...(jog ? { jog } : {}),
     below: others.filter((e) => index(e) > lastIdx),
     above: others.filter((e) => index(e) < firstIdx),
   }
@@ -212,6 +239,17 @@ function planGroup(graph: AsciiGraph, fan: FanGroup): void {
   for (const e of [...above, ...below]) {
     e.clusterFan = { side: 'beside', slot: 0, count: 1, bias: 0, target: to }
   }
+  if (fan.jog) {
+    const { edge, down, late } = fan.jog
+    edge.clusterFan = {
+      side: 'jog',
+      slot: 0,
+      count: 1,
+      bias: 0,
+      target: to,
+      jog: { down, late },
+    }
+  }
 }
 
 export interface ClusterFanRoute {
@@ -237,6 +275,19 @@ export function buildClusterFanRoute(edge: AsciiEdge): ClusterFanRoute {
   const rise = requireGridCoord(fan.target).x - 3
   const drop = t.x - 1
   const row = fan.side === 'over' ? t.y - 1 : t.y + 3
+  if (fan.side === 'jog') {
+    // One grid row end to end: the step is the exit's drawn row (port-offsets.ts).
+    // Beside the target it turns in the track between the rise and the drop.
+    const x = fan.jog!.late ? t.x - 2 : rise
+    const path = [from, { x, y: from.y }, { x, y: to.y }, to]
+    return {
+      path,
+      startDir: Right,
+      endDir: Left,
+      // The long run.
+      labelSegment: fan.jog!.late ? [path[0]!, path[1]!] : [path[2]!, path[3]!],
+    }
+  }
   const path: GridCoord[] =
     fan.side === 'beside'
       ? [from, { x: rise, y: from.y }, { x: rise, y: to.y }, to]

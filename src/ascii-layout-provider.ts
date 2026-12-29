@@ -11,6 +11,7 @@
 import type { Direction, MermaidGraph } from '@zombie-mermaid/core'
 import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
 import type {
+  AsciiEdgeHint,
   AsciiFace,
   AsciiLayoutHints,
   AsciiLayoutProvider,
@@ -80,6 +81,28 @@ const faceOf = (
   return (Object.keys(d) as AsciiFace[]).reduce((a, k) => (d[k] < d[a] ? k : a))
 }
 
+/** Every cross-axis run of a route in path order: where it lies along the flow axis (0..1) and its signed length. */
+const crossRuns = (
+  points: { x: number; y: number }[],
+  horizontal: boolean,
+): { at: number; len: number }[] => {
+  const [m, c] = horizontal ? (['x', 'y'] as const) : (['y', 'x'] as const)
+  const from = points[0]![m]
+  const span = points[points.length - 1]![m] - from
+  if (Math.abs(span) < PORT_TOLERANCE) return []
+  return points.slice(1).flatMap((b, i) => {
+    const a = points[i]!
+    return Math.abs(b[m] - a[m]) < PORT_TOLERANCE
+      ? [
+          {
+            at: Math.min(1, Math.max(0, (a[m] - from) / span)),
+            len: b[c] - a[c],
+          },
+        ]
+      : []
+  })
+}
+
 /**
  * Where a route's longest cross-axis run lies along the flow axis, as a fraction
  * of the way from its first point to its last (`AsciiEdgeHint.bend`), or
@@ -91,24 +114,27 @@ export function bendOf(
   /** Runs shorter than this are no bend (px for hints; the default keeps any). */
   minRun = 0,
 ): number | undefined {
-  const [m, c] = horizontal ? (['x', 'y'] as const) : (['y', 'x'] as const)
-  const from = points[0]![m]
-  const span = points[points.length - 1]![m] - from
-  if (Math.abs(span) < PORT_TOLERANCE) return undefined
-  let at: number | undefined
-  let longest = 0
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1]!
-    const b = points[i]!
-    const len = Math.abs(b[c] - a[c])
-    if (Math.abs(b[m] - a[m]) < PORT_TOLERANCE && len > longest) {
-      longest = len
-      at = a[m]
-    }
-  }
-  return at === undefined || longest < minRun
-    ? undefined
-    : Math.min(1, Math.max(0, (at - from) / span))
+  let best = { at: 0, len: 0 }
+  for (const r of crossRuns(points, horizontal))
+    if (Math.abs(r.len) > Math.abs(best.len)) best = r
+  return best.len === 0 || Math.abs(best.len) < minRun ? undefined : best.at
+}
+
+/**
+ * A route's cross-axis steps (`AsciiEdgeHint.steps`): every cross-axis run of at
+ * least half a `row` (px), as its place along the flow and its size in rows.
+ */
+export function stepsOf(
+  points: { x: number; y: number }[],
+  horizontal: boolean,
+  row: number,
+): NonNullable<AsciiEdgeHint['steps']> {
+  return crossRuns(points, horizontal)
+    .filter((r) => Math.abs(r.len) >= row / 2)
+    .map((r) => ({
+      at: r.at,
+      rows: Math.sign(r.len) * Math.max(1, Math.round(Math.abs(r.len) / row)),
+    }))
 }
 
 /**
@@ -214,6 +240,7 @@ export function buildHints(
     // legacy one does, and `System Architecture` F->I got further from it.
     const bend =
       real !== undefined && Math.abs(real - 0.5) < MIDDLE ? real : own
+    const steps = minRun > 0 ? stepsOf(r.p.points, horizontal, minRun) : []
     edges.push({
       index,
       from: r.p.from,
@@ -221,6 +248,8 @@ export function buildHints(
       start: { face: r.s.face, order: orderOf(r.p.from, r.s) },
       end: { face: r.e.face, order: orderOf(r.p.to, r.e) },
       ...(bend === undefined ? {} : { bend }),
+      // A fan's consumer draws the jogs `minRun` withholds from `bend` (#3310).
+      ...(steps.length === 0 ? {} : { steps }),
     })
   })
   return { nodes, edges }
