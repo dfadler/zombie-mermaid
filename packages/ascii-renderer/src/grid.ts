@@ -474,6 +474,18 @@ export function setColumnWidth(
       graph.config.graphDirection === 'LR'
         ? paddingOffset(graph.config.paddingY, DEFAULT_PADDING_Y, 4, 1)
         : graph.config.paddingY
+    // #3295: a labelled exit of a frame starts on the frame's wall, as
+    // mermaid@12.3.0 draws it, and a label of two or more lines needs a row
+    // per line between the wall and the arrowhead's row; two rows of this gap
+    // are the frame's own, before the rows added below for a frame round the
+    // target or a title band. (A one-line label fits beside the arrowhead.)
+    if (graph.config.graphDirection !== 'LR') {
+      for (const e of graph.edges) {
+        const lines =
+          e.to === node && e.clusterSource ? splitLines(e.text).length : 0
+        if (lines > 1) basePadding = Math.max(basePadding, lines + 3)
+      }
+    }
     // Extra vertical padding for nodes with incoming edges from outside their subgraph
     if (hasIncomingEdgeFromOutsideSubgraph(graph, node)) {
       const subgraphOverhead = 4

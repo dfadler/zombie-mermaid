@@ -4,7 +4,8 @@
  * the wall. mermaid@12.3.0 starts the edge on the cluster's border (headless:
  * `[112,135] [112,239]`, the cluster's bottom wall to the target, label
  * mid-stroke). The exit now starts on the wall and the label sits beside the
- * stroke on the gap's one row. Without and with a layout provider.
+ * stroke on the gap's one row. A label of two or more lines gets a row per
+ * line in the gap instead. Without and with a layout provider.
  * (SVG has no analogue: its exits already start on the cluster border.)
  */
 import { describe, expect, it } from 'vitest'
@@ -73,13 +74,58 @@ describe('a labelled vertical exit with one row to its target starts on the wall
       }
     })
 
-    it(`a two-line label keeps the member start ${mode} a layout provider`, () => {
-      const lines = render(exit('TD', 'one<br/>two'), hints)
-      const out = lines.join('\n')
-      expect(out).toContain('one')
-      expect(out).toContain('two')
-      // One row cannot hold two lines: the stroke still leaves the member.
-      expect(lines.some((l) => /^│ └─+┬─+┘ │$/.test(l))).toBe(true)
+    // A label of two or more lines cannot sit beside the arrowhead: the gap
+    // grows to a row per line plus the arrowhead's (grid.ts), and the exit
+    // starts on the wall. mermaid@12.3.0, `one<br/>two`: the edge runs
+    // [112,135] [112,263] from the cluster's bottom wall (y 12 + 123), the
+    // label mid-stroke at (112, 199).
+    for (const paddingY of [3, 4]) {
+      it(`TD paddingY ${paddingY}: a two-line label starts on the wall ${mode} a layout provider`, () => {
+        const lines = render(exit('TD', 'one<br/>two'), hints, paddingY)
+        const wall = lines.findIndex((l) => l.startsWith('└'))
+        expect(lines[wall]).toMatch(/^└─+┬─+┘$/)
+        expect(lines.slice(wall + 1, wall + 4).map((l) => l.trim())).toEqual([
+          'one',
+          'two',
+          '▼',
+        ])
+        // The member's border is whole and no stroke runs inside the cluster.
+        expect(lines[wall - 2]).toMatch(/^│ └─+┘ │$/)
+        expect(lines[wall - 1]).toMatch(/^│ +│$/)
+      })
+    }
+
+    it(`TD: a three-line label gets a row per line ${mode} a layout provider`, () => {
+      const lines = render(exit('TD', 'one<br/>two<br/>three'), hints)
+      const wall = lines.findIndex((l) => l.startsWith('└'))
+      expect(lines[wall]).toMatch(/^└─+┬─+┘$/)
+      expect(lines.slice(wall + 1, wall + 5).map((l) => l.trim())).toEqual([
+        'one',
+        'two',
+        'three',
+        '▼',
+      ])
+    })
+
+    it(`BT: a two-line label starts on the wall ${mode} a layout provider`, () => {
+      const lines = render(exit('BT', 'one<br/>two'), hints)
+      const wall = lines.findIndex((l) => l.startsWith('┌') && l.includes('┴'))
+      expect(lines[wall]).toMatch(/^┌─+┴─+┐$/)
+      expect(lines[wall - 1]).toMatch(/^ +│$/)
+      // The member's border is whole.
+      expect(lines.some((l) => /^│ ┌─+┐ │$/.test(l))).toBe(true)
+    })
+
+    it(`the default padding already has the rows: nothing moves ${mode} a layout provider`, () => {
+      const at = (paddingY: number): string =>
+        render(exit('TD', 'one<br/>two'), hints, paddingY).join('\n')
+      expect(at(3)).toBe(at(5))
+    })
+
+    it(`LR keeps its gap: the rows are a vertical flow's ${mode} a layout provider`, () => {
+      const lines = render(exit('LR', 'one<br/>two'), hints)
+      expect(lines.join('\n')).toContain('one')
+      expect(lines.length).toBe(render(exit('LR', 'x'), hints).length)
     })
   }
 
