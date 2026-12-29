@@ -279,6 +279,9 @@ export const asciiLayoutProvider: AsciiLayoutProvider = {
           }
       const real = layoutFlowchartSync(graph, {
         legacyNodeSizes: false,
+        // The grid draws these bends where ELK's own route has them; reading the
+        // straightened route needs `planJogRows` to follow it first (#3233).
+        keepTerminalJogs: true,
         ...mermaidSizes,
       })
       const pos = hasClusterFan(graph)
