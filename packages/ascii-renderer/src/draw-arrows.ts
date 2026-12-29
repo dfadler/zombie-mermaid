@@ -1067,10 +1067,13 @@ function drawCorners(
         ? [idx - 1, idx + 2]
         : [idx - 1, idx + 1]
     const skips = before !== idx - 1 || after !== idx + 1
+    // A path's ends are node faces, never one of such a pair: the clamp only
+    // keeps the index in range.
     const drawnDir = (i: number, j: number): Direction =>
-      points[i] && points[j]
-        ? determineDirection(drawnAt(i), drawnAt(j))
-        : dirBetween(Math.max(i, 0), Math.min(j, points.length - 1))
+      determineDirection(
+        drawnAt(Math.max(i, 0)),
+        drawnAt(Math.min(j, points.length - 1)),
+      )
     const prevDir = skips ? drawnDir(before, idx) : dirBetween(idx - 1, idx)
     const nextDir = skips ? drawnDir(idx, after) : dirBetween(idx, idx + 1)
 
