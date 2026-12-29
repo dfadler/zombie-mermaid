@@ -1213,7 +1213,7 @@ function onNodeBox(
         x + displayWidth(text) - 1 >= n.drawingCoord.x &&
         x < n.drawingCoord.x + n.drawing.length &&
         y >= n.drawingCoord.y &&
-        y < n.drawingCoord.y + (n.drawing[0]?.length ?? 0),
+        y < n.drawingCoord.y + n.drawing[0]!.length,
     ),
   )
 }
@@ -1224,7 +1224,7 @@ function onNodeBox(
  * shorter than the text, so the label centred on it was drawn over the node.
  * mermaid@12.3.0 puts such a label on the route's long run: when the line
  * cannot hold a one-line label and another horizontal run of the drawn path
- * holds it with a stroke cell each side, the longest such run takes it. Only
+ * holds it with a stroke cell each side, that run takes it. Only
  * for the drawn label (`drawing`): the layout widens a stub's gap first.
  */
 function labelRun(graph: AsciiGraph, edge: AsciiEdge): DrawingCoord[] {
@@ -1247,14 +1247,13 @@ function labelRun(graph: AsciiGraph, edge: AsciiEdge): DrawingCoord[] {
   if (room(line[0]!, line[1]!) >= width) return line
   // Only where the text centred on the stub reaches into a node's box.
   if (!onNodeBox(graph, labelTextPlacement(line, edge.text))) return line
+  // A Z has one other horizontal run: the first that holds the label.
   const pts = pathToDrawing(graph, edge)
-  let best = line
-  for (let i = 1; i < pts.length; i++) {
-    const [a, b] = [pts[i - 1]!, pts[i]!]
-    if (a.y !== b.y || room(a, b) < width + 2) continue
-    if (best === line || room(a, b) > room(best[0]!, best[1]!)) best = [a, b]
-  }
-  return best
+  const at = pts.findIndex(
+    (b, i) =>
+      i > 0 && pts[i - 1]!.y === b.y && room(pts[i - 1]!, b) >= width + 2,
+  )
+  return at < 0 ? line : [pts[at - 1]!, pts[at]!]
 }
 
 function resolveWithClearance(graph: AsciiGraph, edge: AsciiEdge) {
@@ -1287,9 +1286,8 @@ function clearOfLabelClash(
   if (graph.config.graphDirection === 'LR' && !overNode) return placement
   const earlier = graph.edges
     .slice(0, graph.edges.indexOf(edge))
-    .flatMap((e) =>
-      e.path.length >= 2 ? (finalPlacement(graph, e) ?? []) : [],
-    )
+    .filter((e) => e.path.length >= 2)
+    .flatMap((e) => finalPlacement(graph, e) ?? [])
   const clash = (p: typeof placement): boolean =>
     p.some((a) =>
       earlier.some(
