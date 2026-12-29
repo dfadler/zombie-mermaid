@@ -93,7 +93,8 @@ describe('cluster exit siblings go round the target (#2886)', () => {
           (e) => e.from === 'S' && e.to === 'T',
         )
         // Six: real's #4 is a 17px bump, first run at 0.37; a drop beside T reads 0.55 or more.
-        // Five, Nine, No Other Exit: the middle one is a 7px jog real draws as nothing a grid can show.
+        // Five: the middle one is a 6px jog at 0.70, drawn as a one-row step beside the target.
+        // Nine (2 and 3px) and No Other Exit (straight): nothing a grid can show.
         const early = edges.flatMap((e, i) =>
           e.bend !== undefined && e.bend < 0.5 ? [i] : [],
         )
@@ -312,7 +313,8 @@ describe('cluster exit siblings go round the target (#2886)', () => {
   }
   // #3310 case 2 (#3238's numbers): two siblings between the round ones, the unlabelled third
   // (real jogs of 7 and 5 px, no hint) and the fourth (a 26 px dip, real bend 0.24). The fourth
-  // is drawn as a bump round the target like a lone middle one; the third has no hint and stays.
+  // is drawn as a bump round the target like a lone middle one; the third has no bend hint, and
+  // its `steps` draw it with a one-row step beside the cluster (real's larger one, at 0.32).
   for (const dir of ['LR', 'RL'] as const) {
     const two = `flowchart ${dir}
   subgraph S [Cluster]
@@ -331,7 +333,8 @@ describe('cluster exit siblings go round the target (#2886)', () => {
       // Real: 0.24 (first run before the middle of the gap).
       expect(edges[3]!.runs![0]!.at).toBeLessThan(0.5)
       expect(edges[3]!.runs).toHaveLength(2)
-      expect(edges[2]!.runs).toBeUndefined()
+      expect(edges[2]!.runs).toHaveLength(1)
+      expect(edges[2]!.runs![0]!.at).toBeLessThan(0.5)
       const text = draw(two)
       for (const label of [
         'first label',

@@ -999,8 +999,21 @@ function drawCorners(
     // A drop is drawn as given (its points already carry any shift).
     const by = drop ? undefined : shifts?.[idx]
     const dc = by ? { x: base.x + by.x, y: base.y + by.y } : base
-    const prevDir = determineDirection(points[idx - 1]!, coord)
-    const nextDir = determineDirection(coord, points[idx + 1]!)
+    // Two points on one grid cell that a shift draws apart (a fan's one-row
+    // jog, #3310) turn as drawn, not as routed.
+    const drawnAt = (i: number): { x: number; y: number } => {
+      const g = gridToDrawingCoord(graph, path[i]!)
+      return { x: g.x + shifts![i]!.x, y: g.y + shifts![i]!.y }
+    }
+    const dirBetween = (i: number, j: number): Direction =>
+      !drop &&
+      shifts &&
+      points[i]!.x === points[j]!.x &&
+      points[i]!.y === points[j]!.y
+        ? determineDirection(drawnAt(i), drawnAt(j))
+        : determineDirection(points[i]!, points[j]!)
+    const prevDir = dirBetween(idx - 1, idx)
+    const nextDir = dirBetween(idx, idx + 1)
 
     let corner: string
     if (!graph.config.useAscii) {

@@ -11,6 +11,7 @@
 import type { Direction, MermaidGraph } from '@zombie-mermaid/core'
 import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
 import type {
+  AsciiEdgeHint,
   AsciiFace,
   AsciiLayoutHints,
   AsciiLayoutProvider,
@@ -109,6 +110,33 @@ export function bendOf(
   return at === undefined || longest < minRun
     ? undefined
     : Math.min(1, Math.max(0, (at - from) / span))
+}
+
+/**
+ * A route's cross-axis steps (`AsciiEdgeHint.steps`): every cross-axis run of at
+ * least half a `row` (px), as its place along the flow and its size in rows.
+ */
+export function stepsOf(
+  points: { x: number; y: number }[],
+  horizontal: boolean,
+  row: number,
+): NonNullable<AsciiEdgeHint['steps']> {
+  const [m, c] = horizontal ? (['x', 'y'] as const) : (['y', 'x'] as const)
+  const from = points[0]![m]
+  const span = points[points.length - 1]![m] - from
+  if (Math.abs(span) < PORT_TOLERANCE) return []
+  return points.slice(1).flatMap((b, i) => {
+    const a = points[i]!
+    const len = b[c] - a[c]
+    if (Math.abs(b[m] - a[m]) >= PORT_TOLERANCE || Math.abs(len) < row / 2)
+      return []
+    return [
+      {
+        at: Math.min(1, Math.max(0, (a[m] - from) / span)),
+        rows: Math.sign(len) * Math.max(1, Math.round(Math.abs(len) / row)),
+      },
+    ]
+  })
 }
 
 /**
@@ -214,6 +242,7 @@ export function buildHints(
     // legacy one does, and `System Architecture` F->I got further from it.
     const bend =
       real !== undefined && Math.abs(real - 0.5) < MIDDLE ? real : own
+    const steps = minRun > 0 ? stepsOf(r.p.points, horizontal, minRun) : []
     edges.push({
       index,
       from: r.p.from,
@@ -221,6 +250,8 @@ export function buildHints(
       start: { face: r.s.face, order: orderOf(r.p.from, r.s) },
       end: { face: r.e.face, order: orderOf(r.p.to, r.e) },
       ...(bend === undefined ? {} : { bend }),
+      // A fan's consumer draws the jogs `minRun` withholds from `bend` (#3310).
+      ...(steps.length === 0 ? {} : { steps }),
     })
   })
   return { nodes, edges }
