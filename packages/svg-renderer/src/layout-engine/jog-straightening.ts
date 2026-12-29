@@ -136,7 +136,10 @@ const crossingCount = (a: Point[], b: Point[]): number => {
   return n
 }
 
-/** Liang-Barsky: does segment a-b pass through the box's interior? */
+/**
+ * Liang-Barsky: does segment a-b pass through the box? A segment lying along an
+ * edge of the box counts, as in mermaid@12.3.0's `segmentHitsBox`.
+ */
 const hitsBox = (a: Point, b: Point, l: LabelBox): boolean => {
   let t0 = 0
   let t1 = 1
