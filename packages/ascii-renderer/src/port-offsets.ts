@@ -1558,7 +1558,7 @@ function spreadClusterFanRuns(
       const y = fan.jog!.down ? -1 : 1
       // Beside the target it turns at the far end of its track (a label on a
       // sibling's run widens that track), a cell clear of the nearest drop.
-      const width = graph.columnWidth.get(e.path[1]!.x) ?? 1
+      const width = graph.columnWidth.get(e.path[1]!.x)!
       const x = fan.jog!.late ? width - 1 - Math.floor(width / 2) : 0
       shift.points = [
         { x: 0, y },

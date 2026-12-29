@@ -174,10 +174,10 @@ function analyse(graph: AsciiGraph, group: AsciiEdge[]): FanGroup | null {
       ? {
           edge: plain[0]!,
           down: net > 0,
+          // The largest step, the first of equals (a stable sort).
           late:
-            steps.reduce((best, s) =>
-              Math.abs(s.rows) > Math.abs(best.rows) ? s : best,
-            ).at >= 0.5,
+            [...steps].sort((p, q) => Math.abs(q.rows) - Math.abs(p.rows))[0]!
+              .at >= 0.5,
         }
       : undefined
   const index = (e: AsciiEdge): number => graph.edges.indexOf(e)
