@@ -91,7 +91,7 @@ describe('buildHints', () => {
     expect(straight.edges[0]).not.toHaveProperty('bend')
   })
 
-  it('takes the real-size route’s bend only when it is the gap’s middle', () => {
+  it('takes the real-size route’s bend wherever it has one (#3284)', () => {
     const boxes = [
       { id: 'a', cx: 30, cy: 20, w: 60, h: 40 },
       { id: 'b', cx: 230, cy: 120, w: 60, h: 40 },
@@ -103,14 +103,13 @@ describe('buildHints', () => {
         [{ from: 'a', to: 'b', points: legacy, bendPoints }],
         'LR',
       ).edges[0]!.bend
-    // Middle: taken.
+    // The gap's middle, and off it (a jog at a cluster border, say).
     expect(
       bendFor([pt(60, 20), pt(130, 20), pt(130, 120), pt(200, 120)]),
     ).toBeCloseTo(0.5)
-    // Elsewhere (a jog at a cluster border, say): the legacy bend stays.
     expect(
       bendFor([pt(60, 20), pt(160, 20), pt(160, 120), pt(200, 120)]),
-    ).toBeCloseTo(20 / 140)
+    ).toBeCloseTo(100 / 140)
     // No real-size route, or one with no bend: the legacy bend stays.
     expect(bendFor(undefined)).toBeCloseTo(20 / 140)
     expect(bendFor([pt(60, 20), pt(200, 20)])).toBeCloseTo(20 / 140)

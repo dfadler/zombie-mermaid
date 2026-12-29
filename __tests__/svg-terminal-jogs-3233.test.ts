@@ -99,8 +99,8 @@ describe('SVG straightens the jog at an edge end (#3233)', () => {
     // As `renderMermaidASCII` leaves them: an earlier SVG render switches Trebuchet on.
     setTrebuchetMetrics(false)
     const hints = asciiLayoutProvider.graph!(parseMermaid(LANES))!
-    expect(hints.edges[0]!.bend).toBeCloseTo(0.46, 2)
-    expect(hints.edges[3]!.bend).toBeCloseTo(0.46, 2)
+    expect(hints.edges[0]!.bend).toBeCloseTo(0.44, 2)
+    expect(hints.edges[3]!.bend).toBeCloseTo(0.44, 2)
   })
 
   it.each([
