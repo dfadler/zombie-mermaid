@@ -992,7 +992,6 @@ function drawCorners(
   const points: { x: number; y: number }[] = drop ? drop.points : path
 
   for (let idx = 1; idx < points.length - 1; idx++) {
-    const coord = points[idx]!
     const base = drop
       ? drop.points[idx]!
       : gridToDrawingCoord(graph, path[idx]!)
