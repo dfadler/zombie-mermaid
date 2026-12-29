@@ -156,6 +156,23 @@ describe('faces the growth leaves alone (#3293)', () => {
     expect(keepsHeight(rows, 'F')).toBe(false)
   })
 
+  // Their side faces take an end on every interior row, like a plain box's.
+  for (const [name, decl] of [
+    ['parallelogram', 'C[/C/]'],
+    ['parallelogram-alt', 'C[\\C\\]'],
+    ['document', 'C@{ shape: doc, label: "C" }'],
+    ['stacked-process', 'C@{ shape: procs, label: "C" }'],
+  ] as const) {
+    it(`a ${name} target spreads`, () => {
+      const rows = draw(
+        `graph LR\n  ${decl}\n  A --> C\n  B --> C\n  D --> C\n  E --> C\n  C --> F`,
+      )
+      // One arrowhead per edge: a shared trunk leaves two.
+      expect(rows.join('\n').match(/►/g)).toHaveLength(5)
+      expect(keepsHeight(rows, 'F')).toBe(false)
+    })
+  }
+
   it('a TD fan-in is not a side face', () => {
     const rows = draw('graph TD\n  A --> C\n  B --> C\n  D --> C\n  E --> C')
     const c = rows.findIndex((r) => r.includes(' C '))
