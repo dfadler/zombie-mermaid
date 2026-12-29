@@ -813,7 +813,7 @@ function extractEdgesRecursively(
       return [
         ...(from && far(from, pts[0]!, 1e-6) ? [from] : []),
         ...pts,
-        // mermaid drops an outline point within 2px of the box.
+        // Mermaid drops an outline point within 2px of the box.
         ...(to && far(to, pts.at(-1)!, 2) ? [to] : []),
       ]
     })
