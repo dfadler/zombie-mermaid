@@ -266,6 +266,46 @@ describe('TD cluster-exit fan: one-column steps on shared rows (#3233)', () => {
     expect(new Set(lines.map((l) => l.length)).size).toBe(1)
   })
 
+  it('another exit to a node a layer further on keeps the former drawing', () => {
+    // `U` lies below `T`, so its stroke cannot turn once on a row of the fan's gap.
+    const lines = draw(`flowchart TD
+  subgraph S [Cluster]
+    a
+  end
+  S -->|1| T
+  S -->|2| T
+  S -->|3| T
+  S --> U
+  T --> U`)
+    // The former drawing: `U`'s stroke branches off the middle sibling's.
+    expect(lines.some((l) => l.includes('│ ├─┼──┐'))).toBe(true)
+  })
+
+  it('a sibling ELK routes with three turns keeps the former drawing', () => {
+    const src = sample('No Other Exit', 'TD')
+    // The real provider's hints, with the first sibling's route given three turns.
+    registerAsciiLayout({
+      graph: (g) => {
+        const hints = asciiLayoutProvider.graph!(g)!
+        const first = hints.edges.find((e) => e.from === 'S')!
+        first.steps = [
+          { at: 0.2, rows: 1 },
+          { at: 0.5, rows: -1 },
+          { at: 0.8, rows: 1 },
+        ]
+        return hints
+      },
+    })
+    try {
+      const lines = renderMermaidASCII(src, { colorMode: 'none' }).split('\n')
+      // No sibling steps, the third included: three straight drops.
+      expect(lines.some((l) => /[└┌][┐┘]/.test(l))).toBe(false)
+      expect(lines.some((l) => l.includes('▼ ▼ ▼'))).toBe(true)
+    } finally {
+      registerAsciiLayout(undefined)
+    }
+  })
+
   it('without a provider the grid draws what it drew before', () => {
     const lines = draw(sample('Five Cluster Exit', 'TD'), false)
     expect(lines).toContain('  ┌────┬────┬────┬────┬──┘       │              ')

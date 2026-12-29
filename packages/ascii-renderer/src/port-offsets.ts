@@ -1667,7 +1667,7 @@ function stairShift(
   const have = tip - wall
   const jogGap = {
     line,
-    size: (graph.rowHeight.get(line) ?? 0) + Math.max(0, need - have),
+    size: graph.rowHeight.get(line)! + Math.max(0, need - have),
   }
   return away
     ? { ...prior, start: 0, points, jogGap }

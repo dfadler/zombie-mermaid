@@ -259,7 +259,7 @@ function planStairs(graph: AsciiGraph): void {
     )
     graph.columnWidth.set(
       t.x + 1,
-      Math.max(graph.columnWidth.get(t.x + 1) ?? 0, 2 * reach + 1),
+      Math.max(graph.columnWidth.get(t.x + 1)!, 2 * reach + 1),
     )
     for (const { edge, port, moves } of stairs) {
       edge.clusterFan = {
