@@ -279,13 +279,55 @@ function unplannedWallStart(
     ? [start.x, next.x, sg.maxX]
     : [start.y, next.y, sg.maxY]
   if (!(a < wall && wall < b)) return undefined
-  // A label on the first leg of a vertical flow needs a row of its own between
-  // the wall and the stroke's end, clear of both: a shorter gap keeps the
-  // member start, where the label sits beside the stroke as it did.
-  if (!lr && edge.text !== '' && b - wall < 3) return undefined
-  return lr
+  const at = lr
     ? { x: wall, y: start.y + shift.y }
     : { x: start.x + shift.x, y: wall }
+  // A label on the first leg of a vertical flow needs a row of its own between
+  // the wall and the stroke's end, clear of both. A shorter gap has only the
+  // arrowhead's row: the label sits beside the stroke on it (#3295), and where
+  // that spot is taken the exit keeps the member start, the label beside the
+  // stroke inside the cluster as it was.
+  if (
+    !lr &&
+    edge.text !== '' &&
+    b - wall < 3 &&
+    !tightExitLabel(graph, edge, at)
+  )
+    return undefined
+  return at
+}
+
+/**
+ * #3295: the label of a vertical exit that starts on the wall `at` with a gap
+ * too short for a label row (wall, arrowhead, target): beside the stroke on the
+ * one row of the gap, a blank cell from it, right first. mermaid@12.3.0 starts
+ * the edge on the cluster's border and centres the label on what is left of
+ * it; the row beside the arrowhead is the nearest cell to that. Undefined when
+ * the label is not a single line on this leg or neither side is free.
+ */
+function tightExitLabel(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  at: DrawingCoord,
+): { x: number; y: number; text: string }[] | undefined {
+  const [a, b] = edge.labelLine
+  if (
+    !a ||
+    !b ||
+    a.x !== edge.path[0]!.x ||
+    a.y !== edge.path[0]!.y ||
+    b.x !== edge.path[1]!.x ||
+    b.y !== edge.path[1]!.y ||
+    splitLines(edge.text).length !== 1
+  ) {
+    return undefined
+  }
+  const width = displayWidth(edge.text)
+  for (const x of [at.x + 2, at.x - 1 - width]) {
+    const spot = [{ x, y: at.y + 1, text: edge.text }]
+    if (besideGeometryFree(graph, edge, spot)) return spot
+  }
+  return undefined
 }
 
 /**
@@ -1333,6 +1375,19 @@ function resolveLabelPlacementUncached(
         text: edge.text,
       },
     ]
+  }
+  // #3295: a wall-start exit with no row for its label has it beside the stroke.
+  const sg = edge.clusterSource
+  if (
+    sg &&
+    graph.config.graphDirection !== 'LR' &&
+    graph.clusterExitPlans?.get(sg)?.edges.has(edge) !== true
+  ) {
+    const at = unplannedWallStart(graph, edge, sg)
+    const end = edge.path[1] && gridToDrawingCoord(graph, edge.path[1])
+    const tight =
+      at && end && end.y - at.y < 3 && tightExitLabel(graph, edge, at)
+    if (tight) return tight
   }
   const centred = centredLabelPlacement(graph, edge, labelAware)
   const dx = strokeShiftFor(graph, edge, labelAware)
