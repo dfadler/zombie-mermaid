@@ -9,6 +9,7 @@
 // ============================================================================
 
 import type { Direction, MermaidGraph } from '@zombie-mermaid/core'
+import { setTrebuchetMetrics } from '@zombie-mermaid/core'
 import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
 import type {
   AsciiFace,
@@ -277,13 +278,17 @@ export const asciiLayoutProvider: AsciiLayoutProvider = {
             layoutEdgeLabelFontSize: 16,
             mermaidLabelBoxes: true,
           }
-      const real = layoutFlowchartSync(graph, {
-        legacyNodeSizes: false,
-        // The grid draws these bends where ELK's own route has them; reading the
-        // straightened route needs `planJogRows` to follow it first (#3233).
-        keepTerminalJogs: true,
-        ...mermaidSizes,
-      })
+      // Mermaid@12.3.0 measures labels in Trebuchet MS; the ASCII render keeps Inter's estimate.
+      setTrebuchetMetrics(true)
+      let real
+      try {
+        real = layoutFlowchartSync(graph, {
+          legacyNodeSizes: false,
+          ...mermaidSizes,
+        })
+      } finally {
+        setTrebuchetMetrics(false)
+      }
       const pos = hasClusterFan(graph)
         ? real
         : layoutFlowchartSync(graph, { legacyNodeSizes: true })

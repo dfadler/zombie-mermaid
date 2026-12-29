@@ -1,12 +1,12 @@
 /**
  * #3233: the SVG layout straightens the jog ELK leaves at an edge's end, as
  * mermaid@12.3.0 does (`straightenEdgeTerminals`), so cluster-exit siblings
- * share its bend rows. The ASCII hints still read ELK's own route
- * (`keepTerminalJogs`): the grid cannot draw the straightened one yet, so the
- * ASCII output is the same with and without the provider as before.
+ * share its bend rows. The ASCII bend hints read that route too; the grid does
+ * not draw every one of them yet, so the ASCII output is unchanged.
  */
 import { describe, expect, it } from 'vitest'
 import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
+import { setTrebuchetMetrics } from '@zombie-mermaid/core'
 import { parseMermaid } from '@zombie-mermaid/mermaid-parser'
 import { renderMermaidASCII } from '../packages/ascii-renderer/src/index.ts'
 import { renderMermaidSVG } from '../packages/svg-renderer/src/index.ts'
@@ -93,13 +93,14 @@ describe('SVG straightens the jog at an edge end (#3233)', () => {
     expect(toC).toHaveLength(6)
   })
 
-  it('leaves the ASCII hints on ELK’s own route', () => {
-    // mermaid@12.3.0 bends the first of these at 0.44; the straightened route
-    // reads 0.46, which the hint would take as the gap's middle, and the grid
-    // draws it at 0.23 either way.
+  it('reads the ASCII bend hints from the straightened route, at mermaid’s label widths', () => {
+    // Mermaid@12.3.0 bends the first and last of these at 0.44. ELK's own route
+    // (or one laid out with Inter's label widths) reads 0.25.
+    // As `renderMermaidASCII` leaves them: an earlier SVG render switches Trebuchet on.
+    setTrebuchetMetrics(false)
     const hints = asciiLayoutProvider.graph!(parseMermaid(LANES))!
-    expect(hints.edges[0]!.bend).toBeCloseTo(0.25, 2)
-    expect(hints.edges[3]!.bend).toBeCloseTo(0.25, 2)
+    expect(hints.edges[0]!.bend).toBeCloseTo(0.46, 2)
+    expect(hints.edges[3]!.bend).toBeCloseTo(0.46, 2)
   })
 
   it.each([

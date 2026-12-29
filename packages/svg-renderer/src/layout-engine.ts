@@ -59,11 +59,6 @@ export type FlowchartLayoutOptions = FlowchartRenderOptions & {
   layoutEdgeLabelFontSize?: number
   /** Box edge labels as mermaid@12.3.0 does (text width by a 24px line) and space parallel edges as it does. Needs `layoutEdgeLabelFontSize`. */
   mermaidLabelBoxes?: boolean
-  /**
-   * Keep the jogs ELK leaves at edge ends, which mermaid@12.3.0 straightens (#3233).
-   * For the ASCII hints only: the grid cannot yet draw the straightened routes.
-   */
-  keepTerminalJogs?: boolean
 }
 
 /**
@@ -85,7 +80,7 @@ export function layoutGraphSync(
       g,
       opts.mergeEdges,
       opts.fontSizes.edgeLabel,
-      !options.legacyNodeSizes && !options.keepTerminalJogs,
+      !options.legacyNodeSizes,
     )
   return layOut(graph)
 }
