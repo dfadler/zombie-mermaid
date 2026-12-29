@@ -2693,7 +2693,10 @@ export function labelLineToDrawing(
         shiftedY = true
       }
     }
-    const j = path.findIndex((q) => q.x === g.x && q.y === g.y)
+    // The path's own point where the line is one (two points of a fan's jog
+    // share a grid cell and differ in their shift, #3310), else by position.
+    const own = path.indexOf(g)
+    const j = own >= 0 ? own : path.findIndex((q) => q.x === g.x && q.y === g.y)
     const extra = j >= 0 ? shift.points?.[j] : undefined
     return { x: x + (extra?.x ?? 0), y: y + (extra?.y ?? 0) }
   })

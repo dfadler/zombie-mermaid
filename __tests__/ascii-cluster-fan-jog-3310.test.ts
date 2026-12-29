@@ -187,6 +187,29 @@ describe('a fan’s middle sibling takes a one-row step where mermaid steps it (
     expect(rows[exit]!.indexOf('┘')).toBe(rows[exit - 1]!.indexOf('┌'))
   })
 
+  it('a labelled step beside the cluster has its label on the long run', () => {
+    // The layout puts a labelled middle edge's step beside the target, so move it.
+    registerAsciiLayout({
+      graph: (g) => {
+        const hints = asciiLayoutProvider.graph!(g)!
+        for (const e of hints.edges)
+          if (e.steps?.length === 1) e.steps[0]!.at = 0.3
+        return hints
+      },
+    })
+    let rows: string[]
+    try {
+      rows = renderMermaidASCII(sample('Five Cluster Exit', 'LR'), {
+        colorMode: 'none',
+      }).split('\n')
+    } finally {
+      registerAsciiLayout(undefined)
+    }
+    const exit = rows.findIndex((r) => /├─+┐ /.test(r) && !/\d/.test(r))
+    expect(exit).toBeGreaterThan(0)
+    expect(rows[exit + 1]).toMatch(/│ +└─+3─+►│/)
+  })
+
   it('draws the step in plain ASCII too', () => {
     const text = withHints(() =>
       renderMermaidASCII(sample('Five Cluster Exit', 'LR'), {
