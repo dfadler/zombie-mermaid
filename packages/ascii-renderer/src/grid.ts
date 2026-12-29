@@ -1414,11 +1414,38 @@ function addPseudoRootsForUnreachableCycles(
   }
   for (const root of roots) floodFrom(root)
 
+  // #3277: seed from a cycle nothing else feeds, not from the first-declared
+  // node. A node downstream of the cycle (`c --> dsgu` with `u <--> c`) is no
+  // root: seeded first it took a row of its own, where mermaid@12.3.0 ranks it
+  // after the cycle on the cycle's row.
+  const parents = new Map<AsciiNode, AsciiNode[]>(
+    graph.nodes.map((n) => [n, []]),
+  )
+  for (const e of graph.edges) parents.get(e.to)!.push(e.from)
+  const closure = (
+    start: AsciiNode,
+    next: (n: AsciiNode) => readonly AsciiNode[],
+  ): Set<AsciiNode> => {
+    const seen = new Set<AsciiNode>([start])
+    const queue = [start]
+    for (let n = queue.pop(); n; n = queue.pop()) {
+      for (const m of next(n)) if (!seen.has(m)) queue.push((seen.add(m), m))
+    }
+    return seen
+  }
+  const feedsItself = (node: AsciiNode): boolean => {
+    const below = closure(node, (n) => getChildren(graph, n))
+    return [...closure(node, (n) => parents.get(n)!)].every((a) => below.has(a))
+  }
   const result = [...roots]
-  for (const node of graph.nodes) {
-    if (reachable.has(node.name)) continue
-    result.push(node)
-    floodFrom(node)
+  // Ponytail: one ancestor/descendant flood per candidate, quadratic on a
+  // graph made of many chained cycles; condense to SCCs once if that shows up.
+  for (;;) {
+    const pending = graph.nodes.filter((n) => !reachable.has(n.name))
+    const seed = pending.find(feedsItself)
+    if (!seed) break
+    result.push(seed)
+    floodFrom(seed)
   }
   return result
 }
