@@ -224,6 +224,9 @@ ALLOWLIST=(
   # SVG + ASCII goldens for fan-in landing cells (#2678): the repo rule is an SVG
   # and an ASCII snapshot per case; reviewed via `git diff` (`vitest -u`).
   "__tests__/ascii-fan-in-landing-2678.test.ts"
+  # SVG + ASCII goldens for the straightened edge-end jogs (#3233): the repo rule
+  # is an SVG and an ASCII snapshot per case; reviewed via `git diff` (`vitest -u`).
+  "__tests__/svg-terminal-jogs-3233.test.ts"
 )
 
 is_allowlisted() {

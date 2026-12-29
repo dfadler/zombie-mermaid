@@ -453,6 +453,14 @@
       "verdict": "the nested over/under routes match mermaid@12.3.0's shape and strict bend sides (Five LR 0.86/0.77 vs real 0.90/0.80, Nine 0.90/0.83 vs 0.93/0.86); the SVG snapshots only pin this renderer's output"
     },
     {
+      "paths": ["__tests__/__snapshots__/svg-terminal-jogs-3233.test.ts.snap"],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/svg-terminal-jogs-3233.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "the SVG routes of the five cluster-exit siblings (TD and BT) equal mermaid@12.3.0's (scripts/lib/oracle-layout.ts): bends at 0.68, 0.16, 0.68, 0.68 and 0.84 with jogs of 5 to 19px; the ASCII snapshots pin this renderer's output only (a staircase, #3233 still open)"
+    },
+    {
       "paths": ["__tests__/__snapshots__/ascii-label-after-slide.test.ts.snap"],
       "class": "b",
       "source": "this renderer's own output, accepted once when the test was written",

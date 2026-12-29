@@ -9,6 +9,7 @@
 // ============================================================================
 
 import type { Direction, MermaidGraph } from '@zombie-mermaid/core'
+import { setTrebuchetMetrics } from '@zombie-mermaid/core'
 import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
 import type {
   AsciiEdgeHint,
@@ -306,10 +307,17 @@ export const asciiLayoutProvider: AsciiLayoutProvider = {
             layoutEdgeLabelFontSize: 16,
             mermaidLabelBoxes: true,
           }
-      const real = layoutFlowchartSync(graph, {
-        legacyNodeSizes: false,
-        ...mermaidSizes,
-      })
+      // Mermaid@12.3.0 measures labels in Trebuchet MS; the ASCII render keeps Inter's estimate.
+      setTrebuchetMetrics(true)
+      let real
+      try {
+        real = layoutFlowchartSync(graph, {
+          legacyNodeSizes: false,
+          ...mermaidSizes,
+        })
+      } finally {
+        setTrebuchetMetrics(false)
+      }
       const pos = hasClusterFan(graph)
         ? real
         : layoutFlowchartSync(graph, { legacyNodeSizes: true })

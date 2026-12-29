@@ -22,7 +22,11 @@ import { clipEdgeToShape } from '../shape-clipping.ts'
 import { DEFAULTS } from './constants.ts'
 import { alignLayerNodes } from './layer-alignment.ts'
 import { bundleEdgePaths } from './edge-bundling.ts'
-import { straightenTinyJogs } from './jog-straightening.ts'
+import {
+  straightenTerminalJogs,
+  straightenTinyJogs,
+  type LabelBox,
+} from './jog-straightening.ts'
 import {
   edgesReversedForLayout,
   isStateGraph,
@@ -291,6 +295,8 @@ export function elkToPositioned(
   graph: MermaidGraph,
   mergeEdges: boolean = false,
   edgeLabelFontSize?: number,
+  /** Straighten the jogs at edge ends as mermaid@12.3.0 does (off for the legacy-size layout the ASCII hints read). */
+  straightenTerminals: boolean = true,
 ): PositionedGraph {
   const nodes: PositionedNode[] = []
   const edges: PositionedEdge[] = []
@@ -319,7 +325,15 @@ export function elkToPositioned(
   // Extract edges recursively from all levels (root and subgraphs)
   // Edges are distributed to subgraphs for direction override to work,
   // so we need to collect them from all children with proper offsets
-  extractEdgesRecursively(elkResult, graph, edges, 0, 0, margins)
+  extractEdgesRecursively(
+    elkResult,
+    graph,
+    edges,
+    0,
+    0,
+    margins,
+    straightenTerminals ? new Map(nodes.map((n) => [n.id, n])) : undefined,
+  )
 
   // Snap same-layer nodes to the same position along the flow axis.
   // ELK's orthogonal routing staggers nodes within a layer to create room for
@@ -565,6 +579,8 @@ interface EdgeSegment {
   edgeIndex: number
   points: Point[]
   labelPosition?: Point
+  /** The label box ELK laid out (width, height). */
+  labelSize?: { width: number; height: number }
 }
 
 /**
@@ -657,7 +673,9 @@ function extractEdgesRecursively(
   edges: PositionedEdge[],
   offsetX: number,
   offsetY: number,
-  margins?: MarginInfo,
+  margins: MarginInfo | undefined,
+  /** The laid-out nodes by id, to straighten the jogs at edge ends; `undefined` leaves them. */
+  straighten: Map<string, PositionedNode> | undefined,
 ): void {
   // First pass: collect all edge segments.
   //
@@ -683,6 +701,7 @@ function extractEdgesRecursively(
 
   // Track margin-routed edge count for spacing offsets
   let marginEdgeIndex = 0
+  const laidOut: { index: number; edge: PositionedEdge; size?: LabelBox }[] = []
 
   // Second pass: combine segments and create positioned edges
   for (const [edgeIndex, seg] of segments) {
@@ -768,6 +787,56 @@ function extractEdgesRecursively(
       animate: originalEdge.animate,
       startMarker: originalEdge.startMarker,
       endMarker: originalEdge.endMarker,
+    })
+    const size = seg.bridge?.labelSize
+    laidOut.push({
+      index: edgeIndex,
+      edge: edges[edges.length - 1]!,
+      ...(labelPosition && size
+        ? { size: { centre: labelPosition, ...size } }
+        : {}),
+    })
+  }
+  // mermaid@12.3.0 straightens the jog ELK leaves at an edge's end, in edge
+  // order. Its route also has the point where the line meets a non-rectangular
+  // outline (a diamond's slant), and an end with that point keeps its jog.
+  if (straighten && usesMermaidElkPipeline(graph)) {
+    laidOut.sort((a, b) => a.index - b.index)
+    const far = (a: Point, b: Point, min: number): boolean =>
+      Math.hypot(a.x - b.x, a.y - b.y) >= min
+    const routes = laidOut.map(({ edge }) => {
+      const pts = edge.points
+      const s = straighten.get(edge.source)
+      const t = straighten.get(edge.target)
+      const from = s && clipEdgeToShape(pts, s, true)[0]!
+      const to = t && clipEdgeToShape(pts, t, false).at(-1)!
+      return [
+        ...(from && far(from, pts[0]!, 1e-6) ? [from] : []),
+        ...pts,
+        // Mermaid drops an outline point within 2px of the box.
+        ...(to && far(to, pts.at(-1)!, 2) ? [to] : []),
+      ]
+    })
+    const labels = laidOut.map((l) => l.size)
+    const before = [...routes]
+    straightenTerminalJogs(routes, labels)
+    laidOut.forEach(({ edge }, i) => {
+      const r = routes[i]!
+      if (r === before[i]) return
+      // Without the outline points (both ends stay put; the clipping pass adds
+      // them again) or the points a straightened run leaves on one line.
+      const kept = r.slice(
+        r.indexOf(edge.points[0]!),
+        r.lastIndexOf(edge.points.at(-1)!) + 1,
+      )
+      edge.points = kept.filter((p, k) => {
+        const a = kept[k - 1]
+        const b = kept[k + 1]
+        const on = (c: 'x' | 'y'): boolean =>
+          Math.abs(a![c] - p[c]) < 0.01 && Math.abs(p[c] - b![c]) < 0.01
+        return !a || !b || !(on('x') || on('y'))
+      })
+      if (labels[i]) edge.labelPosition = labels[i].centre
     })
   }
 }
@@ -925,7 +994,15 @@ function collectEdgeSegments(
         targetHops: new Map(),
       }
       segments.set(edgeIndex, seg)
-      const segment: EdgeSegment = { edgeIndex, points, labelPosition }
+      const elkLabel = elkEdge.labels?.[0]
+      const segment: EdgeSegment = {
+        edgeIndex,
+        points,
+        labelPosition,
+        ...(elkLabel?.width && elkLabel.height
+          ? { labelSize: { width: elkLabel.width, height: elkLabel.height } }
+          : {}),
+      }
 
       if (parsed.role === 'bridge') {
         seg.bridge = segment

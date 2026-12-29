@@ -80,6 +80,7 @@ export function layoutGraphSync(
       g,
       opts.mergeEdges,
       opts.fontSizes.edgeLabel,
+      !options.legacyNodeSizes,
     )
   return layOut(graph)
 }
