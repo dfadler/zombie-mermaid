@@ -3764,8 +3764,19 @@ export function determineLabelLine(
       leavesRightFace(graph, edge, graph.config.graphDirection))
   ) {
     const [a, b] = edge.path.slice(-2) as [GridCoord, GridCoord]
-    applyLabelLine(graph, edge, [a, b], lenLabel)
-    return
+    // Not when, in a horizontal flow, that drop runs up the target's own border
+    // column (a hinted route into a side face): the label beside it would widen the column and
+    // with it the node's box, over the strokes on its other face (#3318).
+    // mermaid@12.3.0 labels the run out of the source there; the search below
+    // finds it.
+    if (
+      graph.config.graphDirection !== 'LR' ||
+      a.x !== b.x ||
+      !isNodeOccupiedColumn(graph, a.x)
+    ) {
+      applyLabelLine(graph, edge, [a, b], lenLabel)
+      return
+    }
   }
 
   // Every routed path is axis-aligned (A* is 4-directional and
