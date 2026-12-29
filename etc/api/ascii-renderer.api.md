@@ -28,6 +28,10 @@ export interface AsciiEdgeHint {
     index: number;
     // (undocumented)
     start: AsciiEdgeEndHint;
+    steps?: {
+        at: number;
+        rows: number;
+    }[];
     // (undocumented)
     to: string;
 }

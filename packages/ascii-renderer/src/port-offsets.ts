@@ -1539,7 +1539,7 @@ function spreadClusterFanRuns(
   // Where each over or under exit's rise sits from the track's middle (negative: further left).
   const rises = graph.edges.flatMap((e) => {
     const f = e.clusterFan
-    return f && f.side !== 'beside'
+    return f && f.side !== 'beside' && f.side !== 'jog'
       ? [
           {
             target: f.target,
@@ -1552,6 +1552,23 @@ function spreadClusterFanRuns(
     const fan = e.clusterFan
     if (!fan) continue
     const shift: PortShift = { start: 0, end: 0, ...result.get(e) }
+    if (fan.side === 'jog') {
+      // The exits sit two rows apart and the entries one, so the exit takes the
+      // step: a row up for a step down the canvas, a row down for one up.
+      const y = fan.jog!.down ? -1 : 1
+      // Beside the target it turns at the far end of its track (a label on a
+      // sibling's run widens that track), a cell clear of the nearest drop.
+      const width = graph.columnWidth.get(e.path[1]!.x)!
+      const x = fan.jog!.late ? width - 1 - Math.floor(width / 2) : 0
+      shift.points = [
+        { x: 0, y },
+        { x, y },
+        { x, y: 0 },
+        { x: 0, y: 0 },
+      ]
+      result.set(e, shift)
+      continue
+    }
     if (fan.side === 'beside') {
       // The fan's leftmost rise column: an exit that drops beside the cluster takes it.
       const x = Math.min(
@@ -1569,7 +1586,17 @@ function spreadClusterFanRuns(
     }
     // Negative for the outermost slot.
     const o = FAN_PITCH * (fan.slot - (fan.count - 1) / 2) + fan.bias
-    const run = fan.side === 'over' ? o - fan.bias : -(o - fan.bias)
+    // A bump's run lies `bump` drawn rows from its exit, wherever its grid row is.
+    const rowsApart = (a: GridCoord, b: GridCoord): number =>
+      gridToDrawingCoord(graph, a).y - gridToDrawingCoord(graph, b).y
+    const run =
+      fan.bump !== undefined
+        ? rowsApart(e.path[0]!, e.path[2]!) +
+          shift.start +
+          (fan.side === 'over' ? -1 : 1) * fan.bump
+        : fan.side === 'over'
+          ? o - fan.bias
+          : -(o - fan.bias)
     const drop = -(o - fan.bias)
     // Keep the end shifts earlier placing gave (a diamond's slant).
     const prior = shift.points
@@ -2676,7 +2703,10 @@ export function labelLineToDrawing(
         shiftedY = true
       }
     }
-    const j = path.findIndex((q) => q.x === g.x && q.y === g.y)
+    // The path's own point where the line is one (two points of a fan's jog
+    // share a grid cell and differ in their shift, #3310), else by position.
+    const own = path.indexOf(g)
+    const j = own >= 0 ? own : path.findIndex((q) => q.x === g.x && q.y === g.y)
     const extra = j >= 0 ? shift.points?.[j] : undefined
     return { x: x + (extra?.x ?? 0), y: y + (extra?.y ?? 0) }
   })

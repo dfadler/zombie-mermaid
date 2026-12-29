@@ -279,13 +279,55 @@ function unplannedWallStart(
     ? [start.x, next.x, sg.maxX]
     : [start.y, next.y, sg.maxY]
   if (!(a < wall && wall < b)) return undefined
-  // A label on the first leg of a vertical flow needs a row of its own between
-  // the wall and the stroke's end, clear of both: a shorter gap keeps the
-  // member start, where the label sits beside the stroke as it did.
-  if (!lr && edge.text !== '' && b - wall < 3) return undefined
-  return lr
+  const at = lr
     ? { x: wall, y: start.y + shift.y }
     : { x: start.x + shift.x, y: wall }
+  // A label on the first leg of a vertical flow needs a row of its own between
+  // the wall and the stroke's end, clear of both. A shorter gap has only the
+  // arrowhead's row: the label sits beside the stroke on it (#3295), and where
+  // that spot is taken the exit keeps the member start, the label beside the
+  // stroke inside the cluster as it was.
+  if (
+    !lr &&
+    edge.text !== '' &&
+    b - wall < 3 &&
+    !tightExitLabel(graph, edge, at)
+  )
+    return undefined
+  return at
+}
+
+/**
+ * #3295: the label of a vertical exit that starts on the wall `at` with a gap
+ * too short for a label row (wall, arrowhead, target): beside the stroke on the
+ * one row of the gap, a blank cell from it, right first. mermaid@12.3.0 starts
+ * the edge on the cluster's border and centres the label on what is left of
+ * it; the row beside the arrowhead is the nearest cell to that. Undefined when
+ * the label is not a single line on this leg or neither side is free.
+ */
+function tightExitLabel(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  at: DrawingCoord,
+): { x: number; y: number; text: string }[] | undefined {
+  const [a, b] = edge.labelLine
+  if (
+    !a ||
+    !b ||
+    a.x !== edge.path[0]!.x ||
+    a.y !== edge.path[0]!.y ||
+    b.x !== edge.path[1]!.x ||
+    b.y !== edge.path[1]!.y ||
+    splitLines(edge.text).length !== 1
+  ) {
+    return undefined
+  }
+  const width = displayWidth(edge.text)
+  for (const x of [at.x + 2, at.x - 1 - width]) {
+    const spot = [{ x, y: at.y + 1, text: edge.text }]
+    if (besideGeometryFree(graph, edge, spot)) return spot
+  }
+  return undefined
 }
 
 /**
@@ -992,15 +1034,27 @@ function drawCorners(
   const points: { x: number; y: number }[] = drop ? drop.points : path
 
   for (let idx = 1; idx < points.length - 1; idx++) {
-    const coord = points[idx]!
     const base = drop
       ? drop.points[idx]!
       : gridToDrawingCoord(graph, path[idx]!)
     // A drop is drawn as given (its points already carry any shift).
     const by = drop ? undefined : shifts?.[idx]
     const dc = by ? { x: base.x + by.x, y: base.y + by.y } : base
-    const prevDir = determineDirection(points[idx - 1]!, coord)
-    const nextDir = determineDirection(coord, points[idx + 1]!)
+    // Two points on one grid cell that a shift draws apart (a fan's one-row
+    // jog, #3310) turn as drawn, not as routed.
+    const drawnAt = (i: number): { x: number; y: number } => {
+      const g = gridToDrawingCoord(graph, path[i]!)
+      return { x: g.x + shifts![i]!.x, y: g.y + shifts![i]!.y }
+    }
+    const dirBetween = (i: number, j: number): Direction =>
+      !drop &&
+      shifts &&
+      points[i]!.x === points[j]!.x &&
+      points[i]!.y === points[j]!.y
+        ? determineDirection(drawnAt(i), drawnAt(j))
+        : determineDirection(points[i]!, points[j]!)
+    const prevDir = dirBetween(idx - 1, idx)
+    const nextDir = dirBetween(idx, idx + 1)
 
     let corner: string
     if (!graph.config.useAscii) {
@@ -1145,7 +1199,7 @@ export function edgeLabelPlacement(
   if (scope) {
     placementMemo = scopedMemo.get(scope) ?? new Map()
     scopedMemo.set(scope, placementMemo)
-    const key = `${graph.edges.indexOf(edge)}:final`
+    const key = memoKey(graph, edge, 'final')
     if (!placementMemo.has(key)) {
       placementMemo.set(key, resolveWithClearance(graph, edge))
     }
@@ -1176,14 +1230,159 @@ export function labelFit(
   return comfortableOnRun(graph, edge, line, placed, true) ? 'ok' : 'tight'
 }
 
+/**
+ * Set while a label is resolved for drawing. The layout sizes gaps from where
+ * labels land (`labelFit`, the cluster gutters), so the last-resort moves below
+ * (`labelRun`, `clearOfLabelClash`) apply only once it is done: to the drawn
+ * label, kept apart in the memo by `memoKey`.
+ */
+let drawing = false
+
+const memoKey = (graph: AsciiGraph, edge: AsciiEdge, kind: string): string =>
+  `${drawing ? 'd' : ''}${graph.edges.indexOf(edge)}:${kind}`
+
+/** Where `edge`'s label is drawn: its placement, last-resort moves included. */
+function drawnLabelPlacement(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+): { x: number; y: number; text: string }[] {
+  drawing = true
+  try {
+    return edgeLabelPlacement(graph, edge) ?? []
+  } finally {
+    drawing = false
+  }
+}
+
+/** Whether any cell of `placement` lies inside a node's box. */
+function onNodeBox(
+  graph: AsciiGraph,
+  placement: { x: number; y: number; text: string }[],
+): boolean {
+  return placement.some(({ x, y, text }) =>
+    graph.nodes.some(
+      (n) =>
+        n.drawingCoord &&
+        n.drawing &&
+        x + displayWidth(text) - 1 >= n.drawingCoord.x &&
+        x < n.drawingCoord.x + n.drawing.length &&
+        y >= n.drawingCoord.y &&
+        y < n.drawingCoord.y + n.drawing[0]!.length,
+    ),
+  )
+}
+
+/**
+ * #3317: the run an edge's label is drawn on. The routed label line can be a
+ * stub beside a node (the first or last leg of a Z, one grid cell long) that is
+ * shorter than the text, so the label centred on it was drawn over the node.
+ * mermaid@12.3.0 puts such a label on the route's long run: when the line
+ * cannot hold a one-line label and another horizontal run of the drawn path
+ * holds it with a stroke cell each side, that run takes it. Only
+ * for the drawn label (`drawing`): the layout widens a stub's gap first.
+ */
+function labelRun(graph: AsciiGraph, edge: AsciiEdge): DrawingCoord[] {
+  const line = labelLineToDrawing(graph, edge)
+  if (
+    !drawing ||
+    graph.config.graphDirection !== 'LR' ||
+    line.length !== 2 ||
+    line[0]!.y !== line[1]!.y ||
+    // One grid cell beside a node, as routed.
+    Math.abs(edge.labelLine[0]!.x - edge.labelLine[1]!.x) !== 1 ||
+    splitLines(edge.text).length !== 1 ||
+    isClusterExitEdge(graph, edge)
+  ) {
+    return line
+  }
+  const width = displayWidth(edge.text)
+  const room = (a: DrawingCoord, b: DrawingCoord): number =>
+    Math.abs(a.x - b.x) - 1
+  if (room(line[0]!, line[1]!) >= width) return line
+  // Only where the text centred on the stub reaches into a node's box.
+  if (!onNodeBox(graph, labelTextPlacement(line, edge.text))) return line
+  // A Z has one other horizontal run: the first that holds the label.
+  const pts = pathToDrawing(graph, edge)
+  const at = pts.findIndex(
+    (b, i) =>
+      i > 0 && pts[i - 1]!.y === b.y && room(pts[i - 1]!, b) >= width + 2,
+  )
+  return at < 0 ? line : [pts[at - 1]!, pts[at]!]
+}
+
 function resolveWithClearance(graph: AsciiGraph, edge: AsciiEdge) {
   const placed = resolveLabelPlacement(graph, edge, true)
-  return placed && clearOfEarlierLabels(graph, edge, placed)
+  return (
+    placed &&
+    clearOfLabelClash(graph, edge, clearOfEarlierLabels(graph, edge, placed))
+  )
+}
+
+/**
+ * Last resort for a label that would be lost. #3318: in a vertical flow, one
+ * that still lands on an earlier edge's label (two edges into one node sharing
+ * a horizontal run too short for both texts): `drawGraph` merges label overlays
+ * last-wins, so one of the two vanished. A horizontal flow's runs are widened
+ * until their labels fit (`labelFit`), so that half is for a vertical flow only.
+ * Only for the drawn label (`drawing`).
+ * #3317: in any flow, one that lands in a node's box, which is drawn over it.
+ * The label moves to the nearest free spot along its own drawn path: beside a
+ * vertical leg (one blank cell from the stroke) or on the row above or below a
+ * horizontal one.
+ */
+function clearOfLabelClash(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  placement: { x: number; y: number; text: string }[],
+): { x: number; y: number; text: string }[] {
+  if (placement.length !== 1 || !drawing) return placement
+  const overNode = onNodeBox(graph, placement)
+  if (graph.config.graphDirection === 'LR' && !overNode) return placement
+  const earlier = graph.edges
+    .slice(0, graph.edges.indexOf(edge))
+    .filter((e) => e.path.length >= 2)
+    .flatMap((e) => finalPlacement(graph, e) ?? [])
+  const clash = (p: typeof placement): boolean =>
+    p.some((a) =>
+      earlier.some(
+        (b) =>
+          a.y === b.y &&
+          a.x <= b.x + displayWidth(b.text) - 1 &&
+          b.x <= a.x + displayWidth(a.text) - 1,
+      ),
+    )
+  if (!overNode && !clash(placement)) return placement
+  const { text } = placement[0]!
+  const width = displayWidth(text)
+  const pts = pathToDrawing(graph, edge)
+  for (let i = pts.length - 1; i > 0; i--) {
+    const [a, b] = [pts[i - 1]!, pts[i]!]
+    const vertical = a.x === b.x
+    // Along the leg, clear of both its ends, nearest its middle first.
+    const lo = (vertical ? Math.min(a.y, b.y) : Math.min(a.x, b.x)) + 1
+    const hi =
+      (vertical ? Math.max(a.y, b.y) : Math.max(a.x, b.x) - width + 1) - 1
+    const mid = Math.floor((lo + hi) / 2)
+    for (let d = 0; d <= hi - lo; d++) {
+      for (const along of d === 0 ? [mid] : [mid + d, mid - d]) {
+        if (along < lo || along > hi) continue
+        const spots = vertical
+          ? [a.x + 2, a.x - 1 - width].map((x) => ({ x, y: along, text }))
+          : [a.y - 1, a.y + 1].map((y) => ({ x: along, y, text }))
+        for (const spot of spots) {
+          if (!clash([spot]) && besideFree(graph, edge, [spot], true)) {
+            return [spot]
+          }
+        }
+      }
+    }
+  }
+  return placement
 }
 
 /** An earlier edge's label where it is drawn (after its own slide); only ever asks earlier edges, so no cycle. */
 function finalPlacement(graph: AsciiGraph, edge: AsciiEdge): LabelLines {
-  const key = `${graph.edges.indexOf(edge)}:final`
+  const key = memoKey(graph, edge, 'final')
   if (!placementMemo.has(key)) {
     placementMemo.set(key, resolveWithClearance(graph, edge))
   }
@@ -1209,7 +1408,7 @@ function clearOfEarlierLabels(
   edge: AsciiEdge,
   placement: { x: number; y: number; text: string }[],
 ): { x: number; y: number; text: string }[] {
-  const line = onEntryJog(graph, edge, labelLineToDrawing(graph, edge))
+  const line = onEntryJog(graph, edge, labelRun(graph, edge))
   if (
     line.length < 2 ||
     line[0]!.x !== line[1]!.x ||
@@ -1287,7 +1486,7 @@ function resolveLabelPlacement(
   edge: AsciiEdge,
   labelAware: boolean,
 ): LabelLines {
-  const key = `${graph.edges.indexOf(edge)}:${labelAware}`
+  const key = memoKey(graph, edge, String(labelAware))
   if (!placementMemo.has(key)) {
     placementMemo.set(
       key,
@@ -1333,6 +1532,19 @@ function resolveLabelPlacementUncached(
         text: edge.text,
       },
     ]
+  }
+  // #3295: a wall-start exit with no row for its label has it beside the stroke.
+  const sg = edge.clusterSource
+  if (
+    sg &&
+    graph.config.graphDirection !== 'LR' &&
+    graph.clusterExitPlans?.get(sg)?.edges.has(edge) !== true
+  ) {
+    const at = unplannedWallStart(graph, edge, sg)
+    const end = edge.path[1] && gridToDrawingCoord(graph, edge.path[1])
+    const tight =
+      at && end && end.y - at.y < 3 && tightExitLabel(graph, edge, at)
+    if (tight) return tight
   }
   const centred = centredLabelPlacement(graph, edge, labelAware)
   const dx = strokeShiftFor(graph, edge, labelAware)
@@ -1399,7 +1611,7 @@ function onStrokePlacement(
   ) {
     return null
   }
-  const line = onEntryJog(graph, edge, labelLineToDrawing(graph, edge))
+  const line = onEntryJog(graph, edge, labelRun(graph, edge))
   if (
     line.length < 2 ||
     line[0]!.x !== line[1]!.x ||
@@ -1489,7 +1701,7 @@ function centredLabelPlacement(
   edge: AsciiEdge,
   labelAware: boolean,
 ): { x: number; y: number; text: string }[] {
-  const drawingLine = onEntryJog(graph, edge, labelLineToDrawing(graph, edge))
+  const drawingLine = onEntryJog(graph, edge, labelRun(graph, edge))
 
   // Determine if this is an upward edge (target is above source in the path)
   // This is used to offset labels on bidirectional edges to prevent overlap
@@ -1808,7 +2020,7 @@ function otherLabelPlacements(
   edge: AsciiEdge,
 ): { x: number; y: number; text: string }[] {
   // Memoised like `resolveLabelPlacement`: every slide candidate re-asks.
-  const key = `${graph.edges.indexOf(edge)}:others`
+  const key = memoKey(graph, edge, 'others')
   const hit = placementMemo.get(key)
   if (hit) return hit
   const out = computeOtherLabelPlacements(graph, edge)
@@ -2180,7 +2392,7 @@ function clearOfClusterWalls(
 
 /** Draw edge label text centered on the widest path segment. */
 function drawArrowLabel(graph: AsciiGraph, edge: AsciiEdge): Canvas {
-  const placements = edgeLabelPlacement(graph, edge) ?? []
+  const placements = drawnLabelPlacement(graph, edge)
   if (placements.length === 0) return blankLayer(graph.canvas)
   const canvas = copyCanvas(graph.canvas)
   for (const { x, y, text } of placements) {
@@ -2201,7 +2413,7 @@ export function labelInteriorSpaces(
   edge: AsciiEdge,
 ): DrawingCoord[] {
   const cells: DrawingCoord[] = []
-  for (const { x, y, text } of edgeLabelPlacement(graph, edge) ?? []) {
+  for (const { x, y, text } of drawnLabelPlacement(graph, edge)) {
     const glyphs = toDisplayCells(text)
     const first = glyphs.findIndex((g) => g !== ' ')
     const last = glyphs.findLastIndex((g) => g !== ' ')

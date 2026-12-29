@@ -314,8 +314,15 @@ export interface AsciiEdge {
    * outermost of the `count` on that side.
    */
   clusterFan?: {
-    /** `beside`: another exit of the cluster, which drops straight down in the rise column. */
-    side: 'over' | 'under' | 'beside'
+    /**
+     * `beside`: another exit of the cluster, which drops straight down in the rise column.
+     * `jog`: the middle sibling, straight but for a one-row step (`jog`).
+     */
+    side: 'over' | 'under' | 'beside' | 'jog'
+    /** A `jog`'s step: down the canvas or up, beside the target (`late`) or beside the cluster. */
+    jog?: { down: boolean; late: boolean }
+    /** Rows an over or under sibling's run lies from its exit, where it is a bump beside the target, not a run round it (#3289). */
+    bump?: number
     slot: number
     count: number
     /** Columns the rise moves right, past an exit that drops beside the cluster first. */

@@ -54,6 +54,16 @@ export interface AsciiEdgeHint {
    * the far side of it.
    */
   bend?: number
+  /**
+   * The route's cross-axis steps in path order, for a consumer that draws a
+   * shape `bend` cannot carry (a short jog, a bump and back): `at` is where
+   * the step lies along the flow axis, as `bend` is; `rows` is how many text
+   * rows it covers, at least 1, positive towards the bottom (right, in a
+   * vertical flow) of the layout the hints are read from. Steps under half a
+   * row are left out; absent when none is left. A provider gives it only where
+   * a consumer reads it (today: a graph with a cluster-exit fan).
+   */
+  steps?: { at: number; rows: number }[]
 }
 
 export interface AsciiLayoutHints {
