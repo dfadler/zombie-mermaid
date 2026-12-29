@@ -1414,7 +1414,7 @@ function addPseudoRootsForUnreachableCycles(
     )
   }
   const result = [...roots]
-  // ponytail: one ancestor/descendant flood per candidate, quadratic on a
+  // Ponytail: one ancestor/descendant flood per candidate, quadratic on a
   // graph made of many chained cycles; condense to SCCs once if that shows up.
   for (;;) {
     const pending = graph.nodes.filter((n) => !reachable.has(n.name))
