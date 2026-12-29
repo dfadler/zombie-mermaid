@@ -111,4 +111,22 @@ describe('a fan’s bumped middle sibling is drawn at mermaid’s size and side 
     expect(run).toBeGreaterThan(0)
     expect(rows[run + 2]).toMatch(/├─+┘ +└─+►│/)
   })
+
+  it('a provider that gives no steps keeps the run under the target', () => {
+    registerAsciiLayout({
+      graph: (g) => {
+        const hints = asciiLayoutProvider.graph!(g)!
+        for (const e of hints.edges) delete e.steps
+        return hints
+      },
+    })
+    let rows: string[]
+    try {
+      rows = renderMermaidASCII(six('LR'), { colorMode: 'none' }).split('\n')
+    } finally {
+      registerAsciiLayout(undefined)
+    }
+    const bottom = rows.findIndex((r) => /│ +└─+┘ *$/.test(r))
+    expect(rows.findIndex((r) => /└─+4─+┘/.test(r))).toBeGreaterThan(bottom)
+  })
 })
