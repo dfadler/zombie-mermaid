@@ -132,16 +132,19 @@ describe('run (#2830)', () => {
     ).toMatch(/HTTP 503/)
   })
 
-  it('does not call a failed mermaid.live chunk fetch offline', async () => {
-    const ok = fake('12.2.0', '12.3.0')
-    const get = async (url: string) => {
-      if (url.endsWith('/nodes/0.b2.js')) throw new TypeError('fetch failed')
-      return ok(url)
-    }
-    const r = await run(get, rec, 'x')
-    expect(r.code).toBe(1)
-    expect(r.lines[0]).toMatch(/nodes\/0\.b2\.js: fetch failed/)
-  })
+  it.each(['mermaidMarkdown-ab12.js', 'nodes/0.b2.js'])(
+    'does not call a failed %s fetch offline',
+    async (file) => {
+      const ok = fake('12.2.0', '12.3.0')
+      const get = async (url: string) => {
+        if (url.endsWith(file)) throw new TypeError('fetch failed')
+        return ok(url)
+      }
+      const r = await run(get, rec, 'x')
+      expect(r.code).toBe(1)
+      expect(r.lines[0]).toContain(`${file}: fetch failed`)
+    },
+  )
 
   it('is silent-ok offline', async () => {
     const off = async () => {
