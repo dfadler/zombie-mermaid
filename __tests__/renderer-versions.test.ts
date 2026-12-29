@@ -3,6 +3,8 @@ import {
   drawVersion,
   githubBundlePath,
   liveChunkPaths,
+  liveRoutePaths,
+  liveVersions,
 } from '../scripts/lib/renderer-versions.ts'
 
 describe('renderer-versions parsers (#2830)', () => {
@@ -14,6 +16,18 @@ describe('renderer-versions parsers (#2830)', () => {
   it('returns undefined, not a guess, when the literal is gone', () => {
     expect(drawVersion('renderer.draw(e,t,version,C)')).toBeUndefined()
     expect(drawVersion('version:"0.0.0"')).toBeUndefined()
+  })
+
+  it('reads the mermaid.live mermaidVersion literals and route imports', () => {
+    expect(liveVersions('pi(`version`,{mermaidVersion:`13.0.0`});')).toEqual([
+      '13.0.0',
+    ])
+    expect(liveVersions('{mermaidVersion:v}; version:`4.1.3`')).toEqual([])
+    expect(
+      liveRoutePaths(
+        '()=>import(`../nodes/4.D-x_1.js`),["../nodes/4.D-x_1.js"],"../chunks/c.js"',
+      ),
+    ).toEqual(['../nodes/4.D-x_1.js'])
   })
 
   it('finds the GitHub bundle path and the mermaid.live chunks', () => {
@@ -44,11 +58,13 @@ const fake =
     if (url.endsWith('mermaidMarkdown-ab12.js'))
       return body(ghVer ? `renderer.draw(e,t,"${ghVer}",C)` : 'nothing')
     if (url === 'https://mermaid.live/')
-      return body(
-        '<a href="/_app/immutable/a.js"><a href="/_app/immutable/b.js">',
-      )
-    if (url.endsWith('a.js')) return new Response('', { status: 500 })
-    return body(liveVer ? `renderer.draw(n,e,\`${liveVer}\`,y)` : 'nothing')
+      return body('<link href="./_app/immutable/entry/app.a1.js">')
+    if (url.endsWith('/entry/app.a1.js'))
+      return body('import(`../nodes/0.b2.js`),import(`../nodes/4.c3.js`)')
+    if (url.endsWith('/nodes/0.b2.js')) return body('nothing')
+    if (url.endsWith('/nodes/4.c3.js'))
+      return body(liveVer ? `{mermaidVersion:\`${liveVer}\`}` : 'nothing')
+    throw new Error(`unexpected fetch ${url}`)
   }
 const rec = { GitHub: '12.2.0', 'mermaid.live': '12.3.0' }
 
@@ -64,6 +80,34 @@ describe('run (#2830)', () => {
   it('fails when the GitHub iframe has no bundle', async () => {
     const get = async () => new Response('<html>')
     await expect(githubVersion(get)).rejects.toThrow(/no mermaidMarkdown/)
+  })
+
+  it('fails when the mermaid.live shape changes', async () => {
+    const site =
+      (html: string, app: string, node = '') =>
+      async (url: string) =>
+        new Response(
+          url === 'https://mermaid.live/'
+            ? html
+            : url.includes('/entry/')
+              ? app
+              : node,
+        )
+    const html = '<link href="./_app/immutable/entry/app.a1.js">'
+    await expect(liveVersion(site('<html>', ''))).rejects.toThrow(/no entry/)
+    await expect(liveVersion(site(html, ''))).rejects.toThrow(/no nodes/)
+    await expect(
+      liveVersion(site(html, '../nodes/4.js', 'nothing')),
+    ).rejects.toThrow(/found none/)
+    await expect(
+      liveVersion(
+        site(
+          html,
+          '../nodes/4.js',
+          'mermaidVersion:"13.0.0",mermaidVersion:"12.4.1"',
+        ),
+      ),
+    ).rejects.toThrow(/found 13.0.0, 12.4.1/)
   })
 
   it('exits 0 when nothing moved', async () => {
@@ -87,6 +131,20 @@ describe('run (#2830)', () => {
       (await run(fake('12.2.0', '12.3.0', 503), rec, 'x')).lines[0],
     ).toMatch(/HTTP 503/)
   })
+
+  it.each(['mermaidMarkdown-ab12.js', 'nodes/0.b2.js'])(
+    'does not call a failed %s fetch offline',
+    async (file) => {
+      const ok = fake('12.2.0', '12.3.0')
+      const get = async (url: string) => {
+        if (url.endsWith(file)) throw new TypeError('fetch failed')
+        return ok(url)
+      }
+      const r = await run(get, rec, 'x')
+      expect(r.code).toBe(1)
+      expect(r.lines[0]).toContain(`${file}: fetch failed`)
+    },
+  )
 
   it('is silent-ok offline', async () => {
     const off = async () => {

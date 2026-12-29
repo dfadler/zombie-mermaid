@@ -171,8 +171,9 @@ describe('class diagram direction LR / RL in ASCII (#2158)', () => {
     for (const dir of ['LR', 'RL']) {
       it(`keeps a label between both frame walls, not over them (${dir})`, () => {
         const out = render(src, dir)
-        // Both walls are crossed (┼), the label sits wholly between them
-        expect(out).toMatch(/┼stores┼/)
+        // Both walls are crossed (┼), the label sits wholly between them with a
+        // stroke cell either side, as mermaid shows the line (#3304)
+        expect(out).toMatch(/┼┄stores┄┼/)
       })
     }
   })

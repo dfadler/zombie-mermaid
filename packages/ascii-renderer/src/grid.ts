@@ -40,6 +40,7 @@ import {
   noteRejectedFaceLanes,
   splitSharedLabeledLane,
   reserveUnderRow,
+  isNodeOccupiedColumn,
   spreadCandidates,
   type SpreadCandidate,
 } from './edge-routing.ts'
@@ -521,6 +522,51 @@ function lrFanInGap(graph: AsciiGraph, node: AsciiNode): number {
     }
   }
   return 0
+}
+
+/**
+ * #3313: an edge that runs along an earlier labelled edge out of the same
+ * source (past their shared stem) leaves that label no run of its own.
+ * mermaid@12.3.0 draws the two as separate paths. Re-route with the shared
+ * cells blocked; keep the old route when none is clear.
+ */
+function keepOffLabelledRun(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  nodeOnlyGrid: Grid,
+): void {
+  if (graph.edgeHints || edge.bundle || edge.parallelLane) return
+  const key = (c: GridCoord): string => `${c.x},${c.y}`
+  for (const o of graph.edges) {
+    if (
+      o === edge ||
+      o.text === '' ||
+      o.from !== edge.from ||
+      o.to === edge.to ||
+      o.path.length < 3
+    )
+      continue
+    const run = new Set(pathCells(o.path.slice(1)).map(key))
+    const shared = pathCells(edge.path).filter((c) => run.has(key(c)))
+    if (shared.length < 2) continue
+    const added = shared.filter((c) => !graph.grid.has(c.x, c.y))
+    for (const c of added) graph.grid.add(c.x, c.y)
+    const { path, startDir, endDir, labelLine } = edge
+    determinePath(graph, edge)
+    for (const c of added) graph.grid.delete(c.x, c.y)
+    const cells = pathCells(edge.path)
+    if (
+      cells.filter((c) => run.has(key(c))).length >= 2 ||
+      !interiorCellsClearOfNodes(
+        graph,
+        cells,
+        [edge.from, edge.to],
+        nodeOnlyGrid,
+      )
+    )
+      Object.assign(edge, { path, startDir, endDir, labelLine })
+    return
+  }
 }
 
 /** Ensure grid has width/height entries for all cells along an edge path. */
@@ -1152,10 +1198,36 @@ function widenGapsForCrossingLabels(graph: AsciiGraph): boolean {
             y <= sg.maxY &&
             [sg.minX, sg.maxX].some((wall) => wall >= x && wall <= end),
         )
-        if (!hit) continue
+        // #3304: a label in the gap between two frames, touching the wall of
+        // one, has no stroke cell on that side; mermaid@12.3.0 shows the line
+        // on both sides of it (`stores` between two namespaces). A label
+        // beside a single wall is left alone: only the gap between two facing
+        // walls is sized for the label alone.
+        const onRow = framed.filter((sg) => y >= sg.minY && y <= sg.maxY)
+        const left = Math.max(
+          -1,
+          ...onRow.map((sg) => sg.maxX).filter((w) => w < x),
+        )
+        const right = Math.min(
+          Infinity,
+          ...onRow.map((sg) => sg.minX).filter((w) => w > end),
+        )
+        const walled =
+          left >= 0 &&
+          right !== Infinity &&
+          (left === x - 1 || right === end + 1) &&
+          !onRow.some((sg) => sg.minX > left && sg.maxX < right)
+        if (!hit && !walled) continue
         const mid = x + (end - x) / 2
         let best: GridCoord | null = null
-        for (const c of edge.path) {
+        // A walled label widens the gap itself: a node's own column would
+        // grow the node, and its edges would start off its border.
+        const cells = hit
+          ? edge.path
+          : pathCells(edge.path).filter(
+              (c) => !isNodeOccupiedColumn(graph, c.x),
+            )
+        for (const c of cells) {
           if (
             !best ||
             Math.abs(gridToDrawingCoord(graph, c).x - mid) <
@@ -1387,11 +1459,38 @@ function addPseudoRootsForUnreachableCycles(
   }
   for (const root of roots) floodFrom(root)
 
+  // #3277: seed from a cycle nothing else feeds, not from the first-declared
+  // node. A node downstream of the cycle (`c --> dsgu` with `u <--> c`) is no
+  // root: seeded first it took a row of its own, where mermaid@12.3.0 ranks it
+  // after the cycle on the cycle's row.
+  const parents = new Map<AsciiNode, AsciiNode[]>(
+    graph.nodes.map((n) => [n, []]),
+  )
+  for (const e of graph.edges) parents.get(e.to)!.push(e.from)
+  const closure = (
+    start: AsciiNode,
+    next: (n: AsciiNode) => readonly AsciiNode[],
+  ): Set<AsciiNode> => {
+    const seen = new Set<AsciiNode>([start])
+    const queue = [start]
+    for (let n = queue.pop(); n; n = queue.pop()) {
+      for (const m of next(n)) if (!seen.has(m)) queue.push((seen.add(m), m))
+    }
+    return seen
+  }
+  const feedsItself = (node: AsciiNode): boolean => {
+    const below = closure(node, (n) => getChildren(graph, n))
+    return [...closure(node, (n) => parents.get(n)!)].every((a) => below.has(a))
+  }
   const result = [...roots]
-  for (const node of graph.nodes) {
-    if (reachable.has(node.name)) continue
-    result.push(node)
-    floodFrom(node)
+  // Ponytail: one ancestor/descendant flood per candidate, quadratic on a
+  // graph made of many chained cycles; condense to SCCs once if that shows up.
+  for (;;) {
+    const pending = graph.nodes.filter((n) => !reachable.has(n.name))
+    const seed = pending.find(feedsItself)
+    if (!seed) break
+    result.push(seed)
+    floodFrom(seed)
   }
   return result
 }
@@ -3360,6 +3459,7 @@ export function createMapping(graph: AsciiGraph): void {
       cellOwners,
       nodeOnlyGrid,
     )
+    keepOffLabelledRun(graph, edge, nodeOnlyGrid)
     graph.preferStraightRoutes = prevStraight
     unblock(graph, frameCells)
     if (graph.config.graphDirection === 'TD' && !isPortFixedEdge(edge)) {
