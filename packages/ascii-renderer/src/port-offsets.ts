@@ -1586,7 +1586,17 @@ function spreadClusterFanRuns(
     }
     // Negative for the outermost slot.
     const o = FAN_PITCH * (fan.slot - (fan.count - 1) / 2) + fan.bias
-    const run = fan.side === 'over' ? o - fan.bias : -(o - fan.bias)
+    // A bump's run lies `bump` drawn rows from its exit, wherever its grid row is.
+    const rowsApart = (a: GridCoord, b: GridCoord): number =>
+      gridToDrawingCoord(graph, a).y - gridToDrawingCoord(graph, b).y
+    const run =
+      fan.bump !== undefined
+        ? rowsApart(e.path[0]!, e.path[2]!) +
+          shift.start +
+          (fan.side === 'over' ? -1 : 1) * fan.bump
+        : fan.side === 'over'
+          ? o - fan.bias
+          : -(o - fan.bias)
     const drop = -(o - fan.bias)
     // Keep the end shifts earlier placing gave (a diamond's slant).
     const prior = shift.points
