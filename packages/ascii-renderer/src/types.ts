@@ -317,8 +317,15 @@ export interface AsciiEdge {
     /**
      * `beside`: another exit of the cluster, which drops straight down in the rise column.
      * `jog`: the middle sibling, straight but for a one-row step (`jog`).
+     * `stair`: an exit of a top-to-bottom fan, drawn from its own port with one-column steps (`stair`).
      */
-    side: 'over' | 'under' | 'beside' | 'jog'
+    side: 'over' | 'under' | 'beside' | 'jog' | 'stair'
+    /**
+     * A `stair`'s port on the cluster wall, in columns from the face's middle, and its
+     * steps: where each lies along the flow (`AsciiEdgeHint.steps`) and the columns it
+     * moves. `ats` are the fan's step positions in order, one drawn row each (#3233).
+     */
+    stair?: { port: number; moves: { at: number; dx: number }[]; ats: number[] }
     /** A `jog`'s step: down the canvas or up, beside the target (`late`) or beside the cluster. */
     jog?: { down: boolean; late: boolean }
     /** Rows an over or under sibling's run lies from its exit, where it is a bump beside the target, not a run round it (#3289). */

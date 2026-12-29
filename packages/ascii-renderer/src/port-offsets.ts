@@ -1552,6 +1552,10 @@ function spreadClusterFanRuns(
     const fan = e.clusterFan
     if (!fan) continue
     const shift: PortShift = { start: 0, end: 0, ...result.get(e) }
+    if (fan.stair) {
+      result.set(e, stairShift(graph, e, shift))
+      continue
+    }
     if (fan.side === 'jog') {
       // The exits sit two rows apart and the entries one, so the exit takes the
       // step: a row up for a step down the canvas, a row down for one up.
@@ -1610,6 +1614,64 @@ function spreadClusterFanRuns(
     ]
     result.set(e, shift)
   }
+}
+
+/**
+ * The drawn offsets of a top-to-bottom fan's exit (cluster-fans.ts, #3233): its
+ * port on the wall, and each move on the row of its place along the flow. The
+ * moves beside the cluster take the rows below the wall, the ones beside the
+ * target the rows above the arrowheads, in the order mermaid stacks them.
+ */
+function stairShift(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  prior: PortShift,
+): PortShift {
+  const { port, moves, ats } = edge.clusterFan!.stair!
+  const base = lineToDrawing(graph, edge.path)
+  const last = base.length - 1
+  const wall = edge.clusterSource!.maxY
+  // The arrowhead's row, with a stem above it.
+  const tip = base[last]!.y - 1
+  const early = ats.filter((at) => at < 0.5).length
+  const late = ats.length - early
+  const rowOf = (at: number): number => {
+    const i = ats.indexOf(at)
+    return i < early ? wall + 1 + i : tip - 1 - (ats.length - i)
+  }
+  // The label row, half way between the two stacks.
+  const band = Math.floor((wall + early + tip - 1 - late) / 2)
+  // Another exit of the cluster keeps the end its own target gave it.
+  const away = edge.path[0]!.x !== edge.path[last]!.x
+  const points: DrawingCoord[] = [{ x: port, y: 0 }]
+  let x = port
+  const push = (row: number): void => {
+    points.push({ x, y: row - base[points.length]!.y })
+  }
+  const turn = (m: { at: number; dx: number }): void => {
+    push(rowOf(m.at))
+    x = away ? 0 : x + m.dx
+    push(rowOf(m.at))
+  }
+  moves.filter((m) => m.at < 0.5).forEach(turn)
+  if (!away) {
+    push(band - 1)
+    push(band + 1)
+  }
+  moves.filter((m) => m.at >= 0.5).forEach(turn)
+  points.push({ x, y: 0 })
+  // Rows for every step, three for the labels between the stacks, the stem and
+  // the arrowhead; and each stack on its own side of the gap's middle.
+  const need = Math.max(2 * early, 2 * late + 4, early + late + 5)
+  const line = edge.path[last]!.y - 1
+  const have = tip - wall
+  const jogGap = {
+    line,
+    size: (graph.rowHeight.get(line) ?? 0) + Math.max(0, need - have),
+  }
+  return away
+    ? { ...prior, start: 0, points, jogGap }
+    : { start: 0, end: 0, points, jogGap }
 }
 
 /** One end of a lane edge or self-loop on a node face, for `allocateFaces`. */

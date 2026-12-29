@@ -26,7 +26,6 @@ import {
   asciiLayoutProvider,
   LAYER_TOLERANCE,
 } from '../../src/ascii-layout-provider.ts'
-import { layoutFlowchartSync } from '@zombie-mermaid/svg-renderer'
 import { oracleLayout } from './oracle-layout.ts'
 import { startRealMermaid } from './real-mermaid.ts'
 import type { RealMermaidSession } from './real-mermaid.ts'
@@ -699,26 +698,17 @@ export function measureSample(source: string, title = ''): Counts {
   const misses: string[] = []
   const parsed = parseMermaid(source)
   const { spots, edges, direction, arrowGlyphs } = readGrid(source)
-  // The layout the ASCII provider takes its hints from (see `asciiLayoutProvider`).
-  const pos = layoutFlowchartSync(parseMermaid(source), {
-    legacyNodeSizes: true,
-  })
-  const horiz = direction === 'LR' || direction === 'RL'
   // ELK stays in SVG orientation; the grid side was mirrored to match it.
   // Layers are the provider's hint layers (the grouping `buildHints` uses, which
   // handles a diamond beside shorter boxes); `main` is spaced so they never fall
   // within the layer tolerance. The provider failing is a hard error here.
+  // Positions are the hints' own: the layout the provider reads them from, which
+  // for a graph with a cluster-exit fan is mermaid's sizes, not the legacy ones (#3233).
   const hints = asciiLayoutProvider.graph!(parsed)!
   const rev = direction === 'RL' || direction === 'BT'
   const elk: Record<string, Spot> = {}
-  for (const n of pos.nodes) {
-    const layer = hints.nodes.get(n.id)!.layer
-    elk[n.id] = {
-      main: (rev ? -layer : layer) * 1000,
-      cross: horiz ? n.y + n.height / 2 : n.x + n.width / 2,
-      size: horiz ? n.height : n.width,
-    }
-  }
+  for (const [id, { layer, cross, size }] of hints.nodes)
+    elk[id] = { main: (rev ? -layer : layer) * 1000, cross, size }
   const c = compareSpots(elk, spots)
   const faces = compareFaces(edges, hints, misses)
   const enabled = process.argv.includes('--misses')

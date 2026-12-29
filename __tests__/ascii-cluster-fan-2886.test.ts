@@ -352,9 +352,21 @@ describe('cluster exit siblings go round the target (#2886)', () => {
       expect(new Set(edges.map((e) => e.endCell)).size).toBe(edges.length)
     })
   }
-  // #3310: in TD and BT the stroke leaves the cluster's bottom wall as well. Six's fourth sibling
-  // bends on row 27 of a 20..35 gap (the wall to the target): 0.47, below the middle, where real's
-  // is 0.67. Measured from the node's face above the wall it read 0.53, on the right side.
+  // #3310: in TD and BT the stroke leaves the cluster's bottom wall as well, and the bend is
+  // measured from there. Six's fourth sibling steps on the first row past the labels, 0.58 of
+  // the way from the wall to the target, where real's is 0.67 (#3233; it was 0.47 as a staircase).
+  // #3233: the top-to-bottom fans, one-column steps on shared rows (ascii-cluster-fan-stairs-3233).
+  for (const dir of ['TD', 'BT'] as const) {
+    for (const [name] of CASES) {
+      it(`${name} ${dir}: snapshots SVG and ASCII`, () => {
+        const src = samples
+          .find((s) => s.title.includes(name))!
+          .source.replace('flowchart TD', `flowchart ${dir}`)
+        expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
+        expect(draw(src)).toMatchSnapshot('ascii-hints')
+      })
+    }
+  }
   for (const dir of ['TD', 'BT'] as const) {
     it(`a TD/BT cluster exit is measured from the cluster wall, ${dir}`, () => {
       const src = samples
@@ -363,9 +375,9 @@ describe('cluster exit siblings go round the target (#2886)', () => {
       const edges = withHints(() => readGrid(src).edges).filter(
         (e) => e.from === 'S' && e.to === 'T',
       )
-      expect(edges[3]!.bend).toBeCloseTo(0.47, 1)
-      // Pins the side: toBeCloseTo alone would also accept 0.51.
-      expect(edges[3]!.bend).toBeLessThan(0.5)
+      expect(edges[3]!.bend).toBeCloseTo(0.58, 1)
+      // Pins the side: toBeCloseTo alone would also accept 0.49.
+      expect(edges[3]!.bend).toBeGreaterThan(0.5)
     })
   }
 })
