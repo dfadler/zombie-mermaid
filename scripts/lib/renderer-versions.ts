@@ -1,8 +1,10 @@
 /**
  * Which mermaid do GitHub and mermaid.live render right now? (#2830)
  *
- * Both bundles pass their version as a string literal to `renderer.draw(...)`,
- * so it can be read with plain `fetch`, no browser. Compared with the versions
+ * Both bundles carry their version as a string literal, so it can be read with
+ * plain `fetch`, no browser: GitHub passes it to `renderer.draw(...)`;
+ * mermaid.live reports it as `{ mermaidVersion }` from its editor route (#3321:
+ * mermaid 13 dropped the `renderer.draw` literal there). Compared with the versions
  * recorded in `SURFACE_VERSIONS` (scripts/lib/mermaid-pin-freshness.ts) and
  * the pin. Exits 1 when a surface moved or the literal can no longer be found
  * (fail loudly, never report "unknown"); exits 0 offline.
@@ -26,6 +28,18 @@ export function drawVersion(js: string): string | undefined {
   return DRAW.exec(js)?.[1]
 }
 
+const LIVE_VERSION = /\bmermaidVersion:\s*[`"'](\d+\.\d+\.\d+)[`"']/g
+
+/** Every distinct `mermaidVersion: '<x.y.z>'` literal in `js`. */
+export function liveVersions(js: string): string[] {
+  return [...new Set(Array.from(js.matchAll(LIVE_VERSION), (m) => m[1]!))]
+}
+
+/** SvelteKit route chunks (`../nodes/N.<hash>.js`) imported by the app entry. */
+export function liveRoutePaths(appJs: string): string[] {
+  return [...new Set(appJs.match(/\.\.\/nodes\/[\w.-]+\.js/g) ?? [])]
+}
+
 /** `/static/assets/mermaidMarkdown-<hash>.js` from the GitHub iframe HTML. */
 export function githubBundlePath(html: string): string | undefined {
   return /\/static\/assets\/mermaidMarkdown-[a-f0-9]+\.js/.exec(html)?.[0]
@@ -44,6 +58,15 @@ const text = async (get: Fetcher, url: string): Promise<string> => {
   return r.text()
 }
 
+/**
+ * `text` for a fetch made after the site already answered: a network TypeError
+ * there is a failed read, not "offline" (which run() exits 0 on).
+ */
+const chunk = (get: Fetcher, url: string): Promise<string> =>
+  text(get, url).catch((e: Error) => {
+    throw new Error(`${url}: ${e.message}`)
+  })
+
 export async function githubVersion(
   get: Fetcher = fetch,
 ): Promise<{ version: string; bundle: string }> {
@@ -51,7 +74,7 @@ export async function githubVersion(
   if (!path)
     throw new Error('GitHub: no mermaidMarkdown-*.js in the iframe HTML')
   const version = drawVersion(
-    await text(get, new URL(path, GITHUB_IFRAME).href),
+    await chunk(get, new URL(path, GITHUB_IFRAME).href),
   )
   if (!version)
     throw new Error(`GitHub: no renderer.draw version literal in ${path}`)
@@ -59,18 +82,26 @@ export async function githubVersion(
 }
 
 export async function liveVersion(get: Fetcher = fetch): Promise<string> {
-  const chunks = liveChunkPaths(await text(get, LIVE))
+  const app = liveChunkPaths(await text(get, LIVE)).find((p) =>
+    p.startsWith('/_app/immutable/entry/app.'),
+  )
+  if (!app) throw new Error('mermaid.live: no entry/app.*.js in the HTML')
+  // The editor route is lazy: the HTML does not list it, the app entry does.
+  const appUrl = new URL(app, LIVE)
+  const routes = liveRoutePaths(await chunk(get, appUrl.href))
+  if (!routes.length)
+    throw new Error(`mermaid.live: no nodes/*.js imports in ${app}`)
   const found = await Promise.all(
-    chunks.map((p) =>
-      text(get, new URL(p, LIVE).href).then(drawVersion, () => undefined),
+    routes.map(async (p) =>
+      liveVersions(await chunk(get, new URL(p, appUrl).href)),
     ),
   )
-  const v = found.find((x) => x !== undefined)
-  if (!v)
+  const versions = [...new Set(found.flat())]
+  if (versions.length !== 1)
     throw new Error(
-      `mermaid.live: no renderer.draw literal in ${chunks.length} chunks`,
+      `mermaid.live: expected one mermaidVersion literal in ${routes.length} route chunks, found ${versions.join(', ') || 'none'}`,
     )
-  return v
+  return versions[0]!
 }
 
 /** Compare the live versions with `recorded`; `code` is 1 when moved or unreadable. */

@@ -2552,6 +2552,32 @@ function overflowsFace(graph: AsciiGraph, edge: AsciiEdge): boolean {
 }
 
 /**
+ * A forward edge made the lane sibling of a back edge between the same two
+ * nodes (`n1 --> n0` declared before `n0 --> n1`), where the back edge did not
+ * take the gap between them: the lane exists to keep off the lead's direct
+ * route, and here that route is free. Kept a lane, the forward edge of two
+ * adjacent nodes folds back over its own path (#3302). Without hints only: ELK's
+ * faces place a hinted group.
+ */
+function leadWentRound(graph: AsciiGraph, edge: AsciiEdge): boolean {
+  const lane = edge.parallelLane
+  if (!lane || lane.index === 0 || graph.edgeHints) return false
+  const axis = graph.config.graphDirection === 'LR' ? 'x' : 'y'
+  const from = requireGridCoord(edge.from)
+  if (requireGridCoord(edge.to)[axis] <= from[axis]) return false
+  const lead = graph.edges.find(
+    (o) =>
+      o.parallelLane?.usedOffsets === lane.usedOffsets &&
+      o.parallelLane.index === 0,
+  )
+  if (!lead || lead.from !== edge.to || lead.path.length === 0) return false
+  // The cell beside the source's flow face, where a direct route starts.
+  const gap = { x: from.x + 1, y: from.y + 1 }
+  gap[axis] += 2
+  return !pathCells(lead.path).some((c) => c.x === gap.x && c.y === gap.y)
+}
+
+/**
  * ELK's flow faces for a parallel-lane sibling whose grid faces (`preferredDir`)
  * lie on the other axis (a diagonal pair): out of the flow face, into the
  * target's opposite one. Undefined without a hint, or when the hint is not
@@ -3105,6 +3131,7 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
   // determineLabelLine's general width-based heuristic can't reliably
   // re-derive that from the finished path alone). determineLabelLine
   // itself skips lane edges for exactly this reason — see its own guard.
+  if (leadWentRound(graph, edge)) edge.parallelLane = undefined
   const laneSibling =
     edge.parallelLane !== undefined && edge.parallelLane.index > 0
   const routeAsLane = (): void => {
@@ -3579,7 +3606,7 @@ function hasLabeledFanIn(graph: AsciiGraph, node: AsciiNode): boolean {
 }
 
 /** Check whether grid column `x` falls inside any node's reserved 3-column block. */
-function isNodeOccupiedColumn(graph: AsciiGraph, x: number): boolean {
+export function isNodeOccupiedColumn(graph: AsciiGraph, x: number): boolean {
   for (const node of graph.nodes) {
     const gc = node.gridCoord
     if (gc && x >= gc.x && x <= gc.x + 2) return true
@@ -3786,8 +3813,19 @@ export function determineLabelLine(
       leavesRightFace(graph, edge, graph.config.graphDirection))
   ) {
     const [a, b] = edge.path.slice(-2) as [GridCoord, GridCoord]
-    applyLabelLine(graph, edge, [a, b], lenLabel)
-    return
+    // Not when, in a horizontal flow, that drop runs up the target's own border
+    // column (a hinted route into a side face): the label beside it would widen the column and
+    // with it the node's box, over the strokes on its other face (#3318).
+    // mermaid@12.3.0 labels the run out of the source there; the search below
+    // finds it.
+    if (
+      graph.config.graphDirection !== 'LR' ||
+      a.x !== b.x ||
+      !isNodeOccupiedColumn(graph, a.x)
+    ) {
+      applyLabelLine(graph, edge, [a, b], lenLabel)
+      return
+    }
   }
 
   // Every routed path is axis-aligned (A* is 4-directional and
