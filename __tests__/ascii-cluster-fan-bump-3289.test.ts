@@ -80,8 +80,11 @@ describe('a fan’s bumped middle sibling is drawn at mermaid’s size and side 
         (e) => e.to === 'T',
       )
       expect(new Set(edges.map((e) => e.endCell)).size).toBe(5)
-      // Down three rows, then up to an entry a row above the exit's.
-      expect(edges[3]!.runs!.map((r) => r.len)).toEqual([3, 4])
+      // Down three rows, then up two to its entry: the rise is the longer leg,
+      // as mermaid's 26 px against 24 px (#3238). It was 3 and 4 before the fan's
+      // exits moved with the third edge's stair (#3310).
+      expect(edges[3]!.runs!.map((r) => r.len)).toEqual([3, 2])
+      expect(edges[3]!.bend).toBeLessThan(0.5)
     })
 
     it(`Six ${dir} without a layout provider: no fan, six ends on six cells`, () => {

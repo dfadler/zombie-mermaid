@@ -326,6 +326,11 @@ describe('cluster exit siblings go round the target (#2886)', () => {
   S -->|fourth| T
   S -->|fifth one| T
   S -->|other| U`
+    it(`two middle siblings, a stair and a bump, ${dir}: snapshots SVG and ASCII (#3310)`, () => {
+      expect(renderMermaidSVG(two)).toMatchSnapshot('svg')
+      expect(draw(two)).toMatchSnapshot('ascii-hints')
+    })
+
     it(`the fourth of two middle siblings is drawn as a bump, ${dir}`, () => {
       const edges = withHints(() => readGrid(two).edges).filter(
         (e) => e.from === 'S' && e.to === 'T',
@@ -333,7 +338,8 @@ describe('cluster exit siblings go round the target (#2886)', () => {
       // Real: 0.24 (first run before the middle of the gap).
       expect(edges[3]!.runs![0]!.at).toBeLessThan(0.5)
       expect(edges[3]!.runs).toHaveLength(2)
-      expect(edges[2]!.runs).toHaveLength(1)
+      // The third is a stair of two steps (#3310): one before the middle, one after.
+      expect(edges[2]!.runs).toHaveLength(2)
       expect(edges[2]!.runs![0]!.at).toBeLessThan(0.5)
       const text = draw(two)
       for (const label of [
