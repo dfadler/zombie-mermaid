@@ -260,8 +260,10 @@ describe('TD cluster-exit fan: one-column steps on shared rows (#3233)', () => {
   S -->|"one<br/>two"| T
   S -->|2| T
   S -->|3| T`
-    // Drawn with stairs, the outer two would step in on one row.
-    expect(draw(src).some((l) => l.includes('└┐│┌┘'))).toBe(false)
+    const lines = draw(src)
+    // The labels' shared row holds one line of text: three straight drops, as before.
+    expect(lines.some((l) => l.includes('▼ ▼ ▼'))).toBe(true)
+    expect(new Set(lines.map((l) => l.length)).size).toBe(1)
   })
 
   it('without a provider the grid draws what it drew before', () => {
