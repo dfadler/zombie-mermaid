@@ -77,15 +77,19 @@ export async function liveVersion(get: Fetcher = fetch): Promise<string> {
     p.startsWith('/_app/immutable/entry/app.'),
   )
   if (!app) throw new Error('mermaid.live: no entry/app.*.js in the HTML')
+  // The site answered, so a later network TypeError is a failed read, not
+  // "offline" (which run() exits 0 on).
+  const chunk = (url: string): Promise<string> =>
+    text(get, url).catch((e: Error) => {
+      throw new Error(`mermaid.live: ${url}: ${e.message}`)
+    })
   // The editor route is lazy: the HTML does not list it, the app entry does.
   const appUrl = new URL(app, LIVE)
-  const routes = liveRoutePaths(await text(get, appUrl.href))
+  const routes = liveRoutePaths(await chunk(appUrl.href))
   if (!routes.length)
     throw new Error(`mermaid.live: no nodes/*.js imports in ${app}`)
   const found = await Promise.all(
-    routes.map(async (p) =>
-      liveVersions(await text(get, new URL(p, appUrl).href)),
-    ),
+    routes.map(async (p) => liveVersions(await chunk(new URL(p, appUrl).href))),
   )
   const versions = [...new Set(found.flat())]
   if (versions.length !== 1)
