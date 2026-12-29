@@ -1379,8 +1379,19 @@ function planJogRows(
     // (`determineLabelLine`) and room for the arrowhead past the bend: it
     // follows ELK only where ELK bends it mid-gap (mermaid@12.3.0 does for a
     // hub's strokes), not beside its target.
+    // One of a decision's duplicate strokes follows it too where ELK starts it
+    // on a side vertex (top or bottom in a left-to-right flow): the outer lane
+    // of a parallel pair, which mermaid bends mid-gap (#3284).
+    const h = graph.edgeHints?.get(edge)
+    const sideLane =
+      lr &&
+      edge.from.shape === 'diamond' &&
+      (h?.start.face === 'T' || h?.start.face === 'B') &&
+      graph.edges.some(
+        (o) => o !== edge && o.from === edge.from && o.to === edge.to,
+      )
     const hint =
-      edge.from.shape !== 'diamond' &&
+      (edge.from.shape !== 'diamond' || sideLane) &&
       edge.to.shape !== 'diamond' &&
       !edge.clusterSource &&
       !edge.clusterTarget
@@ -1452,7 +1463,16 @@ function planJogRows(
         const shift = result.get(jog.edge) ?? { start: 0, end: 0 }
         const points = shift.points ?? jog.edge.path.map(() => ({ x: 0, y: 0 }))
         for (const k of [1, 2]) points[jog.at + k]![main] = rows[i]! - jog.base
-        result.set(jog.edge, { ...shift, points })
+        // A bend ELK puts before the gap's middle that the gap can only draw on
+        // the middle (one free column between two frames) gets one more column,
+        // so its row lies on ELK's side (#3284).
+        const drawn = (rows[i]! - (first - 1)) / (size + 1)
+        const short = jog.want < 0.45 && drawn >= 0.5
+        result.set(jog.edge, {
+          ...shift,
+          points,
+          ...(short ? { jogGap: { line: g, size: size + 1 } } : {}),
+        })
       })
       continue
     }
