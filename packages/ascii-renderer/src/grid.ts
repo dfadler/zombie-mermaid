@@ -1391,11 +1391,10 @@ function addPseudoRootsForUnreachableCycles(
   // node. A node downstream of the cycle (`c --> dsgu` with `u <--> c`) is no
   // root: seeded first it took a row of its own, where mermaid@12.3.0 ranks it
   // after the cycle on the cycle's row.
-  const parents = new Map<AsciiNode, AsciiNode[]>()
-  for (const e of graph.edges) {
-    if (e.from !== e.to)
-      parents.set(e.to, [...(parents.get(e.to) ?? []), e.from])
-  }
+  const parents = new Map<AsciiNode, AsciiNode[]>(
+    graph.nodes.map((n) => [n, []]),
+  )
+  for (const e of graph.edges) parents.get(e.to)!.push(e.from)
   const closure = (
     start: AsciiNode,
     next: (n: AsciiNode) => readonly AsciiNode[],
@@ -1409,9 +1408,7 @@ function addPseudoRootsForUnreachableCycles(
   }
   const feedsItself = (node: AsciiNode): boolean => {
     const below = closure(node, (n) => getChildren(graph, n))
-    return [...closure(node, (n) => parents.get(n) ?? [])].every((a) =>
-      below.has(a),
-    )
+    return [...closure(node, (n) => parents.get(n)!)].every((a) => below.has(a))
   }
   const result = [...roots]
   // Ponytail: one ancestor/descendant flood per candidate, quadratic on a
