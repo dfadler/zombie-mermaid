@@ -75,52 +75,53 @@ describe('a labelled vertical exit with one row to its target starts on the wall
     })
 
     // A label of two or more lines cannot sit beside the arrowhead: the gap
-    // grows to a row per line plus the arrowhead's (grid.ts), and the exit
-    // starts on the wall. mermaid@12.3.0, `one<br/>two`: the edge runs
+    // grows (grid.ts) and the exit starts on the wall, the line showing on
+    // both sides of the label. mermaid@12.3.0, `one<br/>two`: the edge runs
     // [112,135] [112,263] from the cluster's bottom wall (y 12 + 123), the
-    // label mid-stroke at (112, 199).
-    for (const paddingY of [3, 4]) {
-      it(`TD paddingY ${paddingY}: a two-line label starts on the wall ${mode} a layout provider`, () => {
-        const lines = render(exit('TD', 'one<br/>two'), hints, paddingY)
-        const wall = lines.findIndex((l) => l.startsWith('└'))
-        expect(lines[wall]).toMatch(/^└─+┬─+┘$/)
-        expect(lines.slice(wall + 1, wall + 4).map((l) => l.trim())).toEqual([
-          'one',
-          'two',
-          '▼',
-        ])
-        // The member's border is whole and no stroke runs inside the cluster.
-        expect(lines[wall - 2]).toMatch(/^│ └─+┘ │$/)
-        expect(lines[wall - 1]).toMatch(/^│ +│$/)
-      })
+    // label mid-stroke at (112, 199), line above and below it.
+    const LABELS: [string, string[]][] = [
+      ['one<br/>two', ['one', 'two']],
+      ['one<br/>two<br/>three', ['one', 'two', 'three']],
+      ['one<br/>two<br/>three<br/>four', ['one', 'two', 'three', 'four']],
+    ]
+    for (const [label, words] of LABELS) {
+      for (const paddingY of [3, 5]) {
+        it(`TD paddingY ${paddingY}: ${words.length} lines sit on the stroke below the wall ${mode} a layout provider`, () => {
+          const lines = render(exit('TD', label), hints, paddingY)
+          const wall = lines.findIndex((l) => l.startsWith('└'))
+          expect(lines[wall]).toMatch(/^└─+┬─+┘$/)
+          const gap = lines.slice(wall + 1).map((l) => l.trim())
+          const end = gap.indexOf('▼')
+          // A stroke row, the label a row per line, stroke, the arrowhead.
+          expect(gap[0]).toBe('│')
+          expect(gap.slice(1, 1 + words.length)).toEqual(words)
+          expect(gap.slice(1 + words.length, end).length).toBeGreaterThan(0)
+          for (const row of gap.slice(1 + words.length, end))
+            expect(row).toBe('│')
+          // The member's border is whole and no stroke runs inside the cluster.
+          expect(lines[wall - 2]).toMatch(/^│ └─+┘ │$/)
+          expect(lines[wall - 1]).toMatch(/^│ +│$/)
+        })
+
+        it(`BT paddingY ${paddingY}: ${words.length} lines sit on the stroke above the wall ${mode} a layout provider`, () => {
+          const lines = render(exit('BT', label), hints, paddingY)
+          const wall = lines.findIndex(
+            (l) => l.startsWith('┌') && l.includes('┴'),
+          )
+          expect(lines[wall]).toMatch(/^┌─+┴─+┐$/)
+          const gap = lines.slice(0, wall).map((l) => l.trim())
+          const head = gap.indexOf('▲')
+          expect(gap.at(-1)).toBe('│')
+          expect(gap.slice(-1 - words.length, -1)).toEqual(words)
+          const above = gap.slice(head + 1, -1 - words.length)
+          expect(above.length).toBeGreaterThan(0)
+          for (const row of above) expect(row).toBe('│')
+          // Nothing of the label is left inside the frame.
+          for (const w of words)
+            expect(lines.slice(wall).join('\n')).not.toContain(w)
+        })
+      }
     }
-
-    it(`TD: a three-line label gets a row per line ${mode} a layout provider`, () => {
-      const lines = render(exit('TD', 'one<br/>two<br/>three'), hints)
-      const wall = lines.findIndex((l) => l.startsWith('└'))
-      expect(lines[wall]).toMatch(/^└─+┬─+┘$/)
-      expect(lines.slice(wall + 1, wall + 5).map((l) => l.trim())).toEqual([
-        'one',
-        'two',
-        'three',
-        '▼',
-      ])
-    })
-
-    it(`BT: a two-line label starts on the wall ${mode} a layout provider`, () => {
-      const lines = render(exit('BT', 'one<br/>two'), hints)
-      const wall = lines.findIndex((l) => l.startsWith('┌') && l.includes('┴'))
-      expect(lines[wall]).toMatch(/^┌─+┴─+┐$/)
-      expect(lines[wall - 1]).toMatch(/^ +│$/)
-      // The member's border is whole.
-      expect(lines.some((l) => /^│ ┌─+┐ │$/.test(l))).toBe(true)
-    })
-
-    it(`the default padding already has the rows: nothing moves ${mode} a layout provider`, () => {
-      const at = (paddingY: number): string =>
-        render(exit('TD', 'one<br/>two'), hints, paddingY).join('\n')
-      expect(at(3)).toBe(at(5))
-    })
 
     it(`LR keeps its gap: the rows are a vertical flow's ${mode} a layout provider`, () => {
       const lines = render(exit('LR', 'one<br/>two'), hints)
