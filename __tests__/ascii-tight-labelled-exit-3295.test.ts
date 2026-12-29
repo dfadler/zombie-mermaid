@@ -23,6 +23,10 @@ const render = (src: string, hints: boolean, paddingY = 3): string[] => {
   }
 }
 
+const WIDE = 'a long label here'
+const beside = (first: string): string =>
+  `flowchart TD\n  ${first}\n  subgraph S\n    a\n  end\n  D --> E\n  S -->|${WIDE}| C\n`
+
 const exit = (dir: string, label: string): string =>
   `flowchart ${dir}\n  subgraph S\n    a\n  end\n  S -->|${label}| C\n`
 
@@ -62,6 +66,13 @@ describe('a labelled vertical exit with one row to its target starts on the wall
       expect(lines[wall + 1]).toContain('▼ a long label')
     })
 
+    it(`a label with a stroke to its right is drawn once, whole ${mode} a layout provider`, () => {
+      for (const first of ['Fwide_wide_wide', 'X']) {
+        const out = render(beside(first), hints).join('\n')
+        expect(out.split(WIDE).length - 1).toBe(1)
+      }
+    })
+
     it(`a two-line label keeps the member start ${mode} a layout provider`, () => {
       const lines = render(exit('TD', 'one<br/>two'), hints)
       const out = lines.join('\n')
@@ -71,4 +82,18 @@ describe('a labelled vertical exit with one row to its target starts on the wall
       expect(lines.some((l) => /^│ └─+┬─+┘ │$/.test(l))).toBe(true)
     })
   }
+
+  // Without a provider `D --> E` runs down beside the exit, so the cells right
+  // of the arrowhead are another edge's.
+  it('takes the left of the arrowhead when the right is another stroke', () => {
+    const lines = render(beside('Fwide_wide_wide'), false)
+    const wall = lines.findIndex((l) => /^ *└─+┬─+┘/.test(l))
+    expect(lines[wall + 1]).toContain(`${WIDE} ▼`)
+  })
+
+  it('keeps the member start when neither side of the arrowhead is free', () => {
+    const lines = render(beside('').replace('\n  \n', '\n'), false)
+    expect(lines.some((l) => /^│ └─+┬─+┘ │/.test(l))).toBe(true)
+    expect(lines.some((l) => /^└─+┼─+┘/.test(l))).toBe(true)
+  })
 })
