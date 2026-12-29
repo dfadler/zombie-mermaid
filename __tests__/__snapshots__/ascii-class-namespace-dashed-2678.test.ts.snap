@@ -325,19 +325,19 @@ exports[`dashed class relation across namespace frames (#2678) > BT ..|>: no sol
 `;
 
 exports[`dashed class relation across namespace frames (#2678) > LR ..: no solid stroke beside the frame > ascii 1`] = `
-"┌───────┐      ┌───────┐
-│   I   │      │   D   │
-│       │      │       │
-│       │      │       │
-│ ┌───┐ │      │ ┌───┐ │
-│ │ B │ │      │ │ A │ │
-│ ├───┤ │      │ ├───┤ │
-│ │   ├┄┼stores┼┄┤   │ │
-│ ├───┤ │      │ ├───┤ │
-│ │   │ │      │ │   │ │
-│ └───┘ │      │ └───┘ │
-│       │      │       │
-└───────┘      └───────┘"
+"┌───────┐        ┌───────┐
+│   I   │        │   D   │
+│       │        │       │
+│       │        │       │
+│ ┌───┐ │        │ ┌───┐ │
+│ │ B │ │        │ │ A │ │
+│ ├───┤ │        │ ├───┤ │
+│ │   ├┄┼┄stores┄┼┄┤   │ │
+│ ├───┤ │        │ ├───┤ │
+│ │   │ │        │ │   │ │
+│ └───┘ │        │ └───┘ │
+│       │        │       │
+└───────┘        └───────┘"
 `;
 
 exports[`dashed class relation across namespace frames (#2678) > LR ..: no solid stroke beside the frame > svg 1`] = `
@@ -420,19 +420,19 @@ exports[`dashed class relation across namespace frames (#2678) > LR ..: no solid
 `;
 
 exports[`dashed class relation across namespace frames (#2678) > LR ..>: no solid stroke beside the frame > ascii 1`] = `
-"┌───────┐      ┌───────┐
-│   I   │      │   D   │
-│       │      │       │
-│       │      │       │
-│ ┌───┐ │      │ ┌───┐ │
-│ │ B │ │      │ │ A │ │
-│ ├───┤ │      │ ├───┤ │
-│ │   ├┄┼stores┼>│   │ │
-│ ├───┤ │      │ ├───┤ │
-│ │   │ │      │ │   │ │
-│ └───┘ │      │ └───┘ │
-│       │      │       │
-└───────┘      └───────┘"
+"┌───────┐        ┌───────┐
+│   I   │        │   D   │
+│       │        │       │
+│       │        │       │
+│ ┌───┐ │        │ ┌───┐ │
+│ │ B │ │        │ │ A │ │
+│ ├───┤ │        │ ├───┤ │
+│ │   ├┄┼┄stores┄┼>│   │ │
+│ ├───┤ │        │ ├───┤ │
+│ │   │ │        │ │   │ │
+│ └───┘ │        │ └───┘ │
+│       │        │       │
+└───────┘        └───────┘"
 `;
 
 exports[`dashed class relation across namespace frames (#2678) > LR ..>: no solid stroke beside the frame > svg 1`] = `
@@ -515,19 +515,19 @@ exports[`dashed class relation across namespace frames (#2678) > LR ..>: no soli
 `;
 
 exports[`dashed class relation across namespace frames (#2678) > LR ..|>: no solid stroke beside the frame > ascii 1`] = `
-"┌───────┐      ┌───────┐
-│   I   │      │   D   │
-│       │      │       │
-│       │      │       │
-│ ┌───┐ │      │ ┌───┐ │
-│ │ B │ │      │ │ A │ │
-│ ├───┤ │      │ ├───┤ │
-│ │   ├┄┼stores┼▷│   │ │
-│ ├───┤ │      │ ├───┤ │
-│ │   │ │      │ │   │ │
-│ └───┘ │      │ └───┘ │
-│       │      │       │
-└───────┘      └───────┘"
+"┌───────┐        ┌───────┐
+│   I   │        │   D   │
+│       │        │       │
+│       │        │       │
+│ ┌───┐ │        │ ┌───┐ │
+│ │ B │ │        │ │ A │ │
+│ ├───┤ │        │ ├───┤ │
+│ │   ├┄┼┄stores┄┼▷│   │ │
+│ ├───┤ │        │ ├───┤ │
+│ │   │ │        │ │   │ │
+│ └───┘ │        │ └───┘ │
+│       │        │       │
+└───────┘        └───────┘"
 `;
 
 exports[`dashed class relation across namespace frames (#2678) > LR ..|>: no solid stroke beside the frame > svg 1`] = `
@@ -610,19 +610,19 @@ exports[`dashed class relation across namespace frames (#2678) > LR ..|>: no sol
 `;
 
 exports[`dashed class relation across namespace frames (#2678) > RL ..: no solid stroke beside the frame > ascii 1`] = `
-"┌───────┐      ┌───────┐
-│   D   │      │   I   │
-│       │      │       │
-│       │      │       │
-│ ┌───┐ │      │ ┌───┐ │
-│ │ A │ │      │ │ B │ │
-│ ├───┤ │      │ ├───┤ │
-│ │   ├┄┼stores┼┄┤   │ │
-│ ├───┤ │      │ ├───┤ │
-│ │   │ │      │ │   │ │
-│ └───┘ │      │ └───┘ │
-│       │      │       │
-└───────┘      └───────┘"
+"┌───────┐        ┌───────┐
+│   D   │        │   I   │
+│       │        │       │
+│       │        │       │
+│ ┌───┐ │        │ ┌───┐ │
+│ │ A │ │        │ │ B │ │
+│ ├───┤ │        │ ├───┤ │
+│ │   ├┄┼┄stores┄┼┄┤   │ │
+│ ├───┤ │        │ ├───┤ │
+│ │   │ │        │ │   │ │
+│ └───┘ │        │ └───┘ │
+│       │        │       │
+└───────┘        └───────┘"
 `;
 
 exports[`dashed class relation across namespace frames (#2678) > RL ..: no solid stroke beside the frame > svg 1`] = `
@@ -705,19 +705,19 @@ exports[`dashed class relation across namespace frames (#2678) > RL ..: no solid
 `;
 
 exports[`dashed class relation across namespace frames (#2678) > RL ..>: no solid stroke beside the frame > ascii 1`] = `
-"┌───────┐      ┌───────┐
-│   D   │      │   I   │
-│       │      │       │
-│       │      │       │
-│ ┌───┐ │      │ ┌───┐ │
-│ │ A │ │      │ │ B │ │
-│ ├───┤ │      │ ├───┤ │
-│ │   │<┼stores┼┄┤   │ │
-│ ├───┤ │      │ ├───┤ │
-│ │   │ │      │ │   │ │
-│ └───┘ │      │ └───┘ │
-│       │      │       │
-└───────┘      └───────┘"
+"┌───────┐        ┌───────┐
+│   D   │        │   I   │
+│       │        │       │
+│       │        │       │
+│ ┌───┐ │        │ ┌───┐ │
+│ │ A │ │        │ │ B │ │
+│ ├───┤ │        │ ├───┤ │
+│ │   │<┼┄stores┄┼┄┤   │ │
+│ ├───┤ │        │ ├───┤ │
+│ │   │ │        │ │   │ │
+│ └───┘ │        │ └───┘ │
+│       │        │       │
+└───────┘        └───────┘"
 `;
 
 exports[`dashed class relation across namespace frames (#2678) > RL ..>: no solid stroke beside the frame > svg 1`] = `
@@ -800,19 +800,19 @@ exports[`dashed class relation across namespace frames (#2678) > RL ..>: no soli
 `;
 
 exports[`dashed class relation across namespace frames (#2678) > RL ..|>: no solid stroke beside the frame > ascii 1`] = `
-"┌───────┐      ┌───────┐
-│   D   │      │   I   │
-│       │      │       │
-│       │      │       │
-│ ┌───┐ │      │ ┌───┐ │
-│ │ A │ │      │ │ B │ │
-│ ├───┤ │      │ ├───┤ │
-│ │   │◁┼stores┼┄┤   │ │
-│ ├───┤ │      │ ├───┤ │
-│ │   │ │      │ │   │ │
-│ └───┘ │      │ └───┘ │
-│       │      │       │
-└───────┘      └───────┘"
+"┌───────┐        ┌───────┐
+│   D   │        │   I   │
+│       │        │       │
+│       │        │       │
+│ ┌───┐ │        │ ┌───┐ │
+│ │ A │ │        │ │ B │ │
+│ ├───┤ │        │ ├───┤ │
+│ │   │◁┼┄stores┄┼┄┤   │ │
+│ ├───┤ │        │ ├───┤ │
+│ │   │ │        │ │   │ │
+│ └───┘ │        │ └───┘ │
+│       │        │       │
+└───────┘        └───────┘"
 `;
 
 exports[`dashed class relation across namespace frames (#2678) > RL ..|>: no solid stroke beside the frame > svg 1`] = `
