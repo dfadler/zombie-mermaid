@@ -30,13 +30,15 @@ const draw = (src: string, hints = false, o: object = {}): string[] => {
 const four = (dir: string): string =>
   `graph ${dir}\n  A --> C\n  B --> C\n  D --> C\n  E --> C\n  C --> F`
 
-/** Rows holding an arrowhead `head` that touches a box border on its `side`. */
-const landings = (rows: string[], head: string, side: 'before' | 'after') =>
-  rows.flatMap((r, i) =>
-    (side === 'after' ? r.includes(`${head}│`) : r.includes(`│${head}`))
-      ? [i]
-      : [],
-  )
+/** Rows holding a `►` that touches a box border on its right. */
+const landings = (rows: string[]): number[] =>
+  rows.flatMap((r, i) => (r.includes('►│') ? [i] : []))
+
+/** Whether the plain box labelled `label` is still five rows tall. */
+const keepsHeight = (rows: string[], label: string): boolean => {
+  const at = rows.findIndex((r) => r.includes(`│ ${label} │`))
+  return /┌───┐/.test(rows[at - 2] ?? '') && /└───┘/.test(rows[at + 2] ?? '')
+}
 
 describe('bent fan-ins into one side face end on a cell each (#3293)', () => {
   for (const hints of [false, true]) {
@@ -46,26 +48,24 @@ describe('bent fan-ins into one side face end on a cell each (#3293)', () => {
       const text = rows.join('\n')
       // Four into C plus `C --> F`.
       expect(text.match(/►/g)).toHaveLength(5)
-      const into = landings(rows, '►', 'after')
-      expect(new Set(into).size).toBe(into.length)
+      // Each of the five touches a box border: none is left short of its face.
+      expect(text.match(/►│/g)).toHaveLength(5)
       // No two strokes merge: the old trunk met C through a tee.
       expect(text).not.toMatch(/[├┤]─►/)
     })
 
     it(`RL ${mode} a layout provider: the mirror image`, () => {
       const rows = draw(four('RL'), hints)
-      expect(rows.join('\n').match(/◄/g)).toHaveLength(5)
-      const into = landings(rows, '◄', 'before')
-      expect(new Set(into).size).toBe(into.length)
+      const text = rows.join('\n')
+      expect(text.match(/◄/g)).toHaveLength(5)
+      expect(text.match(/│◄/g)).toHaveLength(5)
     })
   }
 
   it('the ends keep the sources order, top to bottom, two cells apart', () => {
     const rows = draw(four('LR'))
     const c = rows.findIndex((r) => r.includes('│ C ├'))
-    const into = landings(rows, '►', 'after').filter(
-      (i) => !rows[i]!.includes('│ C ├'),
-    )
+    const into = landings(rows).filter((i) => !rows[i]!.includes('│ C ├'))
     expect(into.map((i) => i - c)).toEqual([-3, -1, 1, 3])
     // A is the top source and takes the top cell: its drop is the column
     // nearest C, as mermaid@12.3.0 routes it (A and E bend at x 204, B and D at 184).
@@ -78,9 +78,8 @@ describe('bent fan-ins into one side face end on a cell each (#3293)', () => {
     const rows = draw(
       'graph LR\n  A --> C\n  B --> C\n  D --> C\n  E --> C\n  G --> C\n  H --> C',
     )
-    const into = landings(rows, '►', 'after')
+    const into = landings(rows)
     expect(into).toHaveLength(6)
-    expect(new Set(into).size).toBe(6)
   })
 
   it('draws the ASCII charset the same way', () => {
@@ -111,6 +110,50 @@ describe('faces the growth leaves alone (#3293)', () => {
     )
     const c = rows.findIndex((r) => r.includes('│ C ├'))
     expect(rows[c - 2]).toMatch(/┌───┐ +┌───┐$/)
+  })
+
+  // `F` shares `C`'s grid row, so it grows whenever `C`'s face does.
+  for (const [name, decl] of [
+    ['circle', 'C((C))'],
+    ['decision', 'C{C}'],
+    ['hexagon', 'C{{C}}'],
+  ] as const) {
+    it(`a ${name} target, whose side cells take no end, is not stretched`, () => {
+      const rows = draw(
+        `graph LR\n  ${decl}\n  A --> C\n  B --> C\n  D --> C\n  E --> C\n  C --> F`,
+      )
+      expect(keepsHeight(rows, 'F')).toBe(true)
+    })
+  }
+
+  it('sources in a frame the target is outside of: the legs are not moved, so no growth', () => {
+    const rows = draw(
+      'graph LR\n  subgraph s\n  A\n  B\n  D\n  E\n  end\n  A --> C\n  B --> C\n  D --> C\n  E --> C\n  C --> F',
+    )
+    expect(keepsHeight(rows, 'F')).toBe(true)
+  })
+
+  it('a target in a frame its sources are outside of: no growth either', () => {
+    const rows = draw(
+      'graph LR\n  subgraph s\n  C\n  F\n  end\n  A --> C\n  B --> C\n  D --> C\n  E --> C\n  C --> F',
+    )
+    expect(keepsHeight(rows, 'F')).toBe(true)
+  })
+
+  it('sources and target in one frame still spread', () => {
+    const rows = draw(
+      'graph LR\n  subgraph s\n  A\n  B\n  D\n  E\n  C\n  F\n  end\n  A --> C\n  B --> C\n  D --> C\n  E --> C\n  C --> F',
+    )
+    expect(rows.join('\n').match(/►│/g)).toHaveLength(5)
+    expect(keepsHeight(rows, 'F')).toBe(false)
+  })
+
+  it('a rounded target has plain side cells and spreads', () => {
+    const rows = draw(
+      'graph LR\n  C(C)\n  A --> C\n  B --> C\n  D --> C\n  E --> C\n  C --> F',
+    )
+    expect(rows.join('\n').match(/►/g)).toHaveLength(5)
+    expect(keepsHeight(rows, 'F')).toBe(false)
   })
 
   it('a TD fan-in is not a side face', () => {
