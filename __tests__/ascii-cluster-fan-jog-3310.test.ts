@@ -169,6 +169,25 @@ describe('a fan’s middle sibling takes a one-row step where mermaid steps it (
       expect(text.match(/[►◄]/g)).toHaveLength(6)
     })
 
+    it(`case 2 ${dir} with the other exit first: the stair steps up the canvas, the exits move down`, () => {
+      const edges = toT(
+        fan(
+          dir,
+          `  S -->|other| U
+  S -->|first label| T
+  S -->|second| T
+  S --> T
+  S -->|fourth| T
+  S -->|fifth one| T`,
+        ),
+        true,
+      )
+      // The mirror of case 2: the third is the stair, the second the bump whose rise is longer.
+      expect(edges[2]!.runs!.map((r) => r.len)).toEqual([1, 1])
+      expect(edges[1]!.runs!.map((r) => r.len)).toEqual([3, 2])
+      expect(new Set(edges.map((e) => e.endCell)).size).toBe(5)
+    })
+
     it(`case 2 ${dir} without a provider: no hints, so no stair and no moved exits`, () => {
       const bare = renderMermaidASCII(fan(dir, CASE_2), { colorMode: 'none' })
       const hinted = withHints(() =>
