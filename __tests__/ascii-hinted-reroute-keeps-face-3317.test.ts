@@ -143,6 +143,31 @@ describe('a hinted edge whose port is taken ends on the face, not up the border 
     expect(boxRows(rows, 'hJhk')[0]).toMatch(/╭─{7}╮/)
   })
 
+  // The other side of the bend rule: ELK bends `n5 ==> n4` beside the target,
+  // but the grid has to bend beside the source to pass `IA`'s column, so the
+  // run out of the source is the stub and the label stays on the long run.
+  it('LR: a Z the grid bends on the other side keeps its label on its long run', () => {
+    const rows = draw(
+      `flowchart LR
+  n0["e7WH"]
+  n1["84ySTg"]
+  n2("5e")
+  n3{"IA"}
+  n4(["2F0GB4A"])
+  n5(["E"])
+  n1 -->|OW7ank| n4
+  n3 --> n5
+  n5 --- n3
+  n2 -->|3| n2
+  n5 ==>|RFSIx| n4
+  n0 ---|300H| n5
+  n0 -.-> n5
+`,
+      true,
+    )
+    expect(rows.find((r) => r.includes('RFSIx'))).toMatch(/┌━+RFSIx━+►\(/)
+  })
+
   for (const dir of ['LR', 'RL', 'TD', 'BT']) {
     it(`${dir} with a provider: every label of the four seeds is drawn once, whole`, () => {
       for (const seed of [seed46, seed45, seed12, seed25]) {

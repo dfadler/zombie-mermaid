@@ -3979,13 +3979,10 @@ export function determineLabelLine(
     // Each run is measured without its node's own border column: a stadium's
     // is a cell wider than a box's, which says nothing about the runs (#3317).
     const run = (s: (typeof segments)[number], end: GridCoord): number =>
-      s.width - (graph.columnWidth.get(end.x) ?? 0)
-    const [first, last] = [points[0]!, points[pathLen - 1]!]
-    const [farRun, nearRun] =
-      bend < 0.5
-        ? [run(far, last), run(near, first)]
-        : [run(far, first), run(near, last)]
-    if (farRun >= nearRun || bend < 0.5) {
+      s.width - graph.columnWidth.get(end.x)!
+    const short =
+      bend >= 0.5 && run(far, points[0]!) < run(near, points[pathLen - 1]!)
+    if (!short) {
       applyLabelLine(graph, edge, far.line, lenLabel)
       return
     }
