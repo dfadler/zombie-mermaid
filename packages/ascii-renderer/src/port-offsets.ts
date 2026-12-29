@@ -1552,6 +1552,23 @@ function spreadClusterFanRuns(
     const fan = e.clusterFan
     if (!fan) continue
     const shift: PortShift = { start: 0, end: 0, ...result.get(e) }
+    // The fan's exits all move with the middle sibling's two-row stair (#3310).
+    const lift = fan.lift ?? 0
+    if (fan.jog?.two) {
+      const step = -Math.sign(lift)
+      const width = graph.columnWidth.get(e.path[3]!.x)!
+      const x = width - 1 - Math.floor(width / 2)
+      shift.points = [
+        { x: 0, y: lift },
+        { x: 0, y: lift },
+        { x: 0, y: lift + step },
+        { x, y: lift + step },
+        { x, y: 0 },
+        { x: 0, y: 0 },
+      ]
+      result.set(e, shift)
+      continue
+    }
     if (fan.side === 'jog') {
       // The exits sit two rows apart and the entries one, so the exit takes the
       // step: a row up for a step down the canvas, a row down for one up.
@@ -1576,8 +1593,8 @@ function spreadClusterFanRuns(
         ...rises.filter((r) => r.target === fan.target).map((r) => r.at),
       )
       shift.points = [
-        { x: 0, y: 0 },
-        { x, y: 0 },
+        { x: 0, y: lift },
+        { x, y: lift },
         { x, y: 0 },
         { x: 0, y: 0 },
       ]
@@ -1593,6 +1610,7 @@ function spreadClusterFanRuns(
       fan.bump !== undefined
         ? rowsApart(e.path[0]!, e.path[2]!) +
           shift.start +
+          lift +
           (fan.side === 'over' ? -1 : 1) * fan.bump
         : fan.side === 'over'
           ? o - fan.bias
@@ -1601,8 +1619,8 @@ function spreadClusterFanRuns(
     // Keep the end shifts earlier placing gave (a diamond's slant).
     const prior = shift.points
     shift.points = [
-      { x: prior?.[0]?.x ?? 0, y: 0 },
-      { x: o, y: 0 },
+      { x: prior?.[0]?.x ?? 0, y: lift },
+      { x: o, y: lift },
       { x: o, y: run },
       { x: drop, y: run },
       { x: drop, y: 0 },
