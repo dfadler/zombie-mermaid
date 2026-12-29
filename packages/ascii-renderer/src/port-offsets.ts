@@ -1401,7 +1401,7 @@ function planJogRows(
       hint !== undefined &&
       lr &&
       leavesRightFace(graph, edge, 'LR') &&
-      hint - 0.5 > 0.05
+      Math.abs(hint - 0.5) > 0.05
         ? undefined
         : hint
     const [n, f] = forward ? [d[0]!, d[3]!] : [d[3]!, d[0]!]
@@ -1459,9 +1459,7 @@ function planJogRows(
       if (hi < lo || jogs.every((j) => j.want === undefined)) continue
       const rows = bestJogRows(jogs, lo, hi)
       jogs.forEach((jog, i) => {
-        // A jog the port shifts drew flat has no bend to move: its two turns
-        // would show as a mark on a straight run.
-        if (jog.want === undefined || jog.near === jog.far) return
+        if (jog.want === undefined) return
         const shift = result.get(jog.edge) ?? { start: 0, end: 0 }
         const points = shift.points ?? jog.edge.path.map(() => ({ x: 0, y: 0 }))
         for (const k of [1, 2]) points[jog.at + k]![main] = rows[i]! - jog.base
