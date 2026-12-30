@@ -1,48 +1,177 @@
 {
-  "generatedAt": "2026-08-31T19:18:36.383Z",
-  "sampleCount": 89,
-  "svgTotalMs": 926.7088220000003,
-  "asciiTotalMs": 153.47894700000018,
+  "generatedAt": "2026-12-30T04:17:36.933Z",
+  "sampleCount": 293,
+  "parseTotalMs": 36.50509799999827,
+  "svgTotalMs": 543.766281000002,
+  "asciiTotalMs": 923.5428149999948,
   "categories": {
     "Hero": {
       "sampleCount": 1,
-      "svgMs": 181.275175,
-      "asciiMs": 12.166748000000098
+      "parseMs": 0.20405299999993076,
+      "svgMs": 4.52415800000017,
+      "asciiMs": 10.05343700000003
     },
     "Flowchart": {
-      "sampleCount": 24,
-      "svgMs": 400.3930920000005,
-      "asciiMs": 61.8826609999993
+      "sampleCount": 55,
+      "parseMs": 8.152336999998624,
+      "svgMs": 247.77389000000085,
+      "asciiMs": 585.2579729999998
     },
     "Interactivity": {
       "sampleCount": 4,
-      "svgMs": 36.57199700000024,
-      "asciiMs": 5.989953000000014
+      "parseMs": 0.849559999999201,
+      "svgMs": 15.477289000000837,
+      "asciiMs": 27.623295999999755
     },
     "State": {
-      "sampleCount": 4,
-      "svgMs": 73.46901200000002,
-      "asciiMs": 18.24142000000029
+      "sampleCount": 7,
+      "parseMs": 1.06846300000052,
+      "svgMs": 40.88121599999977,
+      "asciiMs": 104.63089100000025
     },
     "Sequence": {
-      "sampleCount": 16,
-      "svgMs": 10.734662999999728,
-      "asciiMs": 12.215921000000208
+      "sampleCount": 27,
+      "parseMs": 3.1181410000008327,
+      "svgMs": 11.452190000001337,
+      "asciiMs": 10.790320000000975
     },
     "Class": {
-      "sampleCount": 16,
-      "svgMs": 107.5563139999997,
-      "asciiMs": 15.54118200000039
+      "sampleCount": 30,
+      "parseMs": 2.917565000004288,
+      "svgMs": 71.15857699999924,
+      "asciiMs": 19.62417899999764
     },
     "ER": {
-      "sampleCount": 14,
-      "svgMs": 86.62174099999993,
-      "asciiMs": 13.380113000000165
+      "sampleCount": 20,
+      "parseMs": 2.3392709999993713,
+      "svgMs": 52.474206999999296,
+      "asciiMs": 57.910063000000264
     },
     "XY Chart": {
       "sampleCount": 10,
-      "svgMs": 30.086828000000196,
-      "asciiMs": 14.06094899999971
+      "parseMs": 0.726005000000896,
+      "svgMs": 4.46731600000021,
+      "asciiMs": 6.123221000000285
+    },
+    "C4": {
+      "sampleCount": 3,
+      "parseMs": 0.5178970000001755,
+      "svgMs": 6.45610299999953,
+      "asciiMs": 10.044212999999672
+    },
+    "Architecture": {
+      "sampleCount": 3,
+      "parseMs": 0.42482999999947424,
+      "svgMs": 1.912695999999869,
+      "asciiMs": 5.714334000000235
+    },
+    "Pie": {
+      "sampleCount": 27,
+      "parseMs": 2.5151209999999082,
+      "svgMs": 5.441348000001199,
+      "asciiMs": 4.252866000000267
+    },
+    "Quadrant": {
+      "sampleCount": 7,
+      "parseMs": 0.5395500000004176,
+      "svgMs": 2.53610000000117,
+      "asciiMs": 1.3318549999985407
+    },
+    "Gantt": {
+      "sampleCount": 9,
+      "parseMs": 1.7691239999985555,
+      "svgMs": 3.339102999998431,
+      "asciiMs": 2.372306999999637
+    },
+    "Mindmap": {
+      "sampleCount": 8,
+      "parseMs": 0.7376839999988078,
+      "svgMs": 11.497429000000011,
+      "asciiMs": 0.9398920000003272
+    },
+    "Timeline": {
+      "sampleCount": 6,
+      "parseMs": 0.533742000001439,
+      "svgMs": 1.9113050000014482,
+      "asciiMs": 0.7127059999993435
+    },
+    "Requirement": {
+      "sampleCount": 6,
+      "parseMs": 0.7307620000010502,
+      "svgMs": 13.894270999998298,
+      "asciiMs": 8.840399000000616
+    },
+    "Kanban": {
+      "sampleCount": 4,
+      "parseMs": 0.8634599999995771,
+      "svgMs": 2.2451290000008157,
+      "asciiMs": 1.6217449999994642
+    },
+    "Journey": {
+      "sampleCount": 7,
+      "parseMs": 0.6178469999995286,
+      "svgMs": 1.8432329999996,
+      "asciiMs": 1.049576999999772
+    },
+    "Radar": {
+      "sampleCount": 6,
+      "parseMs": 0.6947809999992387,
+      "svgMs": 1.6269910000009986,
+      "asciiMs": 1.1009520000006887
+    },
+    "Packet": {
+      "sampleCount": 7,
+      "parseMs": 0.8515720000004876,
+      "svgMs": 1.366385000000264,
+      "asciiMs": 6.930106999999225
+    },
+    "GitGraph": {
+      "sampleCount": 9,
+      "parseMs": 0.811334999999417,
+      "svgMs": 3.2991289999999935,
+      "asciiMs": 3.998830999998063
+    },
+    "Sankey": {
+      "sampleCount": 6,
+      "parseMs": 0.5616729999992458,
+      "svgMs": 2.301183000000492,
+      "asciiMs": 0.8518030000022918
+    },
+    "Use Case": {
+      "sampleCount": 4,
+      "parseMs": 1.0058209999997416,
+      "svgMs": 21.147385999997823,
+      "asciiMs": 39.38785100000041
+    },
+    "Block": {
+      "sampleCount": 9,
+      "parseMs": 1.2027729999990697,
+      "svgMs": 6.914403000000675,
+      "asciiMs": 2.497143000001415
+    },
+    "Treemap": {
+      "sampleCount": 4,
+      "parseMs": 0.9725819999994201,
+      "svgMs": 2.3224840000002587,
+      "asciiMs": 1.861720999998397
+    },
+    "Ishikawa": {
+      "sampleCount": 4,
+      "parseMs": 0.33131199999934324,
+      "svgMs": 1.2418219999999565,
+      "asciiMs": 1.5090079999999944
+    },
+    "Event Modeling": {
+      "sampleCount": 4,
+      "parseMs": 0.4072549999991679,
+      "svgMs": 1.8706529999999475,
+      "asciiMs": 3.9589789999981804
+    },
+    "Wardley": {
+      "sampleCount": 6,
+      "parseMs": 1.0405820000005406,
+      "svgMs": 2.390284999999494,
+      "asciiMs": 2.5531459999992876
     }
   }
 }
