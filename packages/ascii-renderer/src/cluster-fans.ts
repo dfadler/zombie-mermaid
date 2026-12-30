@@ -194,6 +194,8 @@ interface Stair {
   moves: { at: number; dx: number }[]
   /** Another exit of the cluster: it turns once and runs to its own target, this way. */
   away?: number
+  /** Another exit, the last on the wall, to a node a layer past the target: it drops beside the target. */
+  far?: boolean
 }
 
 /**
@@ -244,7 +246,7 @@ export function stairsClash(stairs: readonly Stair[], ats: number[]): boolean {
  */
 export function labelsApart(stairs: readonly Stair[]): boolean {
   const spans = stairs
-    .filter((s) => !s.away && s.edge.text.length > 0)
+    .filter((s) => !s.away && !s.far && s.edge.text.length > 0)
     .map((s) => {
       const at =
         s.port + s.moves.filter((m) => m.at < 0.5).reduce((n, m) => n + m.dx, 0)
@@ -312,6 +314,12 @@ function planStairs(graph: AsciiGraph): void {
           moves: [{ at: hint.bend, dx: 0 }],
           away: Math.sign(o.x - t.x),
         })
+      // An exit to a node a layer further on (#3373): mermaid gives it the
+      // outermost port and drops it straight past the target's edge.
+      // ponytail: the last exit only. As the first one the target snaps half a
+      // slot off the cluster's column and no fan is planned at all.
+      else if (o.y > t.y && edge === exits[exits.length - 1])
+        plans.push({ edge, moves: [], far: true })
     }
     if (plans.length !== exits.length) continue
     const place = (pitch: number): Stair[] =>
@@ -347,19 +355,28 @@ function planStairs(graph: AsciiGraph): void {
     // ponytail: two columns at most, the frame's own padding either side of the
     // stand-in, so the box stays on the canvas; more needs room reserved for it.
     const entries = stairs
-      .filter((s) => !s.away)
+      .filter((s) => !s.away && !s.far)
       .map((s) => s.port + s.moves.reduce((n, m) => n + m.dx, 0))
     const middle = Math.round((Math.min(...entries) + Math.max(...entries)) / 2)
-    if (middle !== 0 && !getNodeSubgraph(graph, to))
-      to.drawOffset = Math.sign(middle) * Math.min(2, Math.abs(middle))
-    for (const { edge, port, moves } of stairs) {
+    const offset =
+      middle !== 0 && !getNodeSubgraph(graph, to)
+        ? Math.sign(middle) * Math.min(2, Math.abs(middle))
+        : 0
+    // An exit that drops beside the target leaves by the wall cell past the
+    // member's box, and the target's box must lie a cell clear of it: it does
+    // where the box is drawn off to the left.
+    const far = stairs.find((s) => s.far)
+    if (far && offset >= 0) continue
+    if (far) far.port = reach + 2
+    if (offset !== 0) to.drawOffset = offset
+    for (const { edge, port, moves, far: side } of stairs) {
       edge.clusterFan = {
         side: 'stair',
         slot: 0,
         count: 1,
         bias: 0,
         target: to,
-        stair: { port, moves, ats },
+        stair: { port, moves, ats, ...(side ? { far: true } : {}) },
       }
     }
   }
@@ -604,6 +621,28 @@ export function buildClusterFanRoute(edge: AsciiEdge): ClusterFanRoute {
       { x: start.x, y: end.y - 1 },
       { x: end.x, y: end.y - 1 },
     ]
+    if (fan.stair.far) {
+      // Down to the gap under the cluster, across to the gutter beside the fan's
+      // target (drawn with no length: port-offsets.ts keeps the stroke in its
+      // port's column), down that gutter, and into its own target from the row
+      // above it.
+      const f = requireGridCoord(fan.target)
+      const gutter = f.x + 3
+      const path = [
+        start,
+        { x: start.x, y: f.y - 1 },
+        { x: gutter, y: f.y - 1 },
+        { x: gutter, y: end.y - 1 },
+        { x: end.x, y: end.y - 1 },
+        end,
+      ]
+      return {
+        path,
+        startDir: Down,
+        endDir: Up,
+        labelSegment: [path[2]!, path[3]!],
+      }
+    }
     const early = fan.stair.moves.filter((m) => m.at < 0.5)
     const late = fan.stair.moves.filter((m) => m.at >= 0.5)
     // Another exit's label stays on its drop; a sibling's goes on one row

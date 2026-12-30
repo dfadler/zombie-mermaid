@@ -1729,8 +1729,25 @@ function stairShift(
   edge: AsciiEdge,
   prior: PortShift,
 ): PortShift {
-  const { port, moves, ats } = edge.clusterFan!.stair!
+  const { port, moves, ats, far } = edge.clusterFan!.stair!
   const base = lineToDrawing(graph, edge.path)
+  if (far) {
+    // The whole drop in the port's column, whatever the gutter's own column is (#3373).
+    const x = base[0]!.x + port - base[2]!.x
+    // It steps into its own target's column on the first row under the fan's
+    // target, above any run that comes to that target from the fan's.
+    const box = edge.clusterFan!.target
+    const y = box.drawingCoord!.y + box.drawing![0]!.length - base[3]!.y
+    const points = [
+      { x: port, y: 0 },
+      { x: port, y: 0 },
+      { x, y: 0 },
+      { x, y },
+      { x: 0, y },
+      { x: 0, y: 0 },
+    ]
+    return { ...prior, start: 0, points }
+  }
   const last = base.length - 1
   const wall = edge.clusterSource!.maxY
   // The arrowhead's row, with a stem above it.

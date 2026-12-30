@@ -347,21 +347,6 @@ describe('TD cluster-exit fan: one-column steps on shared rows (#3233)', () => {
     expect(new Set(lines.map((l) => l.length)).size).toBe(1)
   })
 
-  it('another exit to a node a layer further on keeps the former drawing', () => {
-    // `U` lies below `T`, so its stroke cannot turn once on a row of the fan's gap.
-    const lines = draw(`flowchart TD
-  subgraph S [Cluster]
-    a
-  end
-  S -->|1| T
-  S -->|2| T
-  S -->|3| T
-  S --> U
-  T --> U`)
-    // The former drawing: `U`'s stroke branches off the middle sibling's.
-    expect(lines.some((l) => l.includes('│ ├─┼──┐'))).toBe(true)
-  })
-
   it('a sibling ELK routes with three turns keeps the former drawing', () => {
     const src = sample('No Other Exit', 'TD')
     // The real provider's hints, with the first sibling's route given three turns.

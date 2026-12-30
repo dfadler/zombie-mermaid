@@ -336,7 +336,13 @@ export interface AsciiEdge {
      * steps: where each lies along the flow (`AsciiEdgeHint.steps`) and the columns it
      * moves. `ats` are the fan's step positions in order, one drawn row each (#3233).
      */
-    stair?: { port: number; moves: { at: number; dx: number }[]; ats: number[] }
+    stair?: {
+      port: number
+      moves: { at: number; dx: number }[]
+      ats: number[]
+      /** An exit to a node a layer past the fan's target: it drops beside the target (#3373). */
+      far?: boolean
+    }
     /** A `jog`'s step: down the canvas or up, beside the target (`late`) or beside the cluster. */
     jog?: { down: boolean; late: boolean; two?: boolean }
     /**
