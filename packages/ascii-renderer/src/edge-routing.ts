@@ -4489,11 +4489,9 @@ function layerStretch(
   )
   if (crossed) return undefined
   if (spill) {
+    // The run passes both gap columns, so each has a width already.
     for (const gap of [col - 1, col + 3]) {
-      graph.columnWidth.set(
-        gap,
-        Math.max(graph.columnWidth.get(gap) ?? 0, past),
-      )
+      graph.columnWidth.set(gap, Math.max(graph.columnWidth.get(gap)!, past))
     }
   }
   return line[0].x < line[1].x ? across : [across[1], across[0]]
