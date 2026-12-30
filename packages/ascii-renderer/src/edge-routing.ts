@@ -3734,6 +3734,27 @@ export function createLabelContext(graph: AsciiGraph): LabelContext {
 }
 
 /**
+ * A hinted Z between plain nodes in a horizontal flow, its three legs in one
+ * gap column: `planJogRows` (port-offsets.ts) draws its vertical at ELK's bend,
+ * so the bend, not a fan-out, says which run carries the label (#3318). A Z
+ * that spans ranks bends in a column too narrow to move it.
+ */
+export function bendsInGap(graph: AsciiGraph, edge: AsciiEdge): boolean {
+  const p = edge.path
+  return (
+    graph.config.graphDirection === 'LR' &&
+    graph.edgeHints?.get(edge)?.bend !== undefined &&
+    edge.from.shape !== 'diamond' &&
+    edge.to.shape !== 'diamond' &&
+    p.length === 4 &&
+    // One column out, a vertical, one column on: the path is axis-aligned.
+    p[1]!.x === p[2]!.x &&
+    Math.abs(p[1]!.x - p[0]!.x) === 1 &&
+    Math.abs(p[3]!.x - p[2]!.x) === 1
+  )
+}
+
+/**
  * Find the best line segment in an edge's path to place a label on.
  * Prefers vertical segments for TD/BT graphs and horizontal for LR/RL to avoid
  * label collisions when multiple edges share initial segments.
@@ -3838,6 +3859,7 @@ export function determineLabelLine(
   // the target, as Mermaid does, not on the bar it shares with its siblings.
   if (
     edge.path.length >= 3 &&
+    !bendsInGap(graph, edge) &&
     (leavesFlowFace(graph, edge, graph.config.graphDirection) ||
       leavesRightFace(graph, edge, graph.config.graphDirection))
   ) {
