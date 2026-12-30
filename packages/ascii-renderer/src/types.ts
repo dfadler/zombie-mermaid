@@ -320,7 +320,13 @@ export interface AsciiEdge {
      */
     side: 'over' | 'under' | 'beside' | 'jog'
     /** A `jog`'s step: down the canvas or up, beside the target (`late`) or beside the cluster. */
-    jog?: { down: boolean; late: boolean }
+    jog?: { down: boolean; late: boolean; two?: boolean }
+    /**
+     * Rows every exit of the fan is drawn off its port (negative: up), where the middle
+     * sibling is a stair of two one-row steps: the exits are two rows apart, so the
+     * whole fan moves for its exit to lie two rows from its entry (#3310).
+     */
+    lift?: number
     /** Rows an over or under sibling's run lies from its exit, where it is a bump beside the target, not a run round it (#3289). */
     bump?: number
     slot: number
