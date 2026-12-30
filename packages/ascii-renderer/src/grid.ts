@@ -476,16 +476,31 @@ export function setColumnWidth(
         : graph.config.paddingY
     // #3295: a labelled exit of a frame starts on the frame's wall, as
     // mermaid@12.3.0 draws it, with the line showing on both sides of the
-    // label. A label of two or more lines needs a stroke row, a row per line,
-    // a stroke row and the arrowhead's row between the wall and the target;
-    // two rows of this gap are the frame's own, before the rows added below
-    // for a frame round the target or a title band. (A one-line label fits
-    // beside the arrowhead.)
+    // label: a stroke row, a row per line, a stroke row and the arrowhead's
+    // row between the wall and the target (one more for an arrowhead on the
+    // wall). Two rows of this gap are the frame's own, before the rows added
+    // below for a frame round the target or a title band. The edge back along
+    // the exit has its label on the same rows.
     if (graph.config.graphDirection !== 'LR') {
       for (const e of graph.edges) {
-        const lines =
-          e.to === node && e.clusterSource ? splitLines(e.text).length : 0
-        if (lines > 1) basePadding = Math.max(basePadding, lines + 5)
+        if (e.to !== node || !e.clusterSource) continue
+        const lines = [
+          e,
+          ...graph.edges.filter((o) => o.from === e.to && o.to === e.from),
+        ]
+          .filter((o) => o.text !== '')
+          .map((o) => splitLines(o.text).length)
+        if (lines.length === 0) continue
+        // Two rows more for each frame round the source's that the edge
+        // leaves as well (four where its title band is on this side): the
+        // label sits past the outermost.
+        const around = subgraphChain(graph, node)
+        let rows = Math.max(...lines) + (e.hasArrowStart ? 6 : 5)
+        for (let g = e.clusterSource.parent; g && !around.includes(g);) {
+          rows += g.titleBelow ? 4 : 2
+          g = g.parent
+        }
+        basePadding = Math.max(basePadding, rows)
       }
     }
     // Extra vertical padding for nodes with incoming edges from outside their subgraph

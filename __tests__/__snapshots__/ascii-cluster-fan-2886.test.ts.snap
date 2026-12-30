@@ -1134,11 +1134,11 @@ exports[`cluster exit siblings go round the target (#2886) > No Other Exit BT: s
     │ │ │        
     1 2 3        
     │ │ │        
-┌───┼─┼─┼───────┐
-│   │ │ │Cluster│
-│   │ │ │       │
-│   │ │ │       │
-│ ┌─┴─┴─┴─┐     │
+┌───┴─┴─┴───────┐
+│    Cluster    │
+│               │
+│               │
+│ ┌───────┐     │
 │ │       │     │
 │ │   a   │     │
 │ │       │     │
