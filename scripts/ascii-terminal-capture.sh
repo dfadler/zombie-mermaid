@@ -108,7 +108,7 @@ fails (exit 1), so a capture can't claim a failure that didn't happen.
 
 Exit codes: 0 ok; 1 the sample failed to render; 2 usage error (including
 <index-module-path>'s tree root missing its own tsconfig.json); 4 a missing
-or misbehaving dependency (asciinema, agg or docker, python3, tsx, or a
+or misbehaving dependency (asciinema, agg or docker, python3, Pillow, tsx, or a
 recorded terminal size that doesn't match the requested one).
 
 Set ASCII_RENDER_OPTIONS='{"hyperlinks":true}' (any JSON object of
@@ -127,9 +127,8 @@ different, confirming the check is sensitive). Only the `agg` step is
 containerized; `asciinema record` still runs locally, since it has to drive
 the real PTY this script's own process is attached to. Override the image
 with ASCII_AGG_DOCKER_IMAGE (e.g. to pin a digest). Requires `docker` on
-PATH and a reachable daemon instead of a local `agg` install; python3 and
-the font install are still required either way (the crop step runs
-locally).
+PATH and a reachable daemon instead of a local `agg` and font install;
+python3 + pillow are still required (the crop step runs locally).
 
 Set ASCII_AGG_THEME=github-light (any `agg --theme` name) to capture on a different
 terminal background than the default github-dark (agg rasteriser only).
@@ -141,8 +140,9 @@ rasterizer changes. Use it when the screenshot has to show smooth lines: agg
 draws a box junction's horizontal arm (`┼`, `├`) a pixel or more off the plain
 `─` bar, so an edge crossing a frame wall shows a step (see
 docs/research/ascii-capture-smoothing/README.md). Needs node and the
-repo's installed @xterm/headless and Playwright Chromium instead of agg;
-python3 + pillow are still required for the crop. The PNG is rendered at 2x.
+repo's installed @xterm/headless and Playwright Chromium instead of agg, and
+no Pillow (the PNG is drawn to the content's bounds; python3 itself is still
+required). The PNG is rendered at 2x.
 Not combinable with ASCII_AGG_RUNTIME=docker. Default is agg.
 
 Example (before/after a change, comparing against main):
@@ -153,7 +153,8 @@ Example (before/after a change, comparing against main):
   scripts/ascii-terminal-capture.sh "$base/src/index.ts" 12 /tmp/before
   diff /tmp/before.txt /tmp/after.txt
 
-Requires (install once): brew install asciinema agg && pip3 install pillow
+Requires (install once): brew install asciinema agg, plus Python's Pillow for
+the agg rasteriser only (ASCII_RASTERISER=chromium needs neither agg nor Pillow).
 Also install the first font in the --font-family list below (e.g.
 brew install --cask font-jetbrains-mono) - a missing font falls back
 silently to the next one with no error, and can produce subtle
@@ -226,6 +227,11 @@ for cmd in "${agg_deps[@]}"; do
     exit "$EXIT_DEPENDENCY"
   fi
 done
+# Only the agg path crops with Pillow; check before anything is recorded.
+if [ "$ASCII_RASTERISER" = agg ] && ! python3 -c 'from PIL import Image' >/dev/null 2>&1; then
+  echo "missing dependency: Pillow (python3 cannot import PIL; the agg path crops with it). Set ASCII_RASTERISER=chromium to capture without it" >&2
+  exit "$EXIT_DEPENDENCY"
+fi
 if [ "$ASCII_RASTERISER" = agg ] && [ "$ASCII_AGG_RUNTIME" = docker ] && ! docker info >/dev/null 2>&1; then
   echo "docker is on PATH but its daemon isn't reachable (ASCII_AGG_RUNTIME=docker needs a running Docker daemon)" >&2
   exit "$EXIT_DEPENDENCY"
@@ -404,16 +410,12 @@ asciinema convert --overwrite --quiet "${out_prefix}.cast" "${out_prefix}.txt"
 agg_font_family="JetBrains Mono,Menlo,SF Mono,Consolas,DejaVu Sans Mono,Liberation Mono"
 if [ "$ASCII_RASTERISER" = chromium ]; then
   # Replays the .cast through @xterm/headless and draws the cell grid in
-  # Chromium; the crop step below reads the resulting PNG.
-  raster_input="${out_prefix}.raw.png"
-  crop_pad=32
-  if ! node "$script_dir/ascii-cast-to-png.mjs" "${out_prefix}.cast" "$raster_input"; then
+  # Chromium, sized to the content, so it is the final PNG: no crop, no Pillow.
+  if ! node "$script_dir/ascii-cast-to-png.mjs" "${out_prefix}.cast" "${out_prefix}.png"; then
     echo "chromium rasterization failed (needs node, the repo's installed @xterm/headless and Playwright Chromium; see --help)" >&2
     exit "$EXIT_DEPENDENCY"
   fi
 else
-  raster_input="${out_prefix}.gif"
-  crop_pad=16
   if [ "$ASCII_AGG_RUNTIME" = docker ]; then
     # agg only reads/writes inside the mounted directory, addressed by
     # basename - resolve out_prefix's directory to an absolute path first
@@ -432,17 +434,16 @@ else
       --select 100% \
       "${out_prefix}.cast" "${out_prefix}.gif"
   fi
-fi
 
-# The recording's only frame, cropped to content: sample the background from
-# a corner pixel (the theme is dark, not white, so a fixed white-background
-# diff would crop nothing) rather than assuming a particular color.
-python3 - "$out_prefix" "$raster_input" "$crop_pad" <<'PY'
+  # The recording's only frame, cropped to content: sample the background from
+  # a corner pixel (the theme is dark, not white, so a fixed white-background
+  # diff would crop nothing) rather than assuming a particular color.
+  python3 - "$out_prefix" <<'PY'
 import sys
 from PIL import Image, ImageChops
 
 prefix = sys.argv[1]
-img = Image.open(sys.argv[2])
+img = Image.open(f"{prefix}.gif")
 img.seek(img.n_frames - 1)
 img = img.convert("RGB")
 
@@ -450,7 +451,7 @@ bg_color = img.getpixel((2, 2))
 bg = Image.new("RGB", img.size, bg_color)
 bbox = ImageChops.difference(img, bg).getbbox()
 if bbox:
-    pad = int(sys.argv[3])
+    pad = 16
     bbox = (
         max(0, bbox[0] - pad),
         max(0, bbox[1] - pad),
@@ -460,8 +461,9 @@ if bbox:
     img = img.crop(bbox)
 img.save(f"{prefix}.png")
 PY
+  rm -f "${out_prefix}.gif"
+fi
 
-rm -f "$raster_input"
 if [ "$ASCII_RASTERISER" = chromium ]; then
   rasteriser_note="chromium"
 else

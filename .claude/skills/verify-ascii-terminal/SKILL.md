@@ -113,18 +113,22 @@ renderer, layout math with no ASCII-specific path, or non-rendering code.
 
 ```bash
 brew install asciinema agg
-pip3 install pillow
 brew install --cask font-jetbrains-mono
 ```
 
-A real invocation of `scripts/ascii-terminal-capture.sh` checks for all four
-(`asciinema`, `agg`, `python3`, and `tsx` via the project's own
-`node_modules/.bin`) before recording anything, and fails fast with a clear
+The default (agg) rasteriser also needs Python's Pillow to crop the PNG. Don't
+ask anyone to install it: on a machine without it, set
+`ASCII_RASTERISER=chromium` (below), which needs neither agg nor Pillow.
+
+A real invocation of `scripts/ascii-terminal-capture.sh` checks what its path
+needs (`asciinema`, `python3`, `tsx` via the project's own
+`node_modules/.bin`, then `agg` and Pillow, or `node` for Chromium) before
+recording anything, and fails fast with a clear
 message naming whichever is missing, rather than a confusing failure partway
 through. (`--help` on its own exits before that check runs — it doesn't
 validate anything, just prints usage.)
 
-The font install is not dependency-checked the way the four above are — `agg`
+The font install is not dependency-checked the way those are — `agg`
 silently falls back to the next entry in its `--font-family` list
 (`JetBrains Mono,Menlo,SF Mono,Consolas,DejaVu Sans Mono,Liberation Mono`,
 in `scripts/ascii-terminal-capture.sh`) instead of erroring, so a missing
@@ -163,7 +167,8 @@ show clean lines, set `ASCII_RASTERISER=chromium` on the capture command: the
 recording is still a real PTY and is replayed through `@xterm/headless`
 (real terminal emulation) before Chromium draws the cell grid, so only the
 glyph rasterizer changes. It needs `node`, the repo's `@xterm/headless` and
-Playwright Chromium instead of `agg`, writes the PNG at 2x, and can't be
+Playwright Chromium instead of `agg`, needs no Pillow, writes the PNG (cropped
+to content) at 2x, and can't be
 combined with `ASCII_AGG_RUNTIME=docker`. Use the same rasteriser for both
 the before and the after capture so the two are comparable.
 
