@@ -53,7 +53,8 @@ describe('a self-loop label has a stroke cell each side on its leg (#3346)', () 
     'TD, label `%s`: both corners drawn, a stroke cell each side',
     (label) => {
       const row = draw(loop('TD', label)).find((r) => r.includes(label))!
-      expect(row).toMatch(new RegExp(`└─+${label}─+┘`))
+      expect(row).toContain(`─${label}─`)
+      expect(row.trim()).toMatch(/^└[^└┘]+┘$/)
     },
   )
 
