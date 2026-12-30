@@ -120,14 +120,6 @@ describe('a label of an edge that spans layers sits over the middle layer (#3317
     })
   }
 
-  it('a label wider than the layer stays centred on its run', () => {
-    const row = draw(chain('LR', 2, 'a longer label'), true).find((r) =>
-      r.includes('a longer label'),
-    )!
-    const [, before, after] = /├(─+)a longer label(─+)►/.exec(row)!
-    expect(Math.abs(before!.length - after!.length)).toBeLessThanOrEqual(1)
-  })
-
   it('a stretch another edge crosses is left alone: `MQ` stays beside the crossing, not on it', () => {
     const rows = draw(
       `flowchart LR

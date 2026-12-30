@@ -60,8 +60,9 @@ export interface AsciiEdgeHint {
    * the step lies along the flow axis, as `bend` is; `rows` is how many text
    * rows it covers, at least 1, positive towards the bottom (right, in a
    * vertical flow) of the layout the hints are read from. Steps under half a
-   * row are left out; absent when none is left. A provider gives it only where
-   * a consumer reads it (today: a graph with a cluster-exit fan).
+   * row are left out; absent when none is left. Consumers today: a cluster-exit
+   * fan, and a labelled edge that dips to its label and back (a row or two out
+   * beside the source, the same back beside the target).
    */
   steps?: { at: number; rows: number }[]
   /**

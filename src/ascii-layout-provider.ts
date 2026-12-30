@@ -57,6 +57,8 @@ const PORT_TOLERANCE = 0.5
  * it is a straight stroke here, not a round one beside the target (#3238).
  */
 const MIN_FAN_RUN = 8
+/** A text row of mermaid@12.3.0's layout in px (an edge label's box is 24 high): the unit of `AsciiEdgeHint.steps`. */
+const STEP_ROW = 24
 
 const faceOf = (
   b: Box,
@@ -239,7 +241,11 @@ export function buildHints(
     // The real-size route's bend, laid out with mermaid's label boxes: where it has
     // one it is mermaid@12.3.0's (#3284); the legacy route's stands in otherwise.
     const bend = real ?? own
-    const steps = minRun > 0 ? stepsOf(r.p.points, horizontal, minRun) : []
+    // From the mermaid-size route, a step per text row: in a graph with a fan
+    // (`minRun`) that route is `points` itself and the unit is the fan's.
+    const steps = r.p.bendPoints
+      ? stepsOf(r.p.bendPoints, horizontal, minRun || STEP_ROW)
+      : []
     edges.push({
       index,
       from: r.p.from,
@@ -247,7 +253,8 @@ export function buildHints(
       start: { face: r.s.face, order: orderOf(r.p.from, r.s) },
       end: { face: r.e.face, order: orderOf(r.p.to, r.e) },
       ...(bend === undefined ? {} : { bend }),
-      // A fan's consumer draws the jogs `minRun` withholds from `bend` (#3310).
+      // A fan's consumer draws the jogs `minRun` withholds from `bend` (#3310);
+      // a labelled edge's bump is drawn from them too (#3362).
       ...(steps.length === 0 ? {} : { steps }),
       ...(horizontal && r.p.labelOver ? { labelOver: r.p.labelOver } : {}),
     })

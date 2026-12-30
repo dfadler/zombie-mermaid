@@ -480,6 +480,16 @@
     },
     {
       "paths": [
+        "__tests__/__snapshots__/ascii-labelled-bump-3362.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-labelled-bump-3362.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "mermaid 12.3.0 routes A -->|lab| C past A --> B --> C as a bump under the row ([164,79] [184,79] [184,113] [376,113] [376,79] [396,79], lab at (276,108)); the provider ASCII snapshots (LR, RL) draw it along the ends' border row with lab on the run, checked by the test; in the nested sample n0Gd5 dips 58 px in mermaid and two rows here, while Z65r (18 px in mermaid) stays straight because the grid has one gap column for the two descents; the ASCII snapshots without a provider and the SVG snapshots pin this renderer's output only"
+    },
+    {
+      "paths": [
         "__tests__/__snapshots__/ascii-lane-sibling-label-3103.test.ts.snap"
       ],
       "class": "b",
