@@ -1539,18 +1539,18 @@ function hintedBump(
   if (
     edge.text.length === 0 ||
     steps.length !== 2 ||
-    // ponytail: one- and two-row bumps only (the border row, the gap row past it); deeper ones keep the search
+    // Ponytail: one- and two-row bumps only (the border row, the gap row past it); deeper ones keep the search
     Math.abs(out!.rows) > 2 ||
     out!.rows + back!.rows !== 0 ||
     // Neighbours have one gap column: no room for the run between two corners.
     c.x - a.x <= 4 ||
-    // ponytail: a decision's ends are slants, with ports of their own; not drawn as bumps yet
+    // Ponytail: a decision's ends are slants, with ports of their own; not drawn as bumps yet
     edge.from.shape === 'diamond' ||
     edge.to.shape === 'diamond'
   ) {
     return undefined
   }
-  // ponytail: an edge that bumps further out on the same side from or into one
+  // Ponytail: an edge that bumps further out on the same side from or into one
   // of this edge's nodes comes back through this bump's corner cell (mermaid
   // draws the two descents 20 px apart; the grid has one gap column). This one
   // stays straight then; lift when `planJogRows` can place two descents in a gap.
