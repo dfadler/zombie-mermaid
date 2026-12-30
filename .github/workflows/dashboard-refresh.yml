@@ -71,6 +71,11 @@ on:
 permissions:
   contents: read
 
+# Serialize runs so two never open the snapshot PR at once.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
   generate-snapshot:
     name: Generate snapshot

@@ -16,6 +16,11 @@ on:
 permissions:
   contents: read
 
+# Serialize runs so two never file the same issue.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
   check:
     if: github.repository == 'dfadler/zombie-mermaid'
