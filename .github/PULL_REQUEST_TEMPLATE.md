@@ -1,5 +1,3 @@
-> **Base repository check:** this PR should target `dfadler/zombie-mermaid` (not the upstream `lukilabs/beautiful-mermaid`). If the base repository shown above isn't `dfadler/zombie-mermaid`, change it before submitting.
-
 ## Summary
 
 <!-- What does this PR change, and why? -->
