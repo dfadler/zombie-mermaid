@@ -3170,6 +3170,7 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
           graph.columnWidth.set(
             gap,
             Math.max(
+              /* v8 ignore next -- the gap between two placed nodes has a width */
               graph.columnWidth.get(gap) ?? 0,
               maxLineWidth(edge.text) + 9,
             ),

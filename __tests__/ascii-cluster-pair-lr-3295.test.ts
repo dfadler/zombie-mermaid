@@ -151,6 +151,15 @@ describe('a cluster exit and the edge back run between the facing sides in a hor
       expect(text.split(/[►◄▲▼]/).length - 1).toBe(2)
     })
 
+    it(`a member between the stand-in and the wall keeps the routing ${mode} a layout provider`, () => {
+      // The stand-in is `a`; a stroke from its face would run through `b`.
+      const src =
+        'flowchart LR\n  subgraph S\n    a --> b\n  end\n  S --> C\n  C --> S\n'
+      const lines = render(src, hints)
+      expect(lines.join('\n')).toContain('│ │ a ├────►│ b │ ├──►│ C │')
+      expect(lines.join('\n')).not.toContain('◄')
+    })
+
     for (const dir of ['TD', 'BT']) {
       it(`${dir} is drawn as before: two strokes below the wall ${mode} a layout provider`, () => {
         const text = render(pair(dir, ...CASES['exit first']!), hints).join(
