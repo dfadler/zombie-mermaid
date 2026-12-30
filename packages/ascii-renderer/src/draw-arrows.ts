@@ -279,10 +279,9 @@ function unplannedWallStart(
     ? [start.x, next.x, sg.maxX]
     : [start.y, next.y, sg.maxY]
   if (!(a < wall && wall < b)) return undefined
-  const at = lr
+  return lr
     ? { x: wall, y: start.y + shift.y }
     : { x: start.x + shift.x, y: wall }
-  return at
 }
 
 /**
