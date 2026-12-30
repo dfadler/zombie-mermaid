@@ -227,6 +227,10 @@ ALLOWLIST=(
   # SVG + ASCII goldens for the straightened edge-end jogs (#3233): the repo rule
   # is an SVG and an ASCII snapshot per case; reviewed via `git diff` (`vitest -u`).
   "__tests__/svg-terminal-jogs-3233.test.ts"
+  # SVG + ASCII goldens for duplicate back edges round a node (#3318): the repo
+  # rule is an SVG and an ASCII snapshot per case; reviewed via `git diff`
+  # (`vitest -u`).
+  "__tests__/ascii-duplicate-back-edges-sides-3318.test.ts"
 )
 
 is_allowlisted() {
