@@ -4422,15 +4422,16 @@ function applyLabelLine(
     isNodeOccupiedColumn(graph, middleX) &&
     pairWidth === 0 &&
     calculateLineWidth(graph, line) >= need
-  if (!wideEnough) {
+  // A label wider than its layer's columns is centred on them all the same and
+  // makes its room in the gaps either side, not half way along the run (#3361).
+  const spilled = layerStretch(graph, edge, line, lenLabel, true)
+  if (!wideEnough && !spilled) {
     const current = graph.columnWidth.get(middleX) ?? 0
     graph.columnWidth.set(middleX, Math.max(current, need, pairWidth))
   }
 
-  edge.labelLine = layerStretch(graph, edge, line, lenLabel) ?? [
-    line[0],
-    line[1],
-  ]
+  edge.labelLine = spilled ??
+    layerStretch(graph, edge, line, lenLabel, false) ?? [line[0], line[1]]
 }
 
 /**
@@ -4438,16 +4439,20 @@ function applyLabelLine(
  * middle one, so it sits over that layer's nodes, not half way along the run.
  * The provider names a node of that layer (`AsciiEdgeHint.labelOver`); where a
  * horizontal run passes the node's three grid columns, the label line is the
- * stretch across them (a vertical run never spans three). Not where the label
- * is wider than the columns (mermaid widens the layer; widening a node's
- * column here would widen its box), nor where another edge crosses or shares
- * the stretch: the label stays centred on the run.
+ * stretch across them (a vertical run never spans three). Not where another
+ * edge crosses or shares the stretch: the label stays centred on the run.
+ *
+ * A label wider than the columns (`spill`) is still centred on them, as
+ * mermaid centres it on the layer, and its ends reach into the gap column on
+ * each side: those are widened, since widening a node's column would widen its
+ * box (#3361). The run has to pass both gap columns whole.
  */
 function layerStretch(
   graph: AsciiGraph,
   edge: AsciiEdge,
   line: [GridCoord, GridCoord],
   lenLabel: number,
+  spill: boolean,
 ): [GridCoord, GridCoord] | undefined {
   const over = graph.edgeHints?.get(edge)?.labelOver
   // The hint is a provider's: an id that names no placed node is ignored.
@@ -4459,11 +4464,14 @@ function layerStretch(
     { x: col, y },
     { x: col + 2, y },
   ]
-  if (
-    col < Math.min(line[0].x, line[1].x) ||
-    col + 2 > Math.max(line[0].x, line[1].x) ||
-    calculateLineWidth(graph, across) < lenLabel + 2
-  ) {
+  // Cells of the label and its stroke cell past the node's columns, per side.
+  const past = Math.ceil((lenLabel + 2 - calculateLineWidth(graph, across)) / 2)
+  // A run that ends in one of those gap columns ends on a corner there, drawn
+  // wherever `planJogRows` (port-offsets.ts) puts the bend: no room is known.
+  const pad = spill ? 2 : 0
+  const lo = Math.min(line[0].x, line[1].x)
+  const hi = Math.max(line[0].x, line[1].x)
+  if (col - pad < lo || col + 2 + pad > hi || past > 0 !== spill) {
     return undefined
   }
   const crossed = graph.edges.some(
@@ -4480,6 +4488,14 @@ function layerStretch(
       }),
   )
   if (crossed) return undefined
+  if (spill) {
+    for (const gap of [col - 1, col + 3]) {
+      graph.columnWidth.set(
+        gap,
+        Math.max(graph.columnWidth.get(gap) ?? 0, past),
+      )
+    }
+  }
   return line[0].x < line[1].x ? across : [across[1], across[0]]
 }
 

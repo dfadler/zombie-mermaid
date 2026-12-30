@@ -463,6 +463,16 @@
       "verdict": "each labelled cluster exit starts on the cluster's border with its label mid-stroke, line on both sides, as mermaid@12.3.0's points and label centres have it (S -->|x| C: [112,135] [112,239], label (112,187)); a pair's labels are side by side at one height with the edge declared first on the left, as in mermaid (exit at x 82, edge back at x 142); the SVG snapshots only pin this renderer's output"
     },
     {
+      "paths": [
+        "__tests__/__snapshots__/ascii-wide-label-over-layer-3361.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-wide-label-over-layer-3361.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "mermaid 12.3.0 centres `a longer label` on `B` (label x 276 = B's x, A --> B --> C --> D plus A -->|a longer label| D); the provider ASCII snapshots (LR, RL) do too, checked by the test; mermaid draws that edge as a bump under the row where ASCII draws a straight stroke (#3362); the ASCII snapshots without a provider and the SVG snapshots pin this renderer's output only"
+    },
+    {
       "paths": ["__tests__/__snapshots__/svg-terminal-jogs-3233.test.ts.snap"],
       "class": "b",
       "source": "this renderer's own output, accepted once when the test was written",
