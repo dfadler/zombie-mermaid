@@ -282,11 +282,6 @@ function unplannedWallStart(
   const at = lr
     ? { x: wall, y: start.y + shift.y }
     : { x: start.x + shift.x, y: wall }
-  // A label on the first leg of a vertical flow needs a row of its own between
-  // the wall and the stroke's end, clear of both. A first leg that turns sooner
-  // keeps the member start, the label beside the stroke inside the cluster. (An
-  // exit straight to its target always has the rows: `setColumnWidth`, #3295.)
-  if (!lr && edge.text !== '' && b - wall < 3) return undefined
   return at
 }
 
@@ -1556,24 +1551,17 @@ function resolveLabelPlacementUncached(
  * border. (`centredLabelPlacement` centres between the member and the target,
  * which is inside the frame when its title band is on this side.) The edge
  * coming back along a straight exit has its label on the same rows, as mermaid
- * draws the two side by side. Returns the stroke's column, whether the stroke
- * is the exit's `own`, and the label centred on it; undefined when the gap has
- * no such rows.
+ * draws the two side by side. Returns the stroke's column and the label
+ * centred on it, or undefined when the gap has no such rows.
  */
 function wallGapSpot(
   graph: AsciiGraph,
   edge: AsciiEdge,
-):
-  | { x: number; own: boolean; spot: { x: number; y: number; text: string }[] }
-  | undefined {
-  if (graph.config.graphDirection === 'LR') return undefined
+): { x: number; spot: { x: number; y: number; text: string }[] } | undefined {
   // The exit itself, or the exit this edge comes back along.
   const back = graph.edges.find((o) => o.from === edge.to && o.to === edge.from)
   const exit = [edge, back].find(
-    (e) =>
-      e?.clusterSource &&
-      !isClusterExitEdge(graph, e) &&
-      unplannedWallStart(graph, e, e.clusterSource),
+    (e) => e?.clusterSource && unplannedWallStart(graph, e, e.clusterSource),
   )
   const drawn = pathToDrawing(graph, edge)
   if (!exit || drawn.some((p) => p.x !== drawn[0]!.x)) return undefined
@@ -1597,7 +1585,6 @@ function wallGapSpot(
   const top = lo + 1 + tail + Math.floor((rows - words.length) / 2)
   return {
     x,
-    own: exit === edge,
     spot: words.map((text, i) => ({
       x: x - Math.floor(displayWidth(text) / 2),
       y: top + i,
@@ -1611,7 +1598,7 @@ function wallGapSpot(
  * strokes (`strokeShift`) has each label beside its own. Otherwise the label
  * is on its stroke, or, where another stroke is on those cells or next to them
  * (a second exit to the same target), beside it on the same rows, a blank cell
- * away: left first for the exit, right first for the edge coming back.
+ * away, on whichever side is free.
  */
 function wallGapLabel(
   graph: AsciiGraph,
@@ -1624,12 +1611,10 @@ function wallGapLabel(
   if (dx !== 0) {
     return besideStroke(gap.spot, gap.x + dx, dx > 0 ? 'right' : 'left')
   }
-  const sides = gap.own
-    ? (['left', 'right'] as const)
-    : (['right', 'left'] as const)
   return [
     gap.spot,
-    ...sides.map((side) => besideStroke(gap.spot, gap.x, side)),
+    besideStroke(gap.spot, gap.x, 'left'),
+    besideStroke(gap.spot, gap.x, 'right'),
   ].find((at) => besideFree(graph, edge, at, labelAware, 1, true))
 }
 

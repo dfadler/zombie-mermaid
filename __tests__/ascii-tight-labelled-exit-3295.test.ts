@@ -136,15 +136,25 @@ describe('a labelled vertical exit starts on the wall with the line on both side
       expect(lines.some((l) => /^│ └─+┬─+┘ │$/.test(l))).toBe(true)
     })
 
+    // mermaid@12.3.0, the same in BT: O's wall at 174, label (136, 112).
+    it(`BT: an exit of a nested frame has its label past the outer frame's title band ${mode} a layout provider`, () => {
+      const lines = render(
+        'flowchart BT\n  subgraph O\n    subgraph S\n      a\n    end\n  end\n  S -->|x| C\n',
+        hints,
+      )
+      const wall = lines.findIndex((l) => /^┌─+┼─+┐$/.test(l))
+      const gap = lines.slice(0, wall).map((l) => l.trim())
+      expect(gap.slice(gap.indexOf('▲'))).toEqual(['▲', '│', 'x', '│'])
+    })
+
     it(`a frame round both ends adds no rows ${mode} a layout provider`, () => {
       const lines = render(
         'flowchart TD\n  subgraph O\n    subgraph S\n      a\n    end\n    C\n  end\n  S -->|x| C\n',
         hints,
       )
-      const gap = below(lines, /^│ └─+┬─+┘ │$/)
-      const at = gap.findIndex((l) => l.includes('x'))
-      expect(gap[at]).toBe('│     x     │')
-      expect(at).toBe(Math.floor((gap.length - 1) / 2))
+      expect(
+        below(lines, /^│ └─+┬─+┘ │$/).map((l) => l.replace(/^│ +| +│$/g, '')),
+      ).toEqual(['│', '│', '│', 'x', '│', '│', '│', '▼'])
     })
 
     // mermaid@12.3.0, `S -->|one<br/>two| C` + `C -->|back<br/>edge| S`: two
@@ -181,19 +191,48 @@ describe('a labelled vertical exit starts on the wall with the line on both side
       expect(lines.slice(wall + 1).some((l) => /\bone\b/.test(l))).toBe(true)
     })
 
-    // The edge back alone (the exit has no label, so the gap has no rows for
-    // one) keeps the placement it had.
-    it(`an unlabelled exit grows no gap ${mode} a layout provider`, () => {
-      const plain = render(
-        'flowchart TD\n  subgraph S\n    a\n  end\n  S --> C\n',
-        hints,
-      )
-      const back = render(
+    // The gap is sized for the longer label of the two, and for the edge
+    // back's label alone.
+    it(`the edge back alone has its label in the gap ${mode} a layout provider`, () => {
+      const lines = render(
         'flowchart TD\n  subgraph S\n    a\n  end\n  S --> C\n  C -->|y| S\n',
         hints,
       )
-      expect(back.length).toBe(plain.length)
-      expect(back.join('\n')).toContain('y')
+      const wall = lines.findIndex((l) => l.startsWith('└'))
+      expect(lines[wall]).toMatch(/^└─+┼─┬─+┘$/)
+      expect(lines.slice(wall + 1, wall + 5).map((l) => l.trim())).toEqual([
+        '││',
+        'y ││',
+        '││',
+        '│▼',
+      ])
+    })
+
+    it(`a longer label on the edge back has its rows ${mode} a layout provider`, () => {
+      const lines = render(
+        'flowchart TD\n  subgraph S\n    a\n  end\n  S -->|a long label| C\n  C -->|back<br/>edge| S\n',
+        hints,
+      )
+      const wall = lines.findIndex((l) => l.startsWith('└'))
+      expect(lines.slice(wall + 1, wall + 6).map((l) => l.trim())).toEqual([
+        '││',
+        'back ││  a long label',
+        'edge ││',
+        '││',
+        '│▼',
+      ])
+    })
+
+    // An exit that jogs to its target (two members, the target under the
+    // middle) still starts on the wall, its label on the jog.
+    it(`an exit that jogs below the wall starts on the wall ${mode} a layout provider`, () => {
+      const out = render(
+        'flowchart TD\n  subgraph S\n    a\n    b\n  end\n  S -->|x| C\n',
+        hints,
+      ).join('\n')
+      expect(out).toMatch(/└─+┬─+┘/)
+      expect(out).not.toContain('┼')
+      expect(out.split('x').length - 1).toBe(1)
     })
 
     // A label of two or more lines cannot sit beside the arrowhead: the gap
@@ -279,16 +318,18 @@ describe('a labelled vertical exit starts on the wall with the line on both side
     ])
   })
 
-  // An exit whose first leg turns right below the wall (its target is two
-  // ranks down, round `B`) has no row for a label on that leg: it keeps the
-  // member start.
-  it('an exit that turns below the wall keeps its start on the member', () => {
+  // A bent exit (its target sits between two sources) is not this case: the
+  // label keeps its place on the first leg.
+  it('a bent exit keeps its label where it was', () => {
     const lines = render(
-      'flowchart TD\n  subgraph S\n    a\n  end\n  a --> B\n  B --> C\n  S -->|x| C\n',
+      'flowchart TD\n  subgraph S\n    a\n  end\n  A --> C\n  S -->|x| C\n',
       false,
     )
-    expect(lines.some((l) => /^└─+┼─+┘/.test(l))).toBe(true)
-    expect(lines.join('\n').split('x').length - 1).toBe(1)
+    const wall = lines.findIndex((l) => /^└─+┬─+┘/.test(l))
+    expect(
+      lines.slice(wall + 1, wall + 5).map((l) => l.trim().split(/\s+/)[0]),
+    ).toEqual(['│', 'x', '│', '│'])
+    expect(lines.join('\n')).toContain('└►')
   })
 
   // Both renderers, each case in TD and BT, on the grid and with ELK hints.
