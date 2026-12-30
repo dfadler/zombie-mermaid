@@ -1,0 +1,17 @@
+name: actionlint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  actionlint:
+    uses: dfadler/boilerplate/.github/workflows/ci-actionlint.yml@752c37db3a53c4ea42509acf85c0c5bae1acd3b9

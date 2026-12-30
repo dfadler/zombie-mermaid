@@ -310,6 +310,25 @@ describe('cluster exit siblings go round the target (#2886)', () => {
       // Real mermaid@12.3.0 and the ELK hint: 0.25 (scripts/lib/oracle-layout.ts).
       expect(u.bend).toBeCloseTo(0.25, 1)
     })
+
+    // #3310 case 1: `T` on the stand-in's row, the rises beside the cluster (ascii-cluster-fan-target-row-3310).
+    it(`an unlabelled exit to a node beside the fan, ${dir}: snapshots SVG and ASCII, with and without a provider (#3310)`, () => {
+      const src = `flowchart ${dir}
+  subgraph S [Cluster]
+    a
+  end
+  S -->|first label| T
+  S -->|second| T
+  S --> T
+  S -->|fourth| T
+  S -->|fifth one| T
+  S --> U`
+      expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
+      expect(draw(src)).toMatchSnapshot('ascii-hints')
+      expect(renderMermaidASCII(src, { colorMode: 'none' })).toMatchSnapshot(
+        'ascii-bare',
+      )
+    })
   }
   // #3374: a top-to-bottom fan with wide labels steps each stroke out to its label
   // (ascii-cluster-fan-wide-labels-3374).

@@ -18,6 +18,8 @@ on:
 permissions:
   contents: read
 
+# concurrency: none — each run uses its own seed, so no run supersedes another.
+
 jobs:
   shuffle:
     name: Unit tests (shuffled)
