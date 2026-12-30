@@ -273,6 +273,25 @@ describe('a labelled edge past a chain is a bump with its label on the run (#336
     expect(rows.find((r) => r.includes('n0Gd5'))).toMatch(/└━+n0Gd5━+┘/)
   })
 
+  it('ends on different rows are not a bump: `8BGFKE` keeps its Z', () => {
+    const rows = draw(
+      `flowchart LR
+  n0["bC90E"]
+  n1["T0EtsxR"]
+  n2(["3E"])
+  n3("Frs08x")
+  n4(["key"])
+  n4 -.-> n2
+  n3 ==>|6qmg| n2
+  n4 -.->|oIDH58| n0
+  n4 ==>|8BGFKE| n0
+  n4 -.->|L2qs0| n4
+`,
+      true,
+    )
+    expect(rows.find((r) => r.includes('8BGFKE'))).toContain('└━━8BGFKE━►│')
+  })
+
   it('a vertical flow is not a bump', () => {
     const td = draw(chain('TD'), true)
     expect(td.join('\n').split('lab')).toHaveLength(2)

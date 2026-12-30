@@ -1543,6 +1543,8 @@ function hintedBump(
     // Ponytail: one- and two-row bumps only (the border row, the gap row past it); deeper ones keep the search
     Math.abs(out!.rows) > 2 ||
     out!.rows + back!.rows !== 0 ||
+    // Out and back to one row: ends on different rows are a Z, not a bump.
+    a.y !== c.y ||
     // Neighbours have one gap column: no room for the run between two corners.
     c.x - a.x <= 4 ||
     // Ponytail: a decision's ends are slants, with ports of their own; not drawn as bumps yet
