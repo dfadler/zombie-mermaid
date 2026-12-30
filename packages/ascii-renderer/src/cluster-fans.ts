@@ -132,7 +132,7 @@ function planSlants(graph: AsciiGraph, fans: FanGroup[]): void {
     // The drop track, just before the target, and before it a track no route
     // turns in, which a label on a run widens (as in `planGroup`).
     const at = requireGridCoord(to).x
-    if (k > 0) insertGridTrack(graph, 'x', at, trackSize(k))
+    insertGridTrack(graph, 'x', at, trackSize(k))
     insertGridTrack(graph, 'x', at, 1)
     for (const { slant } of into) {
       const { late, early } = slant!
