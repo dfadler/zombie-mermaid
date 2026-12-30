@@ -43,7 +43,7 @@ import {
   requireGridCoord,
   getEffectiveDirection,
 } from './grid.ts'
-import { splitLines } from './multiline-utils.ts'
+import { maxLineWidth, splitLines } from './multiline-utils.ts'
 import { displayWidth } from './display-width.ts'
 import {
   buildClusterExitRoute,
@@ -2910,6 +2910,39 @@ function reciprocalBackFaces(
   return undefined
 }
 
+/**
+ * #3295: a cluster's exit and the edge back from its target (`S --> C` +
+ * `C --> S`) in a horizontal flow, with `C` on the stand-in's row past the
+ * frame's flow-side wall and nothing between. mermaid@12.3.0 draws both
+ * between the wall and `C`'s facing side; whichever is routed second is a lane
+ * sibling here, which goes under the row and round the frame. Returns the
+ * faces of the stroke between the facing sides, or undefined for any other
+ * edge. port-offsets.ts gives each of the two its own row.
+ */
+function clusterPairFaces(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  dir: string,
+): [Direction, Direction] | undefined {
+  const sg = edge.clusterTarget ?? edge.clusterSource
+  const box = sg && clusterGridBox(sg)
+  if (dir !== 'LR' || !box || edge.clusterFan) return undefined
+  const [inner, outer] = edge.clusterTarget
+    ? [edge.to, edge.from]
+    : [edge.from, edge.to]
+  const [a, b] = [requireGridCoord(inner), requireGridCoord(outer)]
+  if (a.y !== b.y || b.x <= box.maxX) return undefined
+  const twin = graph.edges.some(
+    (o) =>
+      o !== edge &&
+      o.from === edge.to &&
+      o.to === edge.from &&
+      (edge.clusterTarget ? o.clusterSource : o.clusterTarget) === sg,
+  )
+  if (!twin) return undefined
+  return edge.clusterTarget ? [Left, Right] : [Right, Left]
+}
+
 export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
   exhaustedLaneEdges.delete(edge)
   edge.hintedFaces = false
@@ -3127,6 +3160,47 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
       return
     }
     edge.clusterEntered = false
+  }
+
+  // #3295: a cluster's exit and the edge back are two strokes between the
+  // frame's flow-side wall and the facing side of the node beside it.
+  const pairFaces = clusterPairFaces(graph, edge, effectiveDir)
+  if (pairFaces) {
+    const path = [
+      gridCoordDirection(requireGridCoord(edge.from), pairFaces[0]),
+      gridCoordDirection(requireGridCoord(edge.to), pairFaces[1]),
+    ]
+    if (
+      interiorCellsClearOfNodes(graph, pathCells(path), [edge.from, edge.to])
+    ) {
+      ;[edge.startDir, edge.endDir] = pairFaces
+      edge.faceLane = false
+      edge.path = path
+      if (edge.text.length > 0) {
+        applyLabelLine(
+          graph,
+          edge,
+          [path[0]!, path[1]!],
+          displayWidth(edge.text),
+        )
+        // The edge back has its arrowhead on the wall, and the label is
+        // centred between the two faces, the stand-in's inside the frame: the
+        // gap holds the frame's padding and wall, the head, a stroke cell
+        // either side of the label and the partner's border as well.
+        if (edge.clusterTarget) {
+          const gap = path[1]!.x + 1
+          graph.columnWidth.set(
+            gap,
+            Math.max(
+              /* v8 ignore next -- the gap between two placed nodes has a width */
+              graph.columnWidth.get(gap) ?? 0,
+              maxLineWidth(edge.text) + 9,
+            ),
+          )
+        }
+      }
+      return
+    }
   }
 
   // #2100: a back-edge beside its forward partner, when a skip edge needs the
