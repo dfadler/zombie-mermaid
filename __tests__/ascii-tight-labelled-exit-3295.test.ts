@@ -321,6 +321,18 @@ describe('a labelled vertical exit starts on the wall with the line on both side
     ])
   })
 
+  // Three exits to one target fan out below the wall: the first leg of each is
+  // too short for a label row, so the labels keep their row above the heads.
+  it('sibling exits with a short first leg keep their labels on the last row', () => {
+    const lines = render(
+      'flowchart TD\n  subgraph S\n    a\n  end\n  S -->|1| T\n  S -->|2| T\n  S -->|3| T\n',
+      false,
+    )
+    const at = lines.findIndex((l) => l.trim() === '1 2 3')
+    expect(lines[at + 1]!.trim()).toBe('▼ ▼ ▼')
+    expect(lines[at - 1]!.trim()).toBe('│ │ │')
+  })
+
   // A bent exit (its target sits between two sources) is not this case: the
   // label keeps its place on the first leg.
   it('a bent exit keeps its label where it was', () => {

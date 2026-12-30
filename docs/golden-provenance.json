@@ -453,6 +453,16 @@
       "verdict": "the nested over/under routes match mermaid@12.3.0's shape and strict bend sides (Five LR 0.86/0.77 vs real 0.90/0.80, Nine 0.90/0.83 vs 0.93/0.86); the SVG snapshots only pin this renderer's output"
     },
     {
+      "paths": [
+        "__tests__/__snapshots__/ascii-tight-labelled-exit-3295.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-tight-labelled-exit-3295.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "each labelled cluster exit starts on the cluster's border with its label mid-stroke, line on both sides, as mermaid@12.3.0's points and label centres have it (S -->|x| C: [112,135] [112,239], label (112,187)); a pair's labels are side by side at one height as in mermaid, but the exit is drawn right of the edge back where mermaid has it left (the #1284 side rule); the SVG snapshots only pin this renderer's output"
+    },
+    {
       "paths": ["__tests__/__snapshots__/svg-terminal-jogs-3233.test.ts.snap"],
       "class": "b",
       "source": "this renderer's own output, accepted once when the test was written",
