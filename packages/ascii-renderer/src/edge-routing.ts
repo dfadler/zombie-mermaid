@@ -1795,14 +1795,12 @@ export function hintedLoopFace(
     // another node in that line (a node centred between two neighbours is half
     // a node off their rows): no room for a hook there, so the loop keeps the
     // grid's own route.
-    const c = edge.from.gridCoord
-    if (!c) return undefined
+    const c = requireGridCoord(edge.from)
     const line = lr ? c.y - 1 : c.x - 1
     const taken = graph.nodes.some((n) => {
-      const at = n.gridCoord
-      if (!at || n === edge.from) return false
+      const at = requireGridCoord(n)
       const lo = lr ? at.y : at.x
-      return line >= lo && line <= lo + 2
+      return n !== edge.from && line >= lo && line <= lo + 2
     })
     return taken ? undefined : lr ? 'T' : 'L'
   }

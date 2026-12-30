@@ -315,9 +315,7 @@ function onCrowdedFace(graph: AsciiGraph, edge: AsciiEdge): boolean {
  * node's own size. A loop of a node inside a subgraph is routed another way.
  */
 function nestedLoops(graph: AsciiGraph, node: AsciiNode): number {
-  const dir = getEffectiveDirection(graph, node)
-  if (dir !== 'TD' && dir !== 'LR') return 0
-  const face = dir === 'TD' ? 'L' : 'T'
+  const face = getEffectiveDirection(graph, node) === 'TD' ? 'L' : 'T'
   const n = graph.edges.filter(
     (e) => e.from === node && hintedLoopFace(graph, e) === face,
   ).length
