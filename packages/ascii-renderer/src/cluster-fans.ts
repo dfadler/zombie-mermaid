@@ -462,7 +462,7 @@ function planGroup(graph: AsciiGraph, fan: FanGroup): void {
   }
   const lift = fan.jog?.two ? { lift: fan.jog.down ? -2 : 2 } : {}
   // The rise column is the gutter beside the cluster, whatever lies between it and the target.
-  const rise = requireGridCoord(over[0]?.from ?? under[0]!.from).x + 3
+  const rise = requireGridCoord([...over, ...under][0]!.from).x + 3
   // Another exit to a node right beside the cluster has that gutter for its whole
   // gap: mermaid's drop is a pitch off the wall there (0.25 of the gap), so the
   // track is two cells wider and every rise lies a column further right.

@@ -1585,9 +1585,8 @@ function spreadClusterFanRuns(
   for (const e of graph.edges) {
     const fan = e.clusterFan
     if (fan?.bump === undefined) continue
-    const ends = result.get(e)
-    const rows =
-      rowsApart(e.path[5]!, e.path[0]!) + (ends?.end ?? 0) - (ends?.start ?? 0)
+    const ends = { start: 0, end: 0, ...result.get(e) }
+    const rows = rowsApart(e.path[5]!, e.path[0]!) + ends.end - ends.start
     // The wall has a spare row or two beyond its ports, no more.
     if (Math.abs(rows) <= FAN_PITCH) level.set(fan.target, rows)
   }
