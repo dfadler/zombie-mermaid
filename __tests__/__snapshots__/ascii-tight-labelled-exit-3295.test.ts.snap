@@ -258,11 +258,11 @@ exports[`a labelled vertical exit starts on the wall with the line on both sides
              │ │
          one │ │ back
          two │ │ edge
-             │ │
-┌────────────┴─┼───────────┐
-│            S │           │
-│              │           │
-│              ▼           │
+             │ ▼
+┌────────────┴─────────────┐
+│             S            │
+│                          │
+│                          │
 │ ┌──────────────────────┐ │
 │ │                      │ │
 │ │          a           │ │
@@ -282,11 +282,11 @@ exports[`a labelled vertical exit starts on the wall with the line on both sides
              │ │
          one │ │ back
          two │ │ edge
-             │ │
-┌────────────┴─┼───────────┐
-│            S │           │
-│              │           │
-│              ▼           │
+             │ ▼
+┌────────────┴─────────────┐
+│             S            │
+│                          │
+│                          │
 │ ┌──────────────────────┐ │
 │ │                      │ │
 │ │          a           │ │
@@ -369,9 +369,9 @@ exports[`a labelled vertical exit starts on the wall with the line on both sides
 │ │          a           │ │
 │ │                      │ │
 │ └──────────────────────┘ │
-│              ▲           │
-└────────────┬─┼───────────┘
-             │ │
+│                          │
+└────────────┬─────────────┘
+             │ ▲
          one │ │ back
          two │ │ edge
              │ │
@@ -393,9 +393,9 @@ exports[`a labelled vertical exit starts on the wall with the line on both sides
 │ │          a           │ │
 │ │                      │ │
 │ └──────────────────────┘ │
-│              ▲           │
-└────────────┬─┼───────────┘
-             │ │
+│                          │
+└────────────┬─────────────┘
+             │ ▲
          one │ │ back
          two │ │ edge
              │ │

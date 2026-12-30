@@ -219,7 +219,7 @@ function clusterWallEnd(
   graph: AsciiGraph,
   edge: AsciiEdge,
 ): DrawingCoord | undefined {
-  const end = routedWallEnd(graph, edge)
+  const end = routedWallEnd(graph, edge) ?? backWallEnd(graph, edge)
   const sg = edge.clusterTarget
   if (!end || !sg) return end
   const landing = entryLandings(graph, sg).get(edge)
@@ -227,6 +227,27 @@ function clusterWallEnd(
   return graph.config.graphDirection === 'LR'
     ? { x: end.x, y: landing }
     : { x: landing, y: end.y }
+}
+
+/**
+ * #3295: the wall end of an edge that comes back into its target frame from
+ * below (`C --> S` with C under S in a vertical flow): mermaid@12.3.0 ends
+ * every edge of a cluster on its border, so a last leg that comes up through
+ * the bottom wall ends on that wall, the arrowhead one cell outside it, not on
+ * the stand-in member inside. The mirror of `unplannedWallStart`. Undefined
+ * when the last leg starts above the wall.
+ */
+function backWallEnd(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+): DrawingCoord | undefined {
+  const sg = edge.clusterTarget
+  if (!sg || edge.path.length < 2) return undefined
+  // The target is inside the frame, so a leg that starts below the wall
+  // crosses it going up.
+  const from = gridToDrawingCoord(graph, edge.path[edge.path.length - 2]!)
+  const end = gridToDrawingCoord(graph, edge.path[edge.path.length - 1]!)
+  return sg.maxY < from.y ? { x: end.x, y: sg.maxY } : undefined
 }
 
 /**

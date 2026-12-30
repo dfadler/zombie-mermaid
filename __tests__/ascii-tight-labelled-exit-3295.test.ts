@@ -170,11 +170,17 @@ describe('a labelled vertical exit starts on the wall with the line on both side
         const at = lines.findIndex((l) => l.includes('one'))
         expect(lines[at]!.trim()).toBe('one │ │ back')
         expect(lines[at + 1]!.trim()).toBe('two │ │ edge')
-        expect(lines[at - 1]!.trim()).toBe('│ │')
-        expect(lines[at + 2]!.trim()).toBe('│ │')
-        // The exit leaves the wall on its own stroke: the tee is over it.
-        const wall = lines.findIndex((l) => /^[└┌]─+[┬┴]─┼─+[┘┐]$/.test(l))
+        // The exit leaves the wall on its own stroke (the tee is over it); the
+        // edge back ends on the wall, its arrowhead outside the frame, as
+        // mermaid ends it on the cluster's border ([142,135], the wall's y).
+        const wall = lines.findIndex((l) => /^[└┌]─+[┬┴]─+[┘┐]$/.test(l))
         expect(lines[wall]!.search(/[┬┴]/)).toBe(lines[at]!.indexOf('│'))
+        const head = dir === 'TD' ? '▲' : '▼'
+        const next = lines[wall + (dir === 'TD' ? 1 : -1)]!
+        expect(next.indexOf(head)).toBe(lines[at]!.lastIndexOf('│'))
+        const inside =
+          dir === 'TD' ? lines.slice(0, wall) : lines.slice(wall + 1)
+        expect(inside.join('\n')).not.toMatch(/[▲▼]/)
         // Nothing of either label is on the wall or inside the frame.
         for (const l of lines) {
           if (/[┌└│].*(back|edge|one|two).*[┐┘│]$/.test(l))
@@ -193,7 +199,25 @@ describe('a labelled vertical exit starts on the wall with the line on both side
       const at = lines.findIndex((l) => l.includes('one'))
       expect(lines[at]!.trim()).toBe('back │ │ one')
       expect(lines[at + 1]!.trim()).toBe('edge │ │ two')
-      expect(lines.some((l) => /^└─+┼─┬─+┘$/.test(l))).toBe(true)
+      const wall = lines.findIndex((l) => /^└─+┬─+┘$/.test(l))
+      expect(lines[wall + 1]!.indexOf('▲')).toBe(lines[at]!.indexOf('│'))
+    })
+
+    // The edge back with no exit beside it: mermaid@12.3.0, `C --> S` with C
+    // below S (`S --> D`, `D --> C` rank it there), ends on the border too.
+    it(`an edge straight back into a frame ends on its wall ${mode} a layout provider`, () => {
+      for (const dir of ['TD', 'BT']) {
+        const lines = render(
+          `flowchart ${dir}\n  subgraph S\n    a\n  end\n  S --> C\n  C --> S\n`,
+          hints,
+        )
+        const wall = lines.findIndex((l) => /^[└┌]─+[┬┴]─+[┘┐]$/.test(l))
+        const head = dir === 'TD' ? '▲' : '▼'
+        expect(lines[wall + (dir === 'TD' ? 1 : -1)]).toContain(head)
+        const inside =
+          dir === 'TD' ? lines.slice(0, wall) : lines.slice(wall + 1)
+        expect(inside.join('\n')).not.toMatch(/[▲▼]/)
+      }
     })
 
     // A third edge spreads the three over ports, so the pair is not drawn as
@@ -216,9 +240,9 @@ describe('a labelled vertical exit starts on the wall with the line on both side
         hints,
       )
       const wall = lines.findIndex((l) => l.startsWith('└'))
-      expect(lines[wall]).toMatch(/^└─+┬─┼─+┘$/)
+      expect(lines[wall]).toMatch(/^└─+┬─+┘$/)
       expect(lines.slice(wall + 1, wall + 5).map((l) => l.trim())).toEqual([
-        '│ │',
+        '│ ▲',
         '│ │ y',
         '│ │',
         '▼ │',
@@ -232,7 +256,7 @@ describe('a labelled vertical exit starts on the wall with the line on both side
       )
       const wall = lines.findIndex((l) => l.startsWith('└'))
       expect(lines.slice(wall + 1, wall + 6).map((l) => l.trim())).toEqual([
-        '│ │',
+        '│ ▲',
         'a long label │ │ back',
         '│ │ edge',
         '│ │',
