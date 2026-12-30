@@ -38,10 +38,15 @@ const seed45 = (dir: string): string => `flowchart ${dir}
 
 /** Column and row of the first cell of `text` standing alone (not inside a longer word). */
 const at = (out: string, text: string): { x: number; y: number } => {
+  const word = /[A-Za-z0-9]/
   const rows = out.split('\n')
-  const re = new RegExp(`(?<![A-Za-z0-9])${text}(?![A-Za-z0-9])`)
-  const y = rows.findIndex((r) => re.test(r))
-  return { x: rows[y]!.search(re), y }
+  for (const [y, row] of rows.entries()) {
+    for (let x = row.indexOf(text); x >= 0; x = row.indexOf(text, x + 1)) {
+      const around = (row[x - 1] ?? ' ') + (row[x + text.length] ?? ' ')
+      if (!word.test(around)) return { x, y }
+    }
+  }
+  throw new Error(`no ${text} in the output`)
 }
 
 /** Left and right border columns and the row span of the box that holds `text`. */
