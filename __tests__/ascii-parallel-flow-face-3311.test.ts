@@ -60,9 +60,11 @@ describe('parallel edges leave by the flow face with their labels apart (#3311)'
   }
 
   // The other side of the stub rule: a bend beside the target (ELK bend >= 0.5)
-  // keeps the label on the run it already had (the long first run is the near
-  // one here), so the rule must not move it.
-  it('RL: a bend beside the target keeps its label on the run', () => {
+  // has its label on the run out of the source. mermaid@12.3.0 routes
+  // `n3 --> n4` as [301,105] [224,105] [224,118] [184,118] with `a0` at
+  // (252, 104), on the first run; the label used to sit on the stub into the
+  // target (#3317).
+  it('RL: a bend beside the target has its label on the run out of the source', () => {
     const text = render(`flowchart RL
   n0("9Y")
   n1("5qw38")
@@ -79,6 +81,7 @@ describe('parallel edges leave by the flow face with their labels apart (#3311)'
   n5 --> n2
 `)
     expect(word(text, 'a0')).toBe(true)
-    expect(text).toContain('◄a0┘')
+    expect(text).toMatch(/─a0─+┤ 5wHhG6/)
+    expect(text).not.toContain('◄a0┘')
   })
 })

@@ -527,21 +527,21 @@ exports[`SVG straightens the jog at an edge end (#3233) > lanes: snapshots SVG a
 
 exports[`SVG straightens the jog at an edge end (#3233) > lanes: snapshots SVG and ASCII (grid and ELK hints) > lanes-ascii-hints 1`] = `
 "                 ┌────┐
-       ┌┄┄┄┄┄┄┄┄►│    │
-       ┆         │ l2 │
-       ┆ ┌───────┤    │
-  ╱╲  VW38       └────┘
-  ╱╲   ┆ │             
- ╱  ╲┄┄┘ │             
- ╱  ╲────┘             
+          ┌┄┄┄┄┄►│    │
+          ┆      │ l2 │
+          ┆ ┌────┤    │
+  ╱╲     VW38    └────┘
+  ╱╲      ┆ │          
+ ╱  ╲┄┄┄┄┄┘ │          
+ ╱  ╲───────┘          
 < 3D >                 
 <    >                 
- ╲  ╱─────Fp──────┐    
- ╲  ╱━━┐          │    
-  ╲╱   ┃          │    
-  ╲╱   ┃         ┌┼───┐
-       ┃ Zq      │▼   │
-       └━━━━━━━━►│ F1 │
+ ╲  ╱───Fp────────┐    
+ ╲  ╱━━━━━┐       │    
+  ╲╱      ┃       │    
+  ╲╱      ┃      ┌┼───┐
+          ┃ Zq   │▼   │
+          └━━━━━►│ F1 │
                  │    │
                  └────┘"
 `;

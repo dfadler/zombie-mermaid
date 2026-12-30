@@ -141,11 +141,61 @@ describe('a fan’s middle sibling takes a one-row step where mermaid steps it (
       expect(new Set(edges.map((e) => e.endCell)).size).toBe(5)
     })
 
-    it(`case 2 ${dir}: the third edge steps beside the cluster, as real's 0.32`, () => {
+    it(`case 2 ${dir}: the third edge is a stair of two one-row steps, as real's 0.32 and 0.76`, () => {
       const edges = toT(fan(dir, CASE_2), true)
-      expect(edges[2]!.runs).toHaveLength(1)
+      // Real: 7.1 px at 0.32, then 5 px at 0.76.
+      expect(edges[2]!.runs!.map((r) => r.len)).toEqual([1, 1])
       expect(edges[2]!.runs![0]!.at).toBeLessThan(0.45)
+      expect(edges[2]!.runs![1]!.at).toBeGreaterThan(0.55)
       expect(new Set(edges.map((e) => e.endCell)).size).toBe(5)
+    })
+
+    it(`case 2 ${dir}: every exit moves two rows with the stair, none shares a row`, () => {
+      const text = withHints(() =>
+        renderMermaidASCII(fan(dir, CASE_2), { colorMode: 'none' }),
+      )
+      // Six strokes leave the wall two rows apart (`other` moves with the fan),
+      // and nothing crosses.
+      const lines = text.split('\n')
+      const title = lines.findIndex((l) => l.includes('Cluster'))
+      const at = lines[title]!.indexOf('Cluster')
+      // The frame's wall on the flow side: right of the title in LR, left in RL.
+      const wallAt = dir === 'LR' ? at + 'Cluster'.length : at - 1
+      const tee = dir === 'LR' ? '├' : '┤'
+      const rows = lines.flatMap((l, i) => (l[wallAt] === tee ? [i] : []))
+      expect(rows).toHaveLength(6)
+      expect(rows.slice(1).map((r, i) => r - rows[i]!)).toEqual([2, 2, 2, 2, 2])
+      expect(text).not.toContain('┼')
+      expect(text.match(/[►◄]/g)).toHaveLength(6)
+    })
+
+    it(`case 2 ${dir} with the other exit first: the stair steps up the canvas, the exits move down`, () => {
+      const edges = toT(
+        fan(
+          dir,
+          `  S -->|other| U
+  S -->|first label| T
+  S -->|second| T
+  S --> T
+  S -->|fourth| T
+  S -->|fifth one| T`,
+        ),
+        true,
+      )
+      // The mirror of case 2: the third is the stair, the second the bump whose rise is longer.
+      expect(edges[2]!.runs!.map((r) => r.len)).toEqual([1, 1])
+      expect(edges[1]!.runs!.map((r) => r.len)).toEqual([3, 2])
+      expect(new Set(edges.map((e) => e.endCell)).size).toBe(5)
+    })
+
+    it(`case 2 ${dir} without a provider: no hints, so no stair and no moved exits`, () => {
+      const bare = renderMermaidASCII(fan(dir, CASE_2), { colorMode: 'none' })
+      const hinted = withHints(() =>
+        renderMermaidASCII(fan(dir, CASE_2), { colorMode: 'none' }),
+      )
+      expect(bare).not.toEqual(hinted)
+      // The bare grid has no fan: the siblings share a bus into T.
+      expect(bare.match(/[►◄]/g)!.length).toBeLessThan(6)
     })
 
     it(`Nine ${dir}: the middle sibling stays straight (1.9 and 3.3 px)`, () => {

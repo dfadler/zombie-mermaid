@@ -1053,8 +1053,29 @@ function drawCorners(
       points[i]!.y === points[j]!.y
         ? determineDirection(drawnAt(i), drawnAt(j))
         : determineDirection(points[i]!, points[j]!)
-    const prevDir = dirBetween(idx - 1, idx)
-    const nextDir = dirBetween(idx, idx + 1)
+    // Two turns a shift draws on one cell (a jog whose ends the port shifts
+    // put on one row) are no bend: each reads its direction past the other,
+    // as drawn, so the run goes straight on (#3284).
+    const coincide = (i: number, j: number): boolean => {
+      if (drop || !shifts) return false
+      const [a, b] = [drawnAt(i), drawnAt(j)]
+      return a.x === b.x && a.y === b.y
+    }
+    const [before, after] = coincide(idx - 1, idx)
+      ? [idx - 2, idx + 1]
+      : coincide(idx, idx + 1)
+        ? [idx - 1, idx + 2]
+        : [idx - 1, idx + 1]
+    const skips = before !== idx - 1 || after !== idx + 1
+    // A path's ends are node faces, never one of such a pair: the clamp only
+    // keeps the index in range.
+    const drawnDir = (i: number, j: number): Direction =>
+      determineDirection(
+        drawnAt(Math.max(i, 0)),
+        drawnAt(Math.min(j, points.length - 1)),
+      )
+    const prevDir = skips ? drawnDir(before, idx) : dirBetween(idx - 1, idx)
+    const nextDir = skips ? drawnDir(idx, after) : dirBetween(idx, idx + 1)
 
     let corner: string
     if (!graph.config.useAscii) {

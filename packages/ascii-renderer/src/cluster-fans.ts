@@ -62,7 +62,7 @@ interface FanGroup {
   /** The middle siblings mermaid bumps, which `over` and `under` hold as well. */
   bumped: AsciiEdge[]
   /** The lone middle sibling, where mermaid steps it across a row (#3310). */
-  jog?: { edge: AsciiEdge; down: boolean; late: boolean }
+  jog?: { edge: AsciiEdge; down: boolean; late: boolean; two: boolean }
   to: AsciiNode
 }
 
@@ -350,8 +350,10 @@ function analyse(graph: AsciiGraph, group: AsciiEdge[]): FanGroup | null {
   // `MIN_FAN_RUN`) whose ends are a row or more apart: a one-row step, where
   // its largest step lies. The stand-in and the target share a grid row, so the
   // step is drawn by moving the exit a row (port-offsets.ts).
-  // ponytail: one row, one step. A stair of two (#3310 case 2) is drawn as its
-  // larger step; more rows need the target placed off the cluster's middle.
+  // A stair of two one-row steps (#3310 case 2) is drawn as both, the whole fan's
+  // exits two rows off their ports (`lift`): mermaid's exit ports lie that far
+  // from the target's middle.
+  // ponytail: one or two rows. A larger stair is drawn as its largest step.
   const plain = middle.filter((e) => !bumped.includes(e))
   const steps = (plain[0] && graph.edgeHints!.get(plain[0])?.steps) || []
   const net = steps.reduce((sum, s) => sum + s.rows, 0)
@@ -364,6 +366,10 @@ function analyse(graph: AsciiGraph, group: AsciiEdge[]): FanGroup | null {
           late:
             [...steps].sort((p, q) => Math.abs(q.rows) - Math.abs(p.rows))[0]!
               .at >= 0.5,
+          two:
+            steps.length === 2 &&
+            steps.every((s) => Math.abs(s.rows) === 1) &&
+            Math.abs(net) === 2,
         }
       : undefined
   const index = (e: AsciiEdge): number => graph.edges.indexOf(e)
@@ -395,6 +401,7 @@ function planGroup(graph: AsciiGraph, fan: FanGroup): void {
       ? { bump: Math.abs(steps[0]!.rows) }
       : {}
   }
+  const lift = fan.jog?.two ? { lift: fan.jog.down ? -2 : 2 } : {}
   const bias = (list: AsciiEdge[]): number => (list.length > 0 ? FAN_PITCH : 0)
   const k = Math.max(
     over.length + bias(above) / FAN_PITCH,
@@ -423,6 +430,7 @@ function planGroup(graph: AsciiGraph, fan: FanGroup): void {
       count: over.length,
       bias: bias(above),
       target: to,
+      ...lift,
       ...bumpOf(edge, slot === over.length - 1),
     }
   })
@@ -434,21 +442,30 @@ function planGroup(graph: AsciiGraph, fan: FanGroup): void {
       count: under.length,
       bias: bias(below),
       target: to,
+      ...lift,
       ...bumpOf(edge, i === 0),
     }
   })
   for (const e of [...above, ...below]) {
-    e.clusterFan = { side: 'beside', slot: 0, count: 1, bias: 0, target: to }
+    e.clusterFan = {
+      side: 'beside',
+      slot: 0,
+      count: 1,
+      bias: 0,
+      target: to,
+      ...lift,
+    }
   }
   if (fan.jog) {
-    const { edge, down, late } = fan.jog
+    const { edge, down, late, two } = fan.jog
     edge.clusterFan = {
       side: 'jog',
       slot: 0,
       count: 1,
       bias: 0,
       target: to,
-      jog: { down, late },
+      ...lift,
+      jog: { down, late, ...(two ? { two } : {}) },
     }
   }
 }
@@ -517,6 +534,23 @@ export function buildClusterFanRoute(edge: AsciiEdge): ClusterFanRoute {
   if (fan.side === 'jog') {
     // One grid row end to end: the step is the exit's drawn row (port-offsets.ts).
     // Beside the target it turns in the track between the rise and the drop.
+    if (fan.jog!.two) {
+      // Two steps: one beside the cluster, one beside the target.
+      const path = [
+        from,
+        { x: rise, y: from.y },
+        { x: rise, y: from.y },
+        { x: t.x - 2, y: to.y },
+        { x: t.x - 2, y: to.y },
+        to,
+      ]
+      return {
+        path,
+        startDir: Right,
+        endDir: Left,
+        labelSegment: [path[2]!, path[3]!],
+      }
+    }
     const x = fan.jog!.late ? t.x - 2 : rise
     const path = [from, { x, y: from.y }, { x, y: to.y }, to]
     return {

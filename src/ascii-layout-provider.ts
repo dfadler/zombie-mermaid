@@ -55,8 +55,6 @@ const PORT_TOLERANCE = 0.5
  * it is a straight stroke here, not a round one beside the target (#3238).
  */
 const MIN_FAN_RUN = 8
-/** A bend within this of 0.5 is "the gap's middle". */
-const MIDDLE = 0.05
 
 const faceOf = (
   b: Box,
@@ -236,11 +234,9 @@ export function buildHints(
     if (!r) return
     const own = bendOf(r.p.points, horizontal, minRun)
     const real = r.p.bendPoints && bendOf(r.p.bendPoints, horizontal, minRun)
-    // Only the gap's middle is taken from the real-size route: elsewhere (a jog
-    // at a cluster border, say) it differs from mermaid@12.3.0 as often as the
-    // legacy one does, and `System Architecture` F->I got further from it.
-    const bend =
-      real !== undefined && Math.abs(real - 0.5) < MIDDLE ? real : own
+    // The real-size route's bend, laid out with mermaid's label boxes: where it has
+    // one it is mermaid@12.3.0's (#3284); the legacy route's stands in otherwise.
+    const bend = real ?? own
     const steps = minRun > 0 ? stepsOf(r.p.points, horizontal, minRun) : []
     edges.push({
       index,
@@ -295,7 +291,7 @@ export const asciiLayoutProvider: AsciiLayoutProvider = {
   graph: (graph) =>
     attempt(() => {
       // mermaid@12.3.0 draws flowchart node labels at 16px and boxes edge labels at 16px.
-      const mermaidSizes = !hasClusterFan(graph)
+      const mermaidSizes = graph.stateDiagram
         ? {}
         : {
             fontSizes: { nodeLabel: 16 },

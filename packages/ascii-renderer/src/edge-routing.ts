@@ -3976,7 +3976,13 @@ export function determineLabelLine(
     // source's wall is a stub of the bend's own width, too short for any label
     // (the gap column's width goes to the far run), so the label goes on the far
     // one as mermaid@12.3.0 draws it (#3311).
-    if (far.width >= near.width || bend < 0.5) {
+    // Each run is measured without its node's own border column: a stadium's
+    // is a cell wider than a box's, which says nothing about the runs (#3317).
+    const run = (s: (typeof segments)[number], end: GridCoord): number =>
+      s.width - graph.columnWidth.get(end.x)!
+    const short =
+      bend >= 0.5 && run(far, points[0]!) < run(near, points[pathLen - 1]!)
+    if (!short) {
       applyLabelLine(graph, edge, far.line, lenLabel)
       return
     }
@@ -4236,9 +4242,30 @@ function applyLabelLine(
   // the arrowhead (#2366).
   const crossesTrunk =
     horizontal && edge.from.fanOutCentered === true && edge.path.length === 2
+  // A hinted Z whose three legs lie in one gap column, between plain nodes:
+  // the column also holds the vertical, drawn at ELK's bend between the two
+  // faces and at least two cells off either (`planJogRows`, port-offsets.ts),
+  // so the run left for the label is the larger share of the column, not all
+  // of it (#3317).
+  const p = edge.path
+  const zInGap =
+    horizontal &&
+    edge.hintedFaces === true &&
+    p.length === 4 &&
+    Math.abs(p[3]!.x - p[0]!.x) === 2 &&
+    maxX - minX === 1 &&
+    edge.from.shape !== 'diamond' &&
+    edge.to.shape !== 'diamond'
+  const plain = lenLabel + 2 + (horizontal && edge.hasArrowStart ? 2 : 0)
+  const bend = (zInGap && graph.edgeHints!.get(edge)!.bend) || 1
   const need = crossesTrunk
     ? 2 * lenLabel + 5
-    : lenLabel + 2 + (horizontal && edge.hasArrowStart ? 2 : 0)
+    : zInGap
+      ? Math.max(
+          plain + 2,
+          Math.ceil((plain + 1.5) / Math.max(bend, 1 - bend)) - 1,
+        )
+      : plain
   // A vertical segment's label goes beside the stroke and needs the column's
   // own width, so only a horizontal one is exempt.
   const wideEnough =

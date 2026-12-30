@@ -1379,8 +1379,19 @@ function planJogRows(
     // (`determineLabelLine`) and room for the arrowhead past the bend: it
     // follows ELK only where ELK bends it mid-gap (mermaid@12.3.0 does for a
     // hub's strokes), not beside its target.
+    // One of a decision's duplicate strokes follows it too where ELK starts it
+    // on a side vertex (top or bottom in a left-to-right flow): the outer lane
+    // of a parallel pair, which mermaid bends mid-gap (#3284).
+    const h = graph.edgeHints?.get(edge)
+    const sideLane =
+      lr &&
+      edge.from.shape === 'diamond' &&
+      (h?.start.face === 'T' || h?.start.face === 'B') &&
+      graph.edges.some(
+        (o) => o !== edge && o.from === edge.from && o.to === edge.to,
+      )
     const hint =
-      edge.from.shape !== 'diamond' &&
+      (edge.from.shape !== 'diamond' || sideLane) &&
       edge.to.shape !== 'diamond' &&
       !edge.clusterSource &&
       !edge.clusterTarget
@@ -1452,7 +1463,16 @@ function planJogRows(
         const shift = result.get(jog.edge) ?? { start: 0, end: 0 }
         const points = shift.points ?? jog.edge.path.map(() => ({ x: 0, y: 0 }))
         for (const k of [1, 2]) points[jog.at + k]![main] = rows[i]! - jog.base
-        result.set(jog.edge, { ...shift, points })
+        // A bend ELK puts before the gap's middle that the gap can only draw on
+        // the middle (one free column between two frames) gets one more column,
+        // so its row lies on ELK's side (#3284).
+        const drawn = (rows[i]! - (first - 1)) / (size + 1)
+        const short = jog.want < 0.45 && drawn >= 0.5
+        result.set(jog.edge, {
+          ...shift,
+          points,
+          ...(short ? { jogGap: { line: g, size: size + 1 } } : {}),
+        })
       })
       continue
     }
@@ -1556,6 +1576,23 @@ function spreadClusterFanRuns(
       result.set(e, stairShift(graph, e, shift))
       continue
     }
+    // The fan's exits all move with the middle sibling's two-row stair (#3310).
+    const lift = fan.lift ?? 0
+    if (fan.jog?.two) {
+      const step = -Math.sign(lift)
+      const width = graph.columnWidth.get(e.path[3]!.x)!
+      const x = width - 1 - Math.floor(width / 2)
+      shift.points = [
+        { x: 0, y: lift },
+        { x: 0, y: lift },
+        { x: 0, y: lift + step },
+        { x, y: lift + step },
+        { x, y: 0 },
+        { x: 0, y: 0 },
+      ]
+      result.set(e, shift)
+      continue
+    }
     if (fan.side === 'jog') {
       // The exits sit two rows apart and the entries one, so the exit takes the
       // step: a row up for a step down the canvas, a row down for one up.
@@ -1580,8 +1617,8 @@ function spreadClusterFanRuns(
         ...rises.filter((r) => r.target === fan.target).map((r) => r.at),
       )
       shift.points = [
-        { x: 0, y: 0 },
-        { x, y: 0 },
+        { x: 0, y: lift },
+        { x, y: lift },
         { x, y: 0 },
         { x: 0, y: 0 },
       ]
@@ -1597,6 +1634,7 @@ function spreadClusterFanRuns(
       fan.bump !== undefined
         ? rowsApart(e.path[0]!, e.path[2]!) +
           shift.start +
+          lift +
           (fan.side === 'over' ? -1 : 1) * fan.bump
         : fan.side === 'over'
           ? o - fan.bias
@@ -1605,8 +1643,8 @@ function spreadClusterFanRuns(
     // Keep the end shifts earlier placing gave (a diamond's slant).
     const prior = shift.points
     shift.points = [
-      { x: prior?.[0]?.x ?? 0, y: 0 },
-      { x: o, y: 0 },
+      { x: prior?.[0]?.x ?? 0, y: lift },
+      { x: o, y: lift },
       { x: o, y: run },
       { x: drop, y: run },
       { x: drop, y: 0 },
