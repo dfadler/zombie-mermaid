@@ -243,27 +243,26 @@ describe('a labelled edge past a chain is a bump with its label on the run (#336
     expect(rows.find((r) => r.includes('sZN57M'))).toMatch(/├┄+sZN57M┄+►│/)
   })
 
-  it('an unlabelled edge is not a bump: `f8a9g --> oz` keeps its route', () => {
+  it('an unlabelled edge is not a bump: `B4 --- iD` keeps its straight stroke', () => {
     const rows = draw(
       `flowchart LR
-  n0{"f8a9g"}
-  n1{"oz"}
-  n2{"2"}
-  n3("DLr8TWj")
-  n4(["pe09I"])
-  n5{"G8"}
-  n3 ---|Q0b| n3
-  n0 -->|12| n5
-  n0 -.->|LEa| n1
-  n0 -->|oL| n3
-  n1 ==>|V| n4
-  n4 ==>|6ueM| n5
-  n1 --- n5
+  n0(["ref"])
+  n1["yc"]
+  n2["iD"]
+  n3("B4")
+  n4["CvrYZYT"]
+  n4 ==> n3
+  n1 ---|KZ7| n2
+  n3 --- n2
+  n2 ---|ArrH34a| n1
+  n2 --- n1
+  n4 ==>|0| n0
+  n3 -->|gun2cP0| n2
 `,
       true,
     )
-    expect(rows).toContain(
-      '           │   └────────┬───┬─────┴────────────────┘',
+    expect(rows.find((r) => r.includes('KZ7'))).toMatch(
+      /│ B4 ├─+┤ iD ├─+KZ7─+┤ yc │/,
     )
   })
 
@@ -290,6 +289,23 @@ describe('a labelled edge past a chain is a bump with its label on the run (#336
       true,
     )
     expect(rows.find((r) => r.includes('8BGFKE'))).toContain('└━━8BGFKE━►│')
+  })
+
+  it("a frame's exit and an edge into a frame are not bumps", () => {
+    const exits = draw(
+      `flowchart LR
+  subgraph S
+    a --> b
+  end
+  b -->|one| c
+  b -->|two| c
+  S -->|three| d
+  S -->|four| d
+  c --> d
+`,
+      true,
+    )
+    expect(exits.find((r) => r.includes('four'))).toMatch(/├─+four─+┼─+►│/)
   })
 
   it('a vertical flow is not a bump', () => {

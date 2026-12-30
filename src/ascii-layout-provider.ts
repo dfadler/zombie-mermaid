@@ -243,9 +243,10 @@ export function buildHints(
     const bend = real ?? own
     // From the mermaid-size route, a step per text row: in a graph with a fan
     // (`minRun`) that route is `points` itself and the unit is the fan's.
-    const steps = r.p.bendPoints
-      ? stepsOf(r.p.bendPoints, horizontal, minRun || STEP_ROW)
-      : []
+    const steps =
+      minRun > 0 || r.p.bendPoints
+        ? stepsOf(r.p.bendPoints ?? r.p.points, horizontal, minRun || STEP_ROW)
+        : []
     edges.push({
       index,
       from: r.p.from,

@@ -1543,6 +1543,9 @@ function hintedBump(
     // Ponytail: one- and two-row bumps only (the border row, the gap row past it); deeper ones keep the search
     Math.abs(out!.rows) > 2 ||
     out!.rows + back!.rows !== 0 ||
+    // A frame's exits and entries are planned with the frame (cluster-fans.ts,
+    // the exit plans).
+    (edge.clusterSource ?? edge.clusterTarget) ||
     // Out and back to one row: ends on different rows are a Z, not a bump.
     a.y !== c.y ||
     // Neighbours have one gap column: no room for the run between two corners.
