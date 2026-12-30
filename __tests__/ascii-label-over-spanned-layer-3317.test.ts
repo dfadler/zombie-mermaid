@@ -7,7 +7,8 @@
  *
  * The provider names a node of that layer (`AsciiEdgeHint.labelOver`) and the
  * label line becomes the stretch of the run across that node's columns, when
- * the label fits there and no other edge crosses it. Without a provider there
+ * no other edge crosses it (a label wider than the columns: #3361, its own
+ * test file). Without a provider there
  * is no hint and nothing changes. SVG has no analogue: its label positions
  * are ELK's own.
  */
@@ -119,14 +120,6 @@ describe('a label of an edge that spans layers sits over the middle layer (#3317
       over(draw(chain(dir, 4), true), 'lab', 'C')
     })
   }
-
-  it('a label wider than the layer stays centred on its run', () => {
-    const row = draw(chain('LR', 2, 'a longer label'), true).find((r) =>
-      r.includes('a longer label'),
-    )!
-    const [, before, after] = /├(─+)a longer label(─+)►/.exec(row)!
-    expect(Math.abs(before!.length - after!.length)).toBeLessThanOrEqual(1)
-  })
 
   it('a stretch another edge crosses is left alone: `MQ` stays beside the crossing, not on it', () => {
     const rows = draw(
