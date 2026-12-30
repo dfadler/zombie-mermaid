@@ -134,7 +134,7 @@ export function stairMoves(
   })
 }
 
-/** Columns between two ports of a fan whose strokes step out to their labels (mermaid's 26 px is 3.25 columns of 8 px; one more is tried). */
+/** Columns between two ports of a fan whose strokes step out to their labels (mermaid's 26 px is 3.25 columns of 8 px; up to two more are tried). */
 const STAIR_PITCH = 3
 
 interface Stair {
@@ -186,6 +186,10 @@ export function stairsClash(stairs: readonly Stair[], ats: number[]): boolean {
   )
 }
 
+/** The column of a sibling's stroke on the fan's label row: after its steps beside the cluster. */
+const labelColumn = (s: Stair): number =>
+  s.port + s.moves.filter((m) => m.at < 0.5).reduce((n, m) => n + m.dx, 0)
+
 /**
  * Whether the siblings' labels, each centred on its stroke on the fan's label
  * row (the stroke's column after its steps before the gap's middle), all keep a
@@ -195,8 +199,7 @@ export function labelsApart(stairs: readonly Stair[]): boolean {
   const spans = stairs
     .filter((s) => !s.away && s.edge.text.length > 0)
     .map((s) => {
-      const at =
-        s.port + s.moves.filter((m) => m.at < 0.5).reduce((n, m) => n + m.dx, 0)
+      const at = labelColumn(s)
       const width = displayWidth(s.edge.text)
       const from = at - Math.floor(width / 2)
       return [from, from + width - 1] as const
@@ -282,10 +285,18 @@ function planStairs(graph: AsciiGraph): void {
     // 26 px apart and steps each stroke out to its label by the step's own size,
     // then back to entries 22 px apart. Drawn so where the labels then keep
     // apart and no two strokes share a cell; else the ports spread, as before.
-    const stepped = [STAIR_PITCH, STAIR_PITCH + 1]
+    // An unlabelled sibling's stroke keeps a cell from its neighbours' labels too.
+    const bare = (list: Stair[]): boolean =>
+      labelsApart(
+        list.map((s) =>
+          s.away || s.edge.text ? s : { ...s, edge: { ...s.edge, text: '│' } },
+        ),
+      )
+    const stepped = [0, 1, 2]
+      .map((more) => STAIR_PITCH + more)
       .filter((pitch) => pitch < widest)
       .map((pitch) => place(pitch, true))
-      .find((list) => labelsApart(list) && !stairsClash(list, atsOf(list)))
+      .find((list) => bare(list) && !stairsClash(list, atsOf(list)))
     const stairs =
       stepped ??
       [0, 1, 2, 3, 4].map((more) => place(widest + more)).find(labelsApart)
@@ -303,6 +314,46 @@ function planStairs(graph: AsciiGraph): void {
       t.x + 1,
       Math.max(graph.columnWidth.get(t.x + 1)!, 2 * reach + 1),
     )
+    // A label that reaches past the target's box keeps two cells clear of another
+    // exit's drop: the gutter before that exit's target grows by the shortfall.
+    const width = (x: number): number => graph.columnWidth.get(x)!
+    for (const other of stairs) {
+      const side = other.away
+      if (!side) continue
+      const o = requireGridCoord(other.edge.to)
+      const extent = Math.max(
+        ...stairs
+          .filter((s) => !s.away)
+          .map((s) => side * labelColumn(s) + displayWidth(s.edge.text) / 2),
+      )
+      const [from, upTo] = side > 0 ? [t.x + 2, o.x] : [o.x + 2, t.x]
+      let apart = (width(t.x + 1) + width(o.x + 1)) / 2
+      for (let x = from; x <= upTo; x++) apart += width(x)
+      const gutter = side > 0 ? o.x - 1 : o.x + 3
+      const short = Math.ceil(extent + 3 - apart)
+      if (short > 0) graph.columnWidth.set(gutter, width(gutter) + short)
+    }
+    // The strokes and labels that step out past the boxes need room on the
+    // canvas: a column past the target on the right, a track at the left edge.
+    const columns = [...graph.columnWidth.keys()]
+    for (const side of [1, -1]) {
+      const extent = Math.max(
+        ...stairs
+          .filter((s) => !s.away)
+          .map((s) => side * labelColumn(s) + displayWidth(s.edge.text) / 2),
+      )
+      const beside = columns
+        .filter((x) => (side > 0 ? x > t.x + 1 : x < t.x + 1))
+        .reduce((sum, x) => sum + width(x), 0)
+      const short = Math.ceil(extent + 1 - width(t.x + 1) / 2 - beside)
+      if (short <= 0) continue
+      if (side > 0)
+        graph.columnWidth.set(
+          t.x + 3,
+          (graph.columnWidth.get(t.x + 3) ?? 0) + short,
+        )
+      else insertGridTrack(graph, 'x', 0, short)
+    }
     for (const { edge, port, moves } of stairs) {
       edge.clusterFan = {
         side: 'stair',

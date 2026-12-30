@@ -45,7 +45,27 @@ const NO_ROOM = `  S -->|first label| T
   S -->|second label| T
   S -->|third label| T`
 
+// The other exit first: its target lies left of `T` and nothing lies right of it.
+const OTHER_FIRST = `  S -->|other| U
+  S -->|first label| T
+  S -->|second| T
+  S --> T
+  S -->|fourth| T
+  S -->|fifth one| T`
+
+const ALONE = WIDE.replace('\n  S -->|other| U', '')
+
 const LABELS = ['first label', 'second', 'fourth', 'fifth one']
+
+const runsToT = (src: string): number[][] =>
+  withHints(() => readGrid(src).edges)
+    .filter((e) => e.to === 'T')
+    .map((e) => (e.runs ?? []).map((r) => r.len))
+
+const labelRow = (src: string): string =>
+  withHints(() => renderMermaidASCII(src, { colorMode: 'none' }))
+    .split('\n')
+    .find((l) => l.includes('first label'))!
 
 describe('stairMoves, wide (#3374)', () => {
   it("keeps each step's own size, a column per row", () => {
@@ -98,6 +118,36 @@ describe('a top-to-bottom fan with wide labels steps out to them (#3374)', () =>
       // Labels on one row keep a cell between them.
       expect(row).not.toMatch(/first labelsecond|fourthfifth/)
       expect(lines.join('')).not.toMatch(/[┼+]/)
+    })
+
+    it(`${dir}: a label keeps two cells clear of the other exit's drop`, () => {
+      // Real: the fifth stroke at x 291, the other exit's drop at 361.
+      expect(labelRow(src)).toMatch(/fifth one {2,}other/)
+    })
+
+    it(`${dir}: the other exit on the left, and room on the canvas for the strokes on the right`, () => {
+      const other = fan(dir, OTHER_FIRST)
+      // Real: 100 and 78 px, 46 and 21, 28, 33, 38 and 75.
+      expect(runsToT(other)).toEqual([[13, 10], [6, 3], [3], [4], [5, 9]])
+      expect(labelRow(other)).toMatch(
+        /other {2,}first label +second +│ +fourth +fifth one/,
+      )
+      // The fifth stroke steps out past `T`'s box and is drawn whole.
+      const lines = withHints(() =>
+        renderMermaidASCII(other, { colorMode: 'none' }),
+      ).split('\n')
+      // A clipped stroke ends its row on a run.
+      expect(lines.some((l) => l.trimEnd().endsWith('─'))).toBe(false)
+      expect(lines.join('')).not.toMatch(/[┼+]/)
+    })
+
+    it(`${dir}: no other exit: room on both sides, the unlabelled stroke a cell from the labels`, () => {
+      const alone = fan(dir, ALONE)
+      // Real: 64 and 79 px, 7, 2 (under a row: straight), 10, 57 and 75.
+      expect(runsToT(alone)).toEqual([[8, 10], [1], [], [1], [7, 9]])
+      expect(labelRow(alone)).toMatch(
+        /^ +first label +second +│ +fourth +fifth one/,
+      )
     })
 
     it(`${dir}: labels that cannot keep apart on narrow ports spread the ports, as before`, () => {

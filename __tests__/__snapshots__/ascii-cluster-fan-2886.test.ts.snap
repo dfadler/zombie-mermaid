@@ -2077,33 +2077,33 @@ exports[`cluster exit siblings go round the target (#2886) > a top-to-bottom fan
 `;
 
 exports[`cluster exit siblings go round the target (#2886) > a top-to-bottom fan with wide labels, BT: snapshots SVG and ASCII, with and without a provider (#3374) > ascii-hints 1`] = `
-"          ┌─────────────────────┐     ┌───────┐
-          │                     │     │       │
-          │          T          │     │   U   │
-          │                     │     │       │
-          └─────────────────────┘     └───────┘
-               ▲   ▲  ▲   ▲  ▲            ▲    
-               │   │  │   │  │            │    
-     ┌─────────┘   │  │   │  └─────────┐  │    
-     │         ┌───┘  │   └──┐         │  │    
-     │         │      │      │         │other  
-first label second    │   fourth   fifth one   
-     │         │      │      │         │  │    
-     │         │   ┌──┘      │         │  │    
-     │         │   │   ┌─────┘         │  │    
-     │         │   │   │   ┌───────────┘  │    
-     └─────┐   │   │   │   │   ┌──────────┘    
-        ┌──┴───┴───┴───┴───┴───┴──┐            
-        │         Cluster         │            
-        │                         │            
-        │                         │            
-        │ ┌─────────────────────┐ │            
-        │ │                     │ │            
-        │ │          a          │ │            
-        │ │                     │ │            
-        │ └─────────────────────┘ │            
-        │                         │            
-        └─────────────────────────┘            "
+"           ┌─────────────────────┐            ┌───────┐
+           │                     │            │       │
+           │          T          │            │   U   │
+           │                     │            │       │
+           └─────────────────────┘            └───────┘
+                ▲   ▲  ▲   ▲  ▲                   ▲    
+                │   │  │   │  │                   │    
+      ┌─────────┘   │  │   │  └─────────┐         │    
+      │         ┌───┘  │   └──┐         │         │    
+      │         │      │      │         │         │    
+ first label second    │   fourth   fifth one   other  
+      │         │      │      │         │         │    
+      │         │   ┌──┘      │         │         │    
+      │         │   │   ┌─────┘         │         │    
+      │         │   │   │   ┌───────────┘         │    
+      └─────┐   │   │   │   │   ┌─────────────────┘    
+         ┌──┴───┴───┴───┴───┴───┴──┐                   
+         │         Cluster         │                   
+         │                         │                   
+         │                         │                   
+         │ ┌─────────────────────┐ │                   
+         │ │                     │ │                   
+         │ │          a          │ │                   
+         │ │                     │ │                   
+         │ └─────────────────────┘ │                   
+         │                         │                   
+         └─────────────────────────┘                   "
 `;
 
 exports[`cluster exit siblings go round the target (#2886) > a top-to-bottom fan with wide labels, BT: snapshots SVG and ASCII, with and without a provider (#3374) > svg 1`] = `
@@ -2216,33 +2216,33 @@ exports[`cluster exit siblings go round the target (#2886) > a top-to-bottom fan
 `;
 
 exports[`cluster exit siblings go round the target (#2886) > a top-to-bottom fan with wide labels, TD: snapshots SVG and ASCII, with and without a provider (#3374) > ascii-hints 1`] = `
-"        ┌─────────────────────────┐            
-        │         Cluster         │            
-        │                         │            
-        │                         │            
-        │ ┌─────────────────────┐ │            
-        │ │                     │ │            
-        │ │          a          │ │            
-        │ │                     │ │            
-        │ └─────────────────────┘ │            
-        │                         │            
-        └──┬───┬───┬───┬───┬───┬──┘            
-     ┌─────┘   │   │   │   │   └──────────┐    
-     │         │   │   │   └───────────┐  │    
-     │         │   │   └─────┐         │  │    
-     │         │   └──┐      │         │  │    
-     │         │      │      │         │  │    
-first label second    │   fourth   fifth one   
-     │         │      │      │         │other  
-     │         └───┐  │   ┌──┘         │  │    
-     └─────────┐   │  │   │  ┌─────────┘  │    
-               │   │  │   │  │            │    
-               ▼   ▼  ▼   ▼  ▼            ▼    
-          ┌─────────────────────┐     ┌───────┐
-          │                     │     │       │
-          │          T          │     │   U   │
-          │                     │     │       │
-          └─────────────────────┘     └───────┘"
+"         ┌─────────────────────────┐                   
+         │         Cluster         │                   
+         │                         │                   
+         │                         │                   
+         │ ┌─────────────────────┐ │                   
+         │ │                     │ │                   
+         │ │          a          │ │                   
+         │ │                     │ │                   
+         │ └─────────────────────┘ │                   
+         │                         │                   
+         └──┬───┬───┬───┬───┬───┬──┘                   
+      ┌─────┘   │   │   │   │   └─────────────────┐    
+      │         │   │   │   └───────────┐         │    
+      │         │   │   └─────┐         │         │    
+      │         │   └──┐      │         │         │    
+      │         │      │      │         │         │    
+ first label second    │   fourth   fifth one   other  
+      │         │      │      │         │         │    
+      │         └───┐  │   ┌──┘         │         │    
+      └─────────┐   │  │   │  ┌─────────┘         │    
+                │   │  │   │  │                   │    
+                ▼   ▼  ▼   ▼  ▼                   ▼    
+           ┌─────────────────────┐            ┌───────┐
+           │                     │            │       │
+           │          T          │            │   U   │
+           │                     │            │       │
+           └─────────────────────┘            └───────┘"
 `;
 
 exports[`cluster exit siblings go round the target (#2886) > a top-to-bottom fan with wide labels, TD: snapshots SVG and ASCII, with and without a provider (#3374) > svg 1`] = `
