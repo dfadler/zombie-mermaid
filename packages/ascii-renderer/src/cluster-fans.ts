@@ -64,6 +64,12 @@ interface FanGroup {
   bumped: AsciiEdge[]
   /** The lone middle sibling, where mermaid steps it across a row (#3310). */
   jog?: { edge: AsciiEdge; down: boolean; late: boolean; two: boolean }
+  /**
+   * The siblings of a fan whose target lies a row or more off the cluster's
+   * (#3247), outermost first: the ones that turn beside the target, then the
+   * ones that turn beside the cluster. `over` and `under` are empty.
+   */
+  slant?: { late: AsciiEdge[]; early: AsciiEdge[] }
   to: AsciiNode
 }
 
@@ -91,7 +97,12 @@ export function findClusterFans(graph: AsciiGraph): FanGroup[] {
 export function fanExitRows(graph: AsciiGraph, node: AsciiNode): number {
   let ends = 0
   for (const fan of findClusterFans(graph)) {
-    const edges = [...fan.over, ...fan.under]
+    const edges = [
+      ...fan.over,
+      ...fan.under,
+      ...(fan.slant?.late ?? []),
+      ...(fan.slant?.early ?? []),
+    ]
     if (edges[0]?.from !== node) continue
     ends += edges.length + fan.above.length + fan.below.length
   }
@@ -135,8 +146,52 @@ export function fanTargetRows(
 /** Tag the cluster-exit fans of `graph` and insert the tracks they run on. Call before any edge is routed. */
 export function planClusterFans(graph: AsciiGraph): void {
   for (const edge of graph.edges) delete edge.clusterFan
-  for (const fan of findClusterFans(graph)) planGroup(graph, fan)
+  const fans = findClusterFans(graph)
+  for (const fan of fans) if (!fan.slant) planGroup(graph, fan)
+  planSlants(graph, fans)
   planStairs(graph)
+}
+
+/**
+ * Tag the fans whose target lies a row or more off the cluster's (#3247).
+ * mermaid@12.3.0 draws none of their siblings round the target: each is a Z, the
+ * sibling that leaves farthest from the target turning nearest it, so the routes
+ * nest. The fans into one target are planned together: they share its drop track
+ * (one comes from above, the other from below) and each cluster's own gutter.
+ */
+function planSlants(graph: AsciiGraph, fans: FanGroup[]): void {
+  const slants = fans.filter((f) => f.slant)
+  for (const to of new Set(slants.map((f) => f.to))) {
+    const into = slants.filter((f) => f.to === to)
+    const k = Math.max(...into.map((f) => f.slant!.late.length))
+    // The drop track, just before the target, and before it a track no route
+    // turns in, which a label on a run widens (as in `planGroup`).
+    const at = requireGridCoord(to).x
+    insertGridTrack(graph, 'x', at, trackSize(k))
+    insertGridTrack(graph, 'x', at, 1)
+    for (const { slant } of into) {
+      const { late, early } = slant!
+      if (early.length > 0) {
+        const rise = requireGridCoord(early[0]!.from).x + 3
+        // The cluster's wall takes the track's second cell, as in `planGroup`.
+        graph.columnWidth.set(
+          rise,
+          Math.max(graph.columnWidth.get(rise)!, trackSize(early.length) + 2),
+        )
+      }
+      for (const list of [late, early])
+        list.forEach((edge, slot) => {
+          edge.clusterFan = {
+            side: 'slant',
+            slot,
+            count: list.length,
+            bias: 0,
+            target: to,
+            ...(list === late ? { late: true } : {}),
+          }
+        })
+    }
+  }
 }
 
 type Step = { at: number; rows: number }
@@ -365,6 +420,23 @@ function analyse(graph: AsciiGraph, group: AsciiEdge[]): FanGroup | null {
   if (t.x - 1 < a.x + 3) return null
   const goesRound = (e: AsciiEdge): boolean =>
     (bendOf(graph, e) ?? 0) >= FAN_MIN_BEND
+  // The target half a slot or more above or below the cluster: nothing goes round
+  // it. The sibling that leaves farthest from it is the outermost, and the ones
+  // that turn beside the target must be the outer ones, or two would cross (such
+  // a fan keeps the drawing below).
+  const outer = t.y > a.y ? group : [...group].reverse()
+  const late = outer.filter(goesRound)
+  if (a.y !== t.y && outer.slice(0, late.length).every(goesRound)) {
+    return {
+      over: [],
+      under: [],
+      above: [],
+      below: [],
+      bumped: [],
+      to,
+      slant: { late, early: outer.slice(late.length) },
+    }
+  }
   const split = splitSiblings(group.map(goesRound))
   if (!split) return null
   let over = group.slice(0, split.over)
@@ -587,6 +659,20 @@ export function buildClusterFanRoute(edge: AsciiEdge): ClusterFanRoute {
   }
   const from = gridCoordDirection(a, Right)
   const to = gridCoordDirection(t, Left)
+  if (fan.side === 'slant') {
+    // One turn column: the track before the target, or the gutter beside the cluster.
+    const x = fan.late ? t.x - 1 : a.x + 3
+    const path = [from, { x, y: from.y }, { x, y: to.y }, to]
+    return {
+      path,
+      startDir: Right,
+      endDir: Left,
+      // The long run, from the gutter beside the cluster on.
+      labelSegment: fan.late
+        ? [{ x: a.x + 3, y: from.y }, path[1]!]
+        : [path[2]!, path[3]!],
+    }
+  }
   // The fan's rise column, beside the cluster, whichever target this exit goes to.
   const rise = a.x + 3
   const drop = t.x - 1

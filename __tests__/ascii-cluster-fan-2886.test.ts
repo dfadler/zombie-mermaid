@@ -330,6 +330,30 @@ describe('cluster exit siblings go round the target (#2886)', () => {
       )
     })
   }
+  // #3247: two clusters fanning into one target between them, drawn as nested Zs
+  // (ascii-cluster-fan-two-clusters-3247).
+  for (const dir of ['LR', 'RL'] as const) {
+    it(`two clusters into one target, ${dir}: snapshots SVG and ASCII, with and without a provider (#3247)`, () => {
+      const src = `flowchart ${dir}
+  subgraph S1 [One]
+    a
+  end
+  subgraph S2 [Two]
+    b
+  end
+  S1 -->|p| T
+  S1 -->|q| T
+  S1 -->|r| T
+  S2 -->|x| T
+  S2 -->|y| T
+  S2 -->|z| T`
+      expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
+      expect(draw(src)).toMatchSnapshot('ascii-hints')
+      expect(renderMermaidASCII(src, { colorMode: 'none' })).toMatchSnapshot(
+        'ascii-bare',
+      )
+    })
+  }
   // #3310 case 2 (#3238's numbers): two siblings between the round ones, the unlabelled third
   // (real jogs of 7 and 5 px, no hint) and the fourth (a 26 px dip, real bend 0.24). The fourth
   // is drawn as a bump round the target like a lone middle one; the third has no bend hint, and

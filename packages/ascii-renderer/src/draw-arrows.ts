@@ -247,6 +247,13 @@ function backWallEnd(
   // crosses it going up.
   const from = gridToDrawingCoord(graph, edge.path[edge.path.length - 2]!)
   const end = gridToDrawingCoord(graph, edge.path[edge.path.length - 1]!)
+  // The edge back of an exit pair in a horizontal flow comes in through the
+  // flow-side wall, from the right.
+  if (graph.config.graphDirection === 'LR') {
+    return sg.maxX < from.x && hasReciprocalPartner(graph, edge)
+      ? { x: sg.maxX, y: end.y }
+      : undefined
+  }
   return sg.maxY < from.y ? { x: end.x, y: sg.maxY } : undefined
 }
 

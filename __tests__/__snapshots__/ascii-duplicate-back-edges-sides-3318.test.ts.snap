@@ -7,13 +7,13 @@ exports[`duplicate back edges go round opposite sides of the node between them (
             (      )
             ╰┬─────╯
              │ ▲    
-       ┌───0─┼─┤    
- ┌─────┼─────┤ │    
- │     │     │ │    
+ ┌───────────┤ │    
+ │           │ │    
+ │     ┌───0─┼─┤    
  │     │     │ │    
  │ ┌───┴───┐ │ │    
- │ │       │Aa │    
- A │  1J48 │ │ │    
+ A │       │Aa │    
+ │ │  1J48 │ │ │    
  │ │       │ │ │    
  │ └───────┘ │ │    
  │     ▲     │ │    
@@ -132,13 +132,13 @@ exports[`duplicate back edges go round opposite sides of the node between them (
  │     ▼     │ │    
  │ ┌───────┐ │ │    
  │ │       │ │ │    
- A │  1J48 │ │ │    
- │ │       │Aa │    
+ │ │  1J48 │ │ │    
+ A │       │Aa │    
  │ └───┬───┘ │ │    
  │     │     │ │    
- │     │     │ │    
- └─────┼─────┤ │    
-       └───0─┼─┤    
+ │     └───0─┼─┤    
+ │           │ │    
+ └───────────┤ │    
              │ ▼    
             ╭┴─────╮
             (      )
@@ -404,13 +404,13 @@ exports[`duplicate back edges go round opposite sides of the node between them (
         │ │   ▼   │ 
         │ │┌────┐ │ 
         │ ││    │ │ 
-        │ ││ n3 │ A 
-        │Aa│    │ │ 
+        │ ││ n3 │ │ 
+        │Aa│    │ A 
         │ │└──┬─┘ │ 
         │ │   │   │ 
-        │ │   │   │ 
-        │ ├───┼───┘ 
-        ├─┼0──┘     
+        ├─┼0──┘   │ 
+        │ │       │ 
+        │ ├───────┘ 
         ▼ │         
      ┌────┴┐        
      │     │        
@@ -619,13 +619,13 @@ exports[`duplicate back edges go round opposite sides of the node between them (
   │   │ ▼     │     ▼   
   │ ┌─┴────┐  │  ┌─────┐
   │ │      │  │  │     │
- Aa │  X   │  │  │  n3 │
-  │ │      │A │  │     │
+  │ │  X   │  │  │  n3 │
+ Aa │      │A │  │     │
   │ └──────┘  │  └──┬──┘
   │           │     │   
   │           │     0   
-  └───────────┴───┬─┤   
-                  │ │   
+  │           └───┬─┤   
+  └───────────────┤ │   
                   │ ▼   
                  ┌┴────┐
                  │     │
