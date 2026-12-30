@@ -283,51 +283,11 @@ function unplannedWallStart(
     ? { x: wall, y: start.y + shift.y }
     : { x: start.x + shift.x, y: wall }
   // A label on the first leg of a vertical flow needs a row of its own between
-  // the wall and the stroke's end, clear of both. A shorter gap has only the
-  // arrowhead's row: the label sits beside the stroke on it (#3295), and where
-  // that spot is taken the exit keeps the member start, the label beside the
-  // stroke inside the cluster as it was.
-  if (
-    !lr &&
-    edge.text !== '' &&
-    b - wall < 3 &&
-    !tightExitLabel(graph, edge, at)
-  )
-    return undefined
+  // the wall and the stroke's end, clear of both. A first leg that turns sooner
+  // keeps the member start, the label beside the stroke inside the cluster. (An
+  // exit straight to its target always has the rows: `setColumnWidth`, #3295.)
+  if (!lr && edge.text !== '' && b - wall < 3) return undefined
   return at
-}
-
-/**
- * #3295: the label of a vertical exit that starts on the wall `at` with a gap
- * too short for a label row (wall, arrowhead, target): beside the stroke on the
- * one row of the gap, a blank cell from it, right first. mermaid@12.3.0 starts
- * the edge on the cluster's border and centres the label on what is left of
- * it; the row beside the arrowhead is the nearest cell to that. Undefined when
- * the label is not a single line on this leg or neither side is free.
- */
-function tightExitLabel(
-  graph: AsciiGraph,
-  edge: AsciiEdge,
-  at: DrawingCoord,
-): { x: number; y: number; text: string }[] | undefined {
-  const [a, b] = edge.labelLine
-  if (
-    !a ||
-    !b ||
-    a.x !== edge.path[0]!.x ||
-    a.y !== edge.path[0]!.y ||
-    b.x !== edge.path[1]!.x ||
-    b.y !== edge.path[1]!.y ||
-    splitLines(edge.text).length !== 1
-  ) {
-    return undefined
-  }
-  const width = displayWidth(edge.text)
-  for (const x of [at.x + 2, at.x - 1 - width]) {
-    const spot = [{ x, y: at.y + 1, text: edge.text }]
-    if (besideGeometryFree(graph, edge, spot)) return spot
-  }
-  return undefined
 }
 
 /**
@@ -1165,7 +1125,9 @@ function strokeShiftFor(
     if (e.text.length === 0) continue
     const side = e.path[1]!.y > e.path[0]!.y ? 'right' : 'left'
     const beside = besideStroke(
-      centredLabelPlacement(graph, e, labelAware),
+      // #3295: a pair along a wall-start exit has its labels in the gap.
+      wallGapSpot(graph, e)?.spot ??
+        centredLabelPlacement(graph, e, labelAware),
       gridToDrawingCoord(graph, e.path[0]!).x + (side === 'right' ? 1 : -1),
       side,
     )
@@ -1568,35 +1530,8 @@ function resolveLabelPlacementUncached(
       },
     ]
   }
-  // #3295: a wall-start exit with no row for its label has it beside the stroke.
-  const sg = edge.clusterSource
-  if (
-    sg &&
-    graph.config.graphDirection !== 'LR' &&
-    graph.clusterExitPlans?.get(sg)?.edges.has(edge) !== true
-  ) {
-    const at = unplannedWallStart(graph, edge, sg)
-    const end = edge.path[1] && gridToDrawingCoord(graph, edge.path[1])
-    const tight =
-      at && end && end.y - at.y < 3 && tightExitLabel(graph, edge, at)
-    if (tight) return tight
-    // A label of two or more lines sits on the stroke the reader sees, wall to
-    // arrowhead, centred with a stroke row on each side, as mermaid@12.3.0
-    // centres it on the edge from the cluster's border. (The placement below
-    // centres between the member and the target, which is inside the frame
-    // when its title band is on this side.)
-    const words = splitLines(edge.text)
-    const rows = at && end ? end.y - at.y - 2 : 0
-    if (at && words.length > 1 && rows >= words.length + 2) {
-      const top = at.y + 1 + Math.floor((rows - words.length) / 2)
-      const spot = words.map((text, i) => ({
-        x: at.x - Math.floor(displayWidth(text) / 2),
-        y: top + i,
-        text,
-      }))
-      if (besideGeometryFree(graph, edge, spot)) return spot
-    }
-  }
+  const inGap = wallGapLabel(graph, edge, labelAware)
+  if (inGap) return inGap
   const centred = centredLabelPlacement(graph, edge, labelAware)
   const dx = strokeShiftFor(graph, edge, labelAware)
   // #1408 option C: a vertical edge's label goes on its own stroke when the
@@ -1612,6 +1547,90 @@ function resolveLabelPlacementUncached(
     gridToDrawingCoord(graph, edge.path[0]!).x + dx,
     dx > 0 ? 'right' : 'left',
   )
+}
+
+/**
+ * #3295: the label of a vertical exit that starts on its frame's wall sits on
+ * the stroke the reader sees, wall to arrowhead, centred with a stroke row on
+ * each side, as mermaid@12.3.0 centres it on the edge from the cluster's
+ * border. (`centredLabelPlacement` centres between the member and the target,
+ * which is inside the frame when its title band is on this side.) The edge
+ * coming back along a straight exit has its label on the same rows, as mermaid
+ * draws the two side by side. Returns the stroke's column, whether the stroke
+ * is the exit's `own`, and the label centred on it; undefined when the gap has
+ * no such rows.
+ */
+function wallGapSpot(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+):
+  | { x: number; own: boolean; spot: { x: number; y: number; text: string }[] }
+  | undefined {
+  if (graph.config.graphDirection === 'LR') return undefined
+  // The exit itself, or the exit this edge comes back along.
+  const back = graph.edges.find((o) => o.from === edge.to && o.to === edge.from)
+  const exit = [edge, back].find(
+    (e) =>
+      e?.clusterSource &&
+      !isClusterExitEdge(graph, e) &&
+      unplannedWallStart(graph, e, e.clusterSource),
+  )
+  const drawn = pathToDrawing(graph, edge)
+  if (!exit || drawn.some((p) => p.x !== drawn[0]!.x)) return undefined
+  const at = unplannedWallStart(graph, exit, exit.clusterSource!)!
+  // The open stretch of the stroke: past every frame it leaves, short of any
+  // it enters (mermaid has the label in the rank gap, outside both). A stroke
+  // that runs straight to a frame is drawn on to that frame's wall.
+  const far = (
+    (exit.path.length === 2 && clusterWallEnd(graph, exit)) ||
+    gridToDrawingCoord(graph, exit.path[1]!)
+  ).y
+  const frames = graph.subgraphs.filter((g) => g.minX <= at.x && at.x <= g.maxX)
+  const lo = Math.max(at.y, ...frames.map((g) => g.maxY).filter((y) => y < far))
+  const hi = Math.min(far, ...frames.map((g) => g.minY).filter((y) => y > at.y))
+  // Its rows between the two, less each arrowhead's own row.
+  const words = splitLines(edge.text)
+  const tail = exit.hasArrowStart ? 1 : 0
+  const rows = hi - lo - 2 - tail
+  if (rows < words.length + 2) return undefined
+  const x = exit === edge ? at.x : drawn[0]!.x
+  const top = lo + 1 + tail + Math.floor((rows - words.length) / 2)
+  return {
+    x,
+    own: exit === edge,
+    spot: words.map((text, i) => ({
+      x: x - Math.floor(displayWidth(text) / 2),
+      y: top + i,
+      text,
+    })),
+  }
+}
+
+/**
+ * Where the label of `wallGapSpot` is drawn. A reciprocal pair drawn as two
+ * strokes (`strokeShift`) has each label beside its own. Otherwise the label
+ * is on its stroke, or, where another stroke is on those cells or next to them
+ * (a second exit to the same target), beside it on the same rows, a blank cell
+ * away: left first for the exit, right first for the edge coming back.
+ */
+function wallGapLabel(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  labelAware: boolean,
+): LabelLines | undefined {
+  const gap = wallGapSpot(graph, edge)
+  if (!gap) return undefined
+  const dx = strokeShiftFor(graph, edge, labelAware)
+  if (dx !== 0) {
+    return besideStroke(gap.spot, gap.x + dx, dx > 0 ? 'right' : 'left')
+  }
+  const sides = gap.own
+    ? (['left', 'right'] as const)
+    : (['right', 'left'] as const)
+  return [
+    gap.spot,
+    ...sides.map((side) => besideStroke(gap.spot, gap.x, side)),
+  ].find((at) => besideFree(graph, edge, at, labelAware, 1, true))
 }
 
 /**

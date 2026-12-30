@@ -483,9 +483,17 @@ export function setColumnWidth(
     // beside the arrowhead.)
     if (graph.config.graphDirection !== 'LR') {
       for (const e of graph.edges) {
-        const lines =
-          e.to === node && e.clusterSource ? splitLines(e.text).length : 0
-        if (lines > 1) basePadding = Math.max(basePadding, lines + 5)
+        if (e.to === node && e.clusterSource && e.text !== '') {
+          // Two rows more for each frame round the source's that the edge
+          // leaves as well: the label sits past the outermost.
+          const around = subgraphChain(graph, node)
+          let rows = splitLines(e.text).length + (e.hasArrowStart ? 6 : 5)
+          for (let g = e.clusterSource.parent; g && !around.includes(g);) {
+            rows += 2
+            g = g.parent
+          }
+          basePadding = Math.max(basePadding, rows)
+        }
       }
     }
     // Extra vertical padding for nodes with incoming edges from outside their subgraph

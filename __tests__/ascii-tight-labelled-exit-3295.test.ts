@@ -1,19 +1,20 @@
 /**
- * #3295: a labelled vertical cluster exit whose gap to its target has only the
- * arrowhead's row (`paddingY: 3`) kept its start on the inner node and crossed
- * the wall. mermaid@12.3.0 starts the edge on the cluster's border (headless:
- * `[112,135] [112,239]`, the cluster's bottom wall to the target, label
- * mid-stroke). The exit now starts on the wall and the label sits beside the
- * stroke on the gap's one row. A label of two or more lines gets a row per
- * line in the gap instead. Without and with a layout provider.
- * (SVG has no analogue: its exits already start on the cluster border.)
+ * #3295: a labelled vertical cluster exit. mermaid@12.3.0 starts the edge on
+ * the cluster's border and centres the label on it, the line showing on both
+ * sides (headless, `S -->|x| C`: `[112,135] [112,239]` from the cluster's
+ * bottom wall at y 12 + 123, label at (112, 187)). The gap between the wall
+ * and the target has a stroke row, a row per label line, a stroke row and the
+ * arrowhead's row at any `paddingY`, and the label sits on the stroke there.
+ * Without and with a layout provider. SVG snapshots are at the end (the SVG
+ * already drew these as mermaid does; they pin the pair of renderers).
  */
 import { describe, expect, it } from 'vitest'
 import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
 import { renderMermaidASCII } from '../packages/ascii-renderer/src/index.ts'
+import { renderMermaidSVG } from '../packages/svg-renderer/src/index.ts'
 import { asciiLayoutProvider } from '../src/ascii-layout-provider.ts'
 
-const render = (src: string, hints: boolean, paddingY = 3): string[] => {
+const render = (src: string, hints: boolean, paddingY = 5): string[] => {
   if (hints) registerAsciiLayout(asciiLayoutProvider)
   try {
     return renderMermaidASCII(src, { colorMode: 'none', paddingY })
@@ -31,26 +32,39 @@ const beside = (first: string): string =>
 const exit = (dir: string, label: string): string =>
   `flowchart ${dir}\n  subgraph S\n    a\n  end\n  S -->|${label}| C\n`
 
-describe('a labelled vertical exit with one row to its target starts on the wall (#3295)', () => {
+/** The trimmed rows after the first line matching `wall`, up to the arrowhead. */
+const below = (lines: string[], wall: RegExp, head = '▼'): string[] => {
+  const gap = lines.slice(lines.findIndex((l) => wall.test(l)) + 1)
+  return gap
+    .slice(0, gap.findIndex((l) => l.includes(head)) + 1)
+    .map((l) => l.trim())
+}
+
+describe('a labelled vertical exit starts on the wall with the line on both sides of its label (#3295)', () => {
   for (const hints of [false, true]) {
     const mode = hints ? 'with' : 'without'
 
-    it(`TD ${mode} a layout provider`, () => {
-      const lines = render(exit('TD', 'x'), hints)
-      const wall = lines.findIndex((l) => l.startsWith('└'))
-      expect(lines[wall]).toMatch(/^└─+┬─+┘$/)
-      expect(lines[wall + 1]).toMatch(/^ +▼ x$/)
-      // The member's border is whole and no stroke runs inside the cluster.
-      expect(lines[wall - 2]).toMatch(/^│ └─+┘ │$/)
-      expect(lines[wall - 1]).toMatch(/^│ +│$/)
-    })
+    for (const paddingY of [1, 3, 5]) {
+      it(`TD paddingY ${paddingY} ${mode} a layout provider`, () => {
+        const lines = render(exit('TD', 'x'), hints, paddingY)
+        const wall = lines.findIndex((l) => l.startsWith('└'))
+        expect(lines[wall]).toMatch(/^└─+┬─+┘$/)
+        expect(below(lines, /^└/)).toEqual(['│', 'x', '│', '▼'])
+        // The member's border is whole and no stroke runs inside the cluster.
+        expect(lines[wall - 2]).toMatch(/^│ └─+┘ │$/)
+        expect(lines[wall - 1]).toMatch(/^│ +│$/)
+      })
 
-    it(`BT ${mode} a layout provider`, () => {
-      const lines = render(exit('BT', 'x'), hints)
-      const wall = lines.findIndex((l) => l.startsWith('┌') && l.includes('┴'))
-      expect(lines[wall]).toMatch(/^┌─+┴─+┐$/)
-      expect(lines[wall - 1]).toMatch(/^ +▲ x$/)
-    })
+      it(`BT paddingY ${paddingY} ${mode} a layout provider`, () => {
+        const lines = render(exit('BT', 'x'), hints, paddingY)
+        const wall = lines.findIndex(
+          (l) => l.startsWith('┌') && l.includes('┴'),
+        )
+        expect(lines[wall]).toMatch(/^┌─+┴─+┐$/)
+        const gap = lines.slice(0, wall).map((l) => l.trim())
+        expect(gap.slice(gap.indexOf('▲'))).toEqual(['▲', '│', 'x', '│'])
+      })
+    }
 
     it(`LR and RL keep their label on the run ${mode} a layout provider`, () => {
       for (const dir of ['LR', 'RL']) {
@@ -60,18 +74,126 @@ describe('a labelled vertical exit with one row to its target starts on the wall
       }
     })
 
-    it(`a wide label is drawn whole beside the arrowhead ${mode} a layout provider`, () => {
+    it(`a wide label is drawn whole on the stroke ${mode} a layout provider`, () => {
       const lines = render(exit('TD', 'a long label'), hints)
-      const wall = lines.findIndex((l) => l.startsWith('└'))
-      expect(lines[wall]).toMatch(/^└─+┬─+┘$/)
-      expect(lines[wall + 1]).toContain('▼ a long label')
+      expect(below(lines, /^└─+┬─+┘$/)).toEqual(['│', 'a long label', '│', '▼'])
     })
 
-    it(`a label with a stroke to its right is drawn once, whole ${mode} a layout provider`, () => {
-      for (const first of ['Fwide_wide_wide', 'X']) {
-        const out = render(beside(first), hints).join('\n')
+    // The old case 3: at paddingY 3 with another stroke beside the gap the exit
+    // kept its start on the inner node. mermaid@12.3.0: `[112,135] [112,263]`
+    // from the wall, the label mid-stroke.
+    it(`a label with a stroke beside the gap starts on the wall, whole ${mode} a layout provider`, () => {
+      for (const first of ['', 'Fwide_wide_wide', 'X']) {
+        const lines = render(beside(first).replace('\n  \n', '\n'), hints, 3)
+        const out = lines.join('\n')
         expect(out.split(WIDE).length - 1).toBe(1)
+        expect(out).toMatch(/└─+┬─+┘/)
+        expect(out).not.toMatch(/└─+┼─+┘/)
+        const at = lines.findIndex((l) => l.includes(WIDE))
+        const col = lines[at]!.indexOf(WIDE) + Math.floor(WIDE.length / 2)
+        expect(lines[at - 1]![col]).toBe('│')
+        expect(lines[at + 1]![col]).toBe('│')
       }
+    })
+
+    // mermaid@12.3.0, `S <-->|x| C`: `[112,135] [112,239]`, label (112, 187).
+    it(`an arrowhead on the wall keeps a stroke row before the label ${mode} a layout provider`, () => {
+      const lines = render(exit('TD', 'x').replace('-->', '<-->'), hints)
+      expect(below(lines, /^└─+┬─+┘$/)).toEqual(['▲', '│', 'x', '│', '▼'])
+    })
+
+    // mermaid@12.3.0, `S -->|x| T`: `[112,135] [112,239]` wall to wall, label
+    // (112, 187). `S -->|x| b` (b in T): `[112,135] [112,239] [112,300]`, T's
+    // wall at 249, label (112, 187): between the two frames.
+    it(`an exit into another frame has its label between the frames ${mode} a layout provider`, () => {
+      const two = (to: string): string =>
+        `flowchart TD\n  subgraph S\n    a\n  end\n  subgraph T\n    b\n  end\n  S -->|x| ${to}\n`
+      expect(below(render(two('T'), hints), /^└─+┬─+┘$/)).toEqual([
+        '│',
+        'x',
+        '│',
+        '▼',
+      ])
+      const lines = render(two('b'), hints)
+      const wall = lines.findIndex((l) => /^└─+┬─+┘$/.test(l))
+      const next = lines.findIndex((l) => /^┌─+┼─+┐$/.test(l))
+      expect(lines.slice(wall + 1, next).map((l) => l.trim())).toEqual([
+        '│',
+        'x',
+        '│',
+        '│',
+      ])
+    })
+
+    // mermaid@12.3.0, S inside O: `[136,186] [136,220] [136,324]`, O's wall at
+    // 210, label (136, 272): past the outer frame.
+    it(`an exit of a nested frame has its label past the outer frame ${mode} a layout provider`, () => {
+      const lines = render(
+        'flowchart TD\n  subgraph O\n    subgraph S\n      a\n    end\n  end\n  S -->|x| C\n',
+        hints,
+      )
+      expect(below(lines, /^└─+┼─+┘$/)).toEqual(['│', 'x', '│', '▼'])
+      expect(lines.some((l) => /^│ └─+┬─+┘ │$/.test(l))).toBe(true)
+    })
+
+    it(`a frame round both ends adds no rows ${mode} a layout provider`, () => {
+      const lines = render(
+        'flowchart TD\n  subgraph O\n    subgraph S\n      a\n    end\n    C\n  end\n  S -->|x| C\n',
+        hints,
+      )
+      const gap = below(lines, /^│ └─+┬─+┘ │$/)
+      const at = gap.findIndex((l) => l.includes('x'))
+      expect(gap[at]).toBe('│     x     │')
+      expect(at).toBe(Math.floor((gap.length - 1) / 2))
+    })
+
+    // mermaid@12.3.0, `S -->|one<br/>two| C` + `C -->|back<br/>edge| S`: two
+    // strokes, `[82,135] ... [90,263]` and `[134,263] ... [142,135]`, labels at
+    // (82, 199) and (142, 199): side by side, one height, each on its own.
+    for (const dir of ['TD', 'BT']) {
+      it(`${dir}: an exit and the edge back have their labels on the same rows, each beside its own stroke ${mode} a layout provider`, () => {
+        const lines = render(
+          `flowchart ${dir}\n  subgraph S\n    a\n  end\n  S -->|one<br/>two| C\n  C -->|back<br/>edge| S\n`,
+          hints,
+        )
+        const at = lines.findIndex((l) => l.includes('one'))
+        expect(lines[at]!.trim()).toBe('back ││  one')
+        expect(lines[at + 1]!.trim()).toBe('edge ││  two')
+        expect(lines[at - 1]!.trim()).toBe('││')
+        expect(lines[at + 2]!.trim()).toBe('││')
+        // Nothing of either label is on the wall or inside the frame.
+        for (const l of lines) {
+          if (/[┌└│].*(back|edge|one|two).*[┐┘│]$/.test(l))
+            expect(l).toMatch(/^ /)
+        }
+      })
+    }
+
+    // A third edge spreads the three over ports, so the pair is not drawn as
+    // two shifted strokes: each label still keeps to its own side.
+    it(`a pair beside a third edge keeps both labels in the gap ${mode} a layout provider`, () => {
+      const lines = render(
+        'flowchart TD\n  subgraph S\n    a\n  end\n  S -->|one<br/>two| C\n  C -->|back<br/>edge| S\n  S --> C\n',
+        hints,
+      )
+      const wall = lines.findIndex((l) => l.startsWith('└'))
+      expect(lines[wall]).not.toMatch(/[a-z]/)
+      expect(lines.slice(wall + 1).some((l) => /\bone\b/.test(l))).toBe(true)
+    })
+
+    // The edge back alone (the exit has no label, so the gap has no rows for
+    // one) keeps the placement it had.
+    it(`an unlabelled exit grows no gap ${mode} a layout provider`, () => {
+      const plain = render(
+        'flowchart TD\n  subgraph S\n    a\n  end\n  S --> C\n',
+        hints,
+      )
+      const back = render(
+        'flowchart TD\n  subgraph S\n    a\n  end\n  S --> C\n  C -->|y| S\n',
+        hints,
+      )
+      expect(back.length).toBe(plain.length)
+      expect(back.join('\n')).toContain('y')
     })
 
     // A label of two or more lines cannot sit beside the arrowhead: the gap
@@ -123,28 +245,73 @@ describe('a labelled vertical exit with one row to its target starts on the wall
     })
   }
 
-  // Where the cells on the stroke are another edge's (the reciprocal edge
-  // shares the stroke here), the label keeps the placement it had: beside it.
-  it('a two-line label whose stroke is shared stays beside the stroke, whole', () => {
+  // mermaid@12.3.0, two exits to one target: `[82,135] ... [90,263]` and
+  // `[142,135] ... [134,263]`, labels at (82, 199) and (142, 199). Our strokes
+  // are two cells apart, too close for a label on each, so each label sits
+  // beside its own stroke on the same rows. (Without a provider the second
+  // exit is routed round the frame's side: one stroke in the gap.)
+  for (const dir of ['TD', 'BT']) {
+    it(`${dir}: two labelled exits to one target have their labels side by side with a layout provider`, () => {
+      const lines = render(
+        `flowchart ${dir}\n  subgraph S\n    a\n  end\n  S -->|one<br/>two| C\n  S -->|three<br/>four| C\n`,
+        true,
+      )
+      const at = lines.findIndex((l) => l.includes('one'))
+      expect(lines[at]!.trim()).toBe('one │ │ three')
+      expect(lines[at + 1]!.trim()).toBe('two │ │ four')
+      expect(lines[at - 1]!.trim()).toBe('│ │')
+      expect(lines[at + 2]!.trim()).toBe('│ │')
+      expect(lines.some((l) => /^[└┌]─+[┬┴]─[┬┴]─+[┘┐]$/.test(l))).toBe(true)
+    })
+  }
+
+  it('two labelled exits to one target without a layout provider: the straight one has its label on the stroke', () => {
     const lines = render(
-      'flowchart TD\n  subgraph S\n    a\n  end\n  S -->|one<br/>two| C\n  C -->|back<br/>edge| S\n',
+      'flowchart TD\n  subgraph S\n    a\n  end\n  S -->|one<br/>two| C\n  S -->|three<br/>four| C\n',
       false,
     )
-    expect(lines.some((l) => /│ one$/.test(l))).toBe(true)
-    expect(lines.some((l) => /▼ two$/.test(l))).toBe(true)
+    expect(below(lines, /^└─+┬─+┘/).map((l) => l.split(/\s+/)[0])).toEqual([
+      '│',
+      'one',
+      'two',
+      '│',
+      '▼',
+    ])
   })
 
-  // Without a provider `D --> E` runs down beside the exit, so the cells right
-  // of the arrowhead are another edge's.
-  it('takes the left of the arrowhead when the right is another stroke', () => {
-    const lines = render(beside('Fwide_wide_wide'), false)
-    const wall = lines.findIndex((l) => /^ *└─+┬─+┘/.test(l))
-    expect(lines[wall + 1]).toContain(`${WIDE} ▼`)
-  })
-
-  it('keeps the member start when neither side of the arrowhead is free', () => {
-    const lines = render(beside('').replace('\n  \n', '\n'), false)
-    expect(lines.some((l) => /^│ └─+┬─+┘ │/.test(l))).toBe(true)
+  // An exit whose first leg turns right below the wall (its target is two
+  // ranks down, round `B`) has no row for a label on that leg: it keeps the
+  // member start.
+  it('an exit that turns below the wall keeps its start on the member', () => {
+    const lines = render(
+      'flowchart TD\n  subgraph S\n    a\n  end\n  a --> B\n  B --> C\n  S -->|x| C\n',
+      false,
+    )
     expect(lines.some((l) => /^└─+┼─+┘/.test(l))).toBe(true)
+    expect(lines.join('\n').split('x').length - 1).toBe(1)
   })
+
+  // Both renderers, each case in TD and BT, on the grid and with ELK hints.
+  const CASES: [string, string][] = [
+    ['one line', 'S -->|x| C'],
+    [
+      'two exits to one target',
+      'S -->|one<br/>two| C\n  S -->|three<br/>four| C',
+    ],
+    [
+      'an exit and the edge back',
+      'S -->|one<br/>two| C\n  C -->|back<br/>edge| S',
+    ],
+    ['a stroke beside the gap', 'D --> E\n  S -->|a long label here| C'],
+  ]
+  for (const [name, edges] of CASES) {
+    for (const dir of ['TD', 'BT']) {
+      it(`snapshots SVG and ASCII: ${name}, ${dir}`, () => {
+        const src = `flowchart ${dir}\n  subgraph S\n    a\n  end\n  ${edges}\n`
+        expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
+        expect(render(src, false).join('\n')).toMatchSnapshot('ascii-grid')
+        expect(render(src, true).join('\n')).toMatchSnapshot('ascii-hints')
+      })
+    }
+  }
 })
