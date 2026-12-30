@@ -14,10 +14,7 @@ on:
 
 permissions: {}
 
-# One labeller per Dependabot branch at a time.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_branch }}
-  cancel-in-progress: false
+# concurrency: none — a group would let a stale completion replace the pending run for the current head.
 
 jobs:
   label:
