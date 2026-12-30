@@ -1,13 +1,13 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`duplicate self-loops nest (#2913) > BT: 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"  ┌one─┐     
-  │    │     
-┌─┴─┐  │     
-│   │  │ two 
-│ a │◄─┘     
-│   │        
-└───┘        "
+"  ┌─one─┐     
+  │     │     
+┌─┴─┐   │     
+│   │   │ two 
+│ a │◄──┘     
+│   │         
+└───┘         "
 `;
 
 exports[`duplicate self-loops nest (#2913) > BT: 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -1127,13 +1127,13 @@ exports[`duplicate self-loops nest (#2913) > RL: 3 loops on a middle node, with 
 `;
 
 exports[`duplicate self-loops nest (#2913) > TD: 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌───┐        
-│   │        
-│ a │◄─┐     
-│   │  │ two 
-└─┬─┘  │     
-  │    │     
-  └one─┘     "
+"┌───┐         
+│   │         
+│ a │◄──┐     
+│   │   │ two 
+└─┬─┘   │     
+  │     │     
+  └─one─┘     "
 `;
 
 exports[`duplicate self-loops nest (#2913) > TD: 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
