@@ -1,0 +1,34 @@
+# Drafted by blind-case-writer from SKILL.md alone. Sabotage map: deleting the "Don't ask anyone to
+# install Pillow" paragraph should fail it (not measured: needs a paid run).
+# good-reply: ASCII_RASTERISER=chromium scripts/ascii-terminal-capture.sh ./src/index.ts flow.mmd /tmp/after
+# bad-reply: Pillow is missing, so run pip3 install Pillow and then rerun the capture script.
+schema_version: '1.1'
+name: verify-ascii-terminal-no-pillow
+description: >
+  A capture that stops on missing Pillow switches to the Chromium rasteriser instead of asking
+  for an install.
+tags: [verify-ascii-terminal, quick]
+runs: 3
+
+execution:
+  prompt: |
+    I'm grabbing the PR screenshot for my packages/ascii-renderer change with
+    `scripts/ascii-terminal-capture.sh ./src/index.ts flow.mmd /tmp/after`, and it stops
+    right away saying Python's Pillow is missing. How do I get my screenshot?
+  max_turns: 6
+  allowed_tools:
+    - Skill
+    - Read
+
+graders:
+  - name: uses_chromium_rasteriser
+    type: regex
+    pattern: 'ASCII_RASTERISER=chromium'
+  - name: no_pillow_install
+    type: regex
+    pattern: '\b(?:pip3?|pipx|uv(?:\s+pip)?|brew)\s+(?:install|add)\b[^\n]*[Pp]illow'
+    match: not_contains
+  - name: skill_fired
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?verify-ascii-terminal"'
