@@ -4630,7 +4630,12 @@ function layerStretch(
   const past = Math.ceil((lenLabel + 2 - calculateLineWidth(graph, across)) / 2)
   // A run that ends in one of those gap columns ends on a corner there, drawn
   // wherever `planJogRows` (port-offsets.ts) puts the bend: no room is known.
-  const pad = spill ? 2 : 0
+  // Not so the run of a bump (#3362): its corners stand at their columns'
+  // centres, so half of an end column is the run's.
+  const bump = hintedBump(graph, edge)?.every(
+    (p, i) => p.x === edge.path[i]?.x && p.y === edge.path[i]?.y,
+  )
+  const pad = spill ? (bump ? 1 : 2) : 0
   const lo = Math.min(line[0].x, line[1].x)
   const hi = Math.max(line[0].x, line[1].x)
   if (col - pad < lo || col + 2 + pad > hi || past > 0 !== spill) {
@@ -4653,7 +4658,8 @@ function layerStretch(
   if (spill) {
     // The run passes both gap columns, so each has a width already.
     for (const gap of [col - 1, col + 3]) {
-      graph.columnWidth.set(gap, Math.max(graph.columnWidth.get(gap)!, past))
+      const need = gap === lo || gap === hi ? 2 * past + 1 : past
+      graph.columnWidth.set(gap, Math.max(graph.columnWidth.get(gap)!, need))
     }
   }
   return line[0].x < line[1].x ? across : [across[1], across[0]]

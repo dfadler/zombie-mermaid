@@ -446,7 +446,7 @@
       "source": "this renderer's own output, accepted once when the test was written",
       "owner": "__tests__/ascii-wide-label-over-layer-3361.test.ts",
       "mermaid": "12.3.0",
-      "verdict": "mermaid 12.3.0 centres `a longer label` on `B` (label x 276 = B's x, A --> B --> C --> D plus A -->|a longer label| D); the provider ASCII snapshots (LR, RL) do too, checked by the test; mermaid draws that edge as a bump under the row where ASCII draws a straight stroke (#3362); the ASCII snapshots without a provider and the SVG snapshots pin this renderer's output only"
+      "verdict": "mermaid 12.3.0 centres `a longer label` on `B` (label x 276 = B's x, A --> B --> C --> D plus A -->|a longer label| D); the provider ASCII snapshots (LR, RL) do too, checked by the test; the edge is the bump mermaid draws under the row (#3362); the ASCII snapshots without a provider and the SVG snapshots pin this renderer's output only"
     },
     {
       "paths": ["__tests__/__snapshots__/ascii-cluster-fan-2886.test.ts.snap"],
