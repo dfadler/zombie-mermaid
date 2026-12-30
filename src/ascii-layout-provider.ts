@@ -42,7 +42,7 @@ interface Path {
    * mermaid@12.3.0 puts it) to a quarter of the way; the bend is read from here.
    */
   bendPoints?: { x: number; y: number }[]
-  /** `AsciiEdgeHint.labelOver`. */
+  /** `AsciiEdgeHint.labelOver`; read along x, so kept for a horizontal flow only. */
   labelOver?: string
 }
 
@@ -249,7 +249,7 @@ export function buildHints(
       ...(bend === undefined ? {} : { bend }),
       // A fan's consumer draws the jogs `minRun` withholds from `bend` (#3310).
       ...(steps.length === 0 ? {} : { steps }),
-      ...(r.p.labelOver === undefined ? {} : { labelOver: r.p.labelOver }),
+      ...(horizontal && r.p.labelOver ? { labelOver: r.p.labelOver } : {}),
     })
   })
   return { nodes, edges }
@@ -315,19 +315,6 @@ export const asciiLayoutProvider: AsciiLayoutProvider = {
       const pos = hasClusterFan(graph)
         ? real
         : layoutFlowchartSync(graph, { legacyNodeSizes: true })
-      // The node whose flow-axis extent holds the label's centre in mermaid's
-      // own layout: the label is in that node's layer (#3317).
-      const [at, size] =
-        graph.direction === 'LR' || graph.direction === 'RL'
-          ? (['x', 'width'] as const)
-          : (['y', 'height'] as const)
-      const labelOver = (i: number): string | undefined => {
-        const p = real.edges[i]?.labelPosition
-        return (
-          p &&
-          real.nodes.find((n) => n[at] <= p[at] && p[at] <= n[at] + n[size])?.id
-        )
-      }
       return buildHints(
         pos.nodes.map((n) => ({
           id: n.id,
@@ -343,7 +330,13 @@ export const asciiLayoutProvider: AsciiLayoutProvider = {
           points: e.points,
           // Same graph, same edge order in both layouts.
           bendPoints: real.edges[i]?.points,
-          labelOver: labelOver(i),
+          // The node whose extent along x holds the label's centre in mermaid's
+          // own layout: the label is in that node's layer (#3317).
+          labelOver: ((p) =>
+            p &&
+            real.nodes.find((n) => n.x <= p.x && p.x <= n.x + n.width)?.id)(
+            real.edges[i]?.labelPosition,
+          ),
         })),
         graph.direction,
         pos.groups.map((g) => ({

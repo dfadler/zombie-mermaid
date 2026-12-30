@@ -175,11 +175,11 @@ describe('`labelOver`: the node whose layer holds the label (#3317)', () => {
     expect(of('n5', 'n0')).not.toHaveProperty('labelOver')
   })
 
-  it('a vertical flow reads the layer along y', () => {
+  it('a vertical flow has no hint: nothing reads it there', () => {
     const edges = hints(chain('TD', 1))
-    expect(edges.find((e) => e.from === 'A' && e.to === 'Z')!.labelOver).toBe(
-      'B',
-    )
+    expect(
+      edges.find((e) => e.from === 'A' && e.to === 'Z'),
+    ).not.toHaveProperty('labelOver')
   })
 
   it('`buildHints` passes the id through', () => {
