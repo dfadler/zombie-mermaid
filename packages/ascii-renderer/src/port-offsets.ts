@@ -1430,8 +1430,9 @@ function planJogRows(
       base: lineToDrawing(graph, p)[1]![main],
       // The Z out of the source bends beside it, under any stroke that
       // arrives between it and the far column (mermaid@12.3.0: 20px out).
+      // The route runs against the flow, so its source is the gap's far side.
       ...(leaving
-        ? { want: forward ? 0 : 1, leaving }
+        ? { want: 1, leaving }
         : bend === undefined
           ? {}
           : { want: forward ? bend : 1 - bend }),
