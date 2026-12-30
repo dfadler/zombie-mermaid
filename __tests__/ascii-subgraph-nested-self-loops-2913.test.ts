@@ -182,11 +182,9 @@ describe('duplicate self-loops inside a subgraph nest (#2913)', () => {
     },
   )
 
-  it('draws the same without ELK hints as before: no nesting to take from the layout', () => {
+  it('nests the same without ELK hints (#3364)', () => {
     const src = lone('TD')
-    expect(draw(src, false)).toBe(
-      draw(lone('TD', 'a["a"]\n    a --> a'), false),
-    )
+    expect(draw(src, false)).toBe(draw(src, true))
   })
 
   it.each(CASES)(

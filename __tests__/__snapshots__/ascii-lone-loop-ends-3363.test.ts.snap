@@ -1,13 +1,11 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`a lone self-loop ends on its node’s face (#3363) > BT: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"  ┌─VES─┐
-  │     │
-┌─┴─┐   │
-│   │   │
-│ a ├───┘
-│   │
-└───┘"
+"       ┌───┐
+    ┌──┤   │
+VES │  │ a │
+    └──┤   │
+       └───┘"
 `;
 
 exports[`a lone self-loop ends on its node’s face (#3363) > BT: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -65,13 +63,14 @@ exports[`a lone self-loop ends on its node’s face (#3363) > BT: snapshots SVG 
 `;
 
 exports[`a lone self-loop ends on its node’s face (#3363) > LR: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌───┐
-│   │
-│ a ├──┐
-│   │  │
-└─┬─┘  │
-  │    │
-  └─VES┘"
+"
+ ┌VES┐
+ │   │
+┌┴───┴┐
+│     │
+│  a  │
+│     │
+└─────┘"
 `;
 
 exports[`a lone self-loop ends on its node’s face (#3363) > LR: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -132,13 +131,14 @@ exports[`a lone self-loop ends on its node’s face (#3363) > LR: snapshots SVG 
 `;
 
 exports[`a lone self-loop ends on its node’s face (#3363) > RL: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"     ┌───┐
-     │   │
-  ┌──┤ a │
-  │  │   │
-  │  └─┬─┘
-  │    │
-  └VES─┘"
+"
+ ┌VES┐
+ │   │
+┌┴───┴┐
+│     │
+│  a  │
+│     │
+└─────┘"
 `;
 
 exports[`a lone self-loop ends on its node’s face (#3363) > RL: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -199,13 +199,11 @@ exports[`a lone self-loop ends on its node’s face (#3363) > RL: snapshots SVG 
 `;
 
 exports[`a lone self-loop ends on its node’s face (#3363) > TD: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌───┐
-│   │
-│ a ├───┐
-│   │   │
-└─┬─┘   │
-  │     │
-  └─VES─┘"
+"       ┌───┐
+    ┌──┤   │
+VES │  │ a │
+    └──┤   │
+       └───┘"
 `;
 
 exports[`a lone self-loop ends on its node’s face (#3363) > TD: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `

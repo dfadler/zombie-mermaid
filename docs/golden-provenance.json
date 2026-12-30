@@ -32,9 +32,6 @@
         "packages/ascii-renderer/src/__tests__/testdata/ascii/graph_bt_direction.txt",
         "packages/ascii-renderer/src/__tests__/testdata/ascii/graph_tb_direction.txt",
         "packages/ascii-renderer/src/__tests__/testdata/ascii/nested_subgraphs_with_labels.txt",
-        "packages/ascii-renderer/src/__tests__/testdata/ascii/preserve_order_of_definition.txt",
-        "packages/ascii-renderer/src/__tests__/testdata/ascii/self_reference.txt",
-        "packages/ascii-renderer/src/__tests__/testdata/ascii/self_reference_with_edge.txt",
         "packages/ascii-renderer/src/__tests__/testdata/ascii/seq_basic.txt",
         "packages/ascii-renderer/src/__tests__/testdata/ascii/seq_multiple_messages.txt",
         "packages/ascii-renderer/src/__tests__/testdata/ascii/seq_self_message.txt",
@@ -87,9 +84,6 @@
         "packages/ascii-renderer/src/__tests__/testdata/unicode/er_basic.txt",
         "packages/ascii-renderer/src/__tests__/testdata/unicode/er_identifying.txt",
         "packages/ascii-renderer/src/__tests__/testdata/unicode/graph_bt_direction.txt",
-        "packages/ascii-renderer/src/__tests__/testdata/unicode/preserve_order_of_definition.txt",
-        "packages/ascii-renderer/src/__tests__/testdata/unicode/self_reference.txt",
-        "packages/ascii-renderer/src/__tests__/testdata/unicode/self_reference_with_edge.txt",
         "packages/ascii-renderer/src/__tests__/testdata/unicode/seq_basic.txt",
         "packages/ascii-renderer/src/__tests__/testdata/unicode/seq_multiple_messages.txt",
         "packages/ascii-renderer/src/__tests__/testdata/unicode/seq_self_message.txt",
@@ -106,7 +100,7 @@
         "packages/ascii-renderer/src/__tests__/testdata/unicode/two_single_root_nodes.txt"
       ],
       "class": "c",
-      "source": "ported from AlexanderGrooff/mermaid-ascii via the beautiful-mermaid v0.1.0 import (3185b9b6); the 97 files of ascii/ and unicode/ still present from that commit",
+      "source": "ported from AlexanderGrooff/mermaid-ascii via the beautiful-mermaid v0.1.0 import (3185b9b6); the files of ascii/ and unicode/ still present from that commit with their ported output (91 after #3364 redrew the three self-loop goldens)",
       "owner": "packages/ascii-renderer/src/__tests__/ascii.test.ts",
       "mermaid": "12.3.0",
       "verdict": "label-level: 106 of 108 match, 1 defect (subgraph_empty, #2694), 1 not comparable; topology and geometry not compared (#2679 table)"
@@ -527,6 +521,16 @@
       "owner": "__tests__/ascii-nested-self-loops-2913.test.ts",
       "mermaid": "12.3.0",
       "verdict": "with ELK hints N duplicate self-loops draw N nested hooks, as mermaid draws them (topology gate self-loop hooks 7/7 in all four directions); the plain-grid snapshot (one hook) and the SVG snapshots only pin this renderer's output"
+    },
+    {
+      "paths": [
+        "__tests__/__snapshots__/ascii-bare-loop-hook-3364.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-bare-loop-hook-3364.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "without a provider a self-loop is a hook on the left face (TD/BT) or the top face (LR/RL), one per loop edge, nested, as mermaid draws them (TD [62,32] [42,32] [42,40] [62,40]; LR [67,60] [67,40] [109,40] [109,60]); the two no-room cases keep the grid's own loop, which mermaid does not draw; the SVG snapshots only pin this renderer's output"
     },
     {
       "paths": [
