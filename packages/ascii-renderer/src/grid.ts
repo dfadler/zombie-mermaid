@@ -48,11 +48,7 @@ import {
 import { analyzeEdgeBundles, processBundles } from './edge-bundling.ts'
 import { createPathBudget } from './pathfinder.ts'
 import { planClusterExits, widenClusterGutters } from './cluster-boundary.ts'
-import {
-  fanExitRows,
-  fanTargetRows,
-  planClusterFans,
-} from './cluster-fans.ts'
+import { fanExitRows, fanTargetRows, planClusterFans } from './cluster-fans.ts'
 import {
   blockUnrelatedFrames,
   unblock,
