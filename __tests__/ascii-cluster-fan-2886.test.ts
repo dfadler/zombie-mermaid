@@ -311,6 +311,27 @@ describe('cluster exit siblings go round the target (#2886)', () => {
       expect(u.bend).toBeCloseTo(0.25, 1)
     })
   }
+  // #3374: a top-to-bottom fan with wide labels steps each stroke out to its label
+  // (ascii-cluster-fan-wide-labels-3374).
+  for (const dir of ['TD', 'BT'] as const) {
+    it(`a top-to-bottom fan with wide labels, ${dir}: snapshots SVG and ASCII, with and without a provider (#3374)`, () => {
+      const src = `flowchart ${dir}
+  subgraph S [Cluster]
+    a
+  end
+  S -->|first label| T
+  S -->|second| T
+  S --> T
+  S -->|fourth| T
+  S -->|fifth one| T
+  S -->|other| U`
+      expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
+      expect(draw(src)).toMatchSnapshot('ascii-hints')
+      expect(renderMermaidASCII(src, { colorMode: 'none' })).toMatchSnapshot(
+        'ascii-bare',
+      )
+    })
+  }
   // #3310 case 2 (#3238's numbers): two siblings between the round ones, the unlabelled third
   // (real jogs of 7 and 5 px, no hint) and the fourth (a 26 px dip, real bend 0.24). The fourth
   // is drawn as a bump round the target like a lone middle one; the third has no bend hint, and
