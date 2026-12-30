@@ -35,6 +35,7 @@ import {
   requireGridCoord,
 } from './types.ts'
 import { insertGridTrack } from './cluster-boundary.ts'
+import { getNodeSubgraph } from './grid.ts'
 import { displayWidth } from './display-width.ts'
 import { splitLines } from './multiline-utils.ts'
 
@@ -111,6 +112,7 @@ export function fanExitRows(graph: AsciiGraph, node: AsciiNode): number {
 /** Tag the cluster-exit fans of `graph` and insert the tracks they run on. Call before any edge is routed. */
 export function planClusterFans(graph: AsciiGraph): void {
   for (const edge of graph.edges) delete edge.clusterFan
+  for (const node of graph.nodes) delete node.drawOffset
   const fans = findClusterFans(graph)
   for (const fan of fans) if (!fan.slant) planGroup(graph, fan)
   planSlants(graph, fans)
@@ -340,6 +342,16 @@ function planStairs(graph: AsciiGraph): void {
       t.x + 1,
       Math.max(graph.columnWidth.get(t.x + 1)!, 2 * reach + 1),
     )
+    // The target is centred on its entries, as mermaid@12.3.0 has it, not under
+    // the cluster (#3372): its box is drawn that many columns off its grid cell.
+    // ponytail: two columns at most, the frame's own padding either side of the
+    // stand-in, so the box stays on the canvas; more needs room reserved for it.
+    const entries = stairs
+      .filter((s) => !s.away)
+      .map((s) => s.port + s.moves.reduce((n, m) => n + m.dx, 0))
+    const middle = Math.round((Math.min(...entries) + Math.max(...entries)) / 2)
+    if (middle !== 0 && !getNodeSubgraph(graph, to))
+      to.drawOffset = Math.sign(middle) * Math.min(2, Math.abs(middle))
     for (const { edge, port, moves } of stairs) {
       edge.clusterFan = {
         side: 'stair',

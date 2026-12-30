@@ -145,6 +145,12 @@ export type Canvas = string[][]
 
 /** A node in the ASCII graph, positioned on the grid. */
 export interface AsciiNode {
+  /**
+   * Columns the box is drawn off its grid cell (negative: left). A top-to-bottom
+   * fan's target, which mermaid centres on its entries, not under the cluster
+   * (#3372). Every stroke end at the node moves with it (port-offsets.ts).
+   */
+  drawOffset?: number
   /** Unique identity key — the original node ID from the parser (e.g. "A", "B"). */
   name: string
   /** Human-readable label for rendering inside the box (e.g. "Web Server"). */
