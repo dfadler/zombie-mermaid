@@ -3,7 +3,12 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { compareBench, toSampleTimings } from '../scripts/lib/bench-compare.ts'
+import {
+  compareBench,
+  describeCompared,
+  fmtPct,
+  toSampleTimings,
+} from '../scripts/lib/bench-compare.ts'
 
 const summary = (samples: Record<string, number>) => {
   const rows = Object.entries(samples).map(([key, ms]) => ({ key, ms }))
@@ -84,6 +89,22 @@ describe('compareBench', () => {
       currentMs: 150,
       deltaPct: 50,
     })
+  })
+})
+
+describe('the printed lines', () => {
+  it('signs the delta', () => {
+    expect([fmtPct(0), fmtPct(-1.25)]).toEqual(['+0.0%', '-1.3%'])
+  })
+
+  it('says what was compared', () => {
+    const base = summary({ a: 10, gone: 1 })
+    expect(describeCompared(compareBench(base, summary({ a: 12 })))).toBe(
+      'Compared: 1 shared samples, 10.0ms -> 12.0ms (0 new, 1 removed, not counted)',
+    )
+    expect(
+      describeCompared(compareBench(base, summary({ renamed: 1 }))),
+    ).toContain('combined totals')
   })
 })
 
