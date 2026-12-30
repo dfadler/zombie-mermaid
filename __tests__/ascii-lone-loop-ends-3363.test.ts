@@ -9,6 +9,12 @@
  * the top face either side of its centre. A circle and a stadium are the same
  * (circle TD y 35 and 46 about 41, LR x 35 and 46 about 41).
  *
+ * The label of a hook beside a node to its left: `x6ZE`, `wgkgC4h`,
+ * `n1 -->|hDTT8| n1` has `x6ZE`'s right edge at x 164, the label centred at
+ * x 223, the leg at x 254 and the node's edge at x 274: label clear of the
+ * neighbour, the leg 20 px (two cells) from its node. The label was drawn over
+ * the neighbour's box, and the leg stood at the centre of its gutter column.
+ *
  * A graph of one edge skipped port placement, so the hook kept its grid cells:
  * the node's middle row and its border row. The loop now gets its ends placed
  * like a loop beside a second edge already did. Without a provider a self-loop
@@ -91,6 +97,70 @@ describe('a lone self-loop ends on its node’s face (#3363)', () => {
     const text = lr.findIndex((r) => /stad|c /.test(r))
     const centre = (lr[text]!.search(/\S/) + lr[text]!.length - 1) / 2
     expect((legs.indexOf('│') + legs.indexOf('▼')) / 2).toBe(centre)
+  })
+
+  it.each(['TD', 'BT'])(
+    '%s: beside a node to its left, the label is clear of it and the leg two cells from its own node',
+    (dir) => {
+      const rows = draw(
+        `flowchart ${dir}\n  n0["x6ZE"]\n  n1["wgkgC4h"]\n  n1 -->|hDTT8| n1\n`,
+      )
+      expect(rows[2]).toBe('│ x6ZE │ hDTT8 │  │ wgkgC4h │')
+      // Both boxes whole: the label row is the only one that holds the label.
+      expect(rows[0]).toBe('┌──────┐          ┌─────────┐')
+      expect(rows[4]).toBe('└──────┘          └─────────┘')
+      expect(rows[1]).toMatch(/^│ {6}│ {7}[┌└]─[─►][┤│] {9}│$/)
+      expect(rows[3]).toMatch(/^│ {6}│ {7}[┌└]─[─►][┤│] {9}│$/)
+    },
+  )
+
+  it.each([
+    ['a', 'x'],
+    ['abcdefgh', 'longer label'],
+    ['mid', 'even'],
+  ])(
+    'TD, node `%s`, label `%s`: one blank cell each side of the label, a two-cell run',
+    (name, label) => {
+      const row = draw(
+        `flowchart TD\n  n0["left"]\n  n1["${name}"]\n  n1 ---|${label}| n1\n`,
+      )[2]!
+      expect(row).toContain(`│ left │ ${label} │  │ ${name} `)
+    },
+  )
+
+  it('TD: an unlabelled hook under a labelled one shares its wide gutter and still stands two cells from its node', () => {
+    // mermaid@12.3.0: both legs at x 292, 20 px from their nodes' edge (x 312).
+    expect(
+      draw(
+        'flowchart TD\n  x["left"]\n  c -->|a long label| c\n  c --> e\n  e --> e\n',
+      ),
+    ).toEqual([
+      '┌──────┐                 ┌───┐',
+      '│      │              ┌──┤   │',
+      '│ left │ a long label │  │ c │',
+      '│      │              └─►│   │',
+      '└──────┘                 └─┬─┘',
+      '                           │',
+      '                           │',
+      '                           │',
+      '                           │',
+      '                           ▼',
+      '                         ┌───┐',
+      '                      ┌──┤   │',
+      '                      │  │ e │',
+      '                      └─►│   │',
+      '                         └───┘',
+    ])
+  })
+
+  // Not fixed here: a multi-line label is still drawn on the hook itself.
+  it('a multi-line label keeps both lines and leaves the neighbour whole', () => {
+    const rows = draw(
+      'flowchart TD\n  n0["left"]\n  n1["a"]\n  n1 ---|"one<br/>two"| n1\n',
+    )
+    expect(rows.some((r) => r.includes('one'))).toBe(true)
+    expect(rows.some((r) => r.includes('two'))).toBe(true)
+    expect(rows.find((r) => r.includes('left'))).toMatch(/^│ left │/)
   })
 
   it('without a provider the loop keeps the grid’s own shape (#3364)', () => {

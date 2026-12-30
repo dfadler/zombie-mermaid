@@ -520,6 +520,16 @@
     },
     {
       "paths": [
+        "__tests__/__snapshots__/ascii-lone-loop-ends-3363.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-lone-loop-ends-3363.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "with ELK hints a lone self-loop's hook ends on the face either side of its centre, as mermaid draws it (TD [62,32] [42,32] [42,40] [62,40] on a node centred at y 36; LR [67,60] [67,40] [109,40] [109,60] on a node centred at x 88); the plain-grid snapshot and the SVG snapshots only pin this renderer's output"
+    },
+    {
+      "paths": [
         "__tests__/__snapshots__/ascii-subgraph-nested-self-loops-2913.test.ts.snap"
       ],
       "class": "b",
