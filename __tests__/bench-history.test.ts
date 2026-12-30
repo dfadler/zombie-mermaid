@@ -58,6 +58,12 @@ describe('readHistory', () => {
 })
 
 describe('appendEntry', () => {
+  it('drops the per-sample timings bench.ts writes', () => {
+    const e = entry()
+    const withSamples = { ...e, samples: [{ key: 'a', ms: 1 }] }
+    expect(appendEntry([], withSamples, 520)).toEqual([e])
+  })
+
   it('appends to an empty history', () => {
     const e = entry()
     expect(appendEntry([], e, 520)).toEqual([e])
