@@ -48,7 +48,11 @@ import {
 import { analyzeEdgeBundles, processBundles } from './edge-bundling.ts'
 import { createPathBudget } from './pathfinder.ts'
 import { planClusterExits, widenClusterGutters } from './cluster-boundary.ts'
-import { fanExitRows, planClusterFans } from './cluster-fans.ts'
+import {
+  fanExitRows,
+  fanTargetRows,
+  planClusterFans,
+} from './cluster-fans.ts'
 import {
   blockUnrelatedFrames,
   unblock,
@@ -2990,8 +2994,17 @@ function trackSlots(
   const sizes = rows.map((r) => r.h.size).sort((a, b) => a - b)
   const unit = sizes[sizes.length >> 1]! + SLOT_GAP
   const origin = Math.min(...rows.map((r) => r.h.cross))
-  const cell = (r: { h: AsciiNodeHint }): number =>
-    2 * Math.round(((r.h.cross - origin) / unit) * 2)
+  const snap = (h: AsciiNodeHint): number =>
+    2 * Math.round(((h.cross - origin) / unit) * 2)
+  // A cluster-exit fan's target that mermaid centres on the fan's exits takes
+  // the stand-in's row where the title's room alone snaps it half a slot off (#3310).
+  const fanRow = fanTargetRows(graph, hints)
+  const cell = (r: { h: AsciiNodeHint }): number => {
+    const standIn = fanRow.get(r.h)
+    return standIn && Math.abs(snap(standIn) - snap(r.h)) === 2
+      ? snap(standIn)
+      : snap(r.h)
+  }
   // A back edge between nodes that snap to one cell, though ELK puts them
   // `TIE_GAP` of a unit apart, would draw its jog and riser the same length:
   // the lower end takes the next slot down, so ELK's longer riser survives.
