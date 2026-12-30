@@ -94,6 +94,18 @@ describe('another exit to a node a layer past the target has its own port (#3373
     })
   }
 
+  it('two exits to nodes past the target keep the former drawing', () => {
+    // Only the last exit on the wall has a wall cell past the member's box.
+    const text = withHints(() =>
+      renderMermaidASCII(
+        fan('TD').replace('S --> U', 'S --> U\n  S --> V') + '\n  T --> V',
+        { colorMode: 'none' },
+      ),
+    )
+    for (const label of ['T', 'U', 'V']) expect(text).toContain(label)
+    expect(text).toMatch(/[├┼┬]─/)
+  })
+
   it('a target that is not drawn clear of the port keeps the former drawing', () => {
     // The real hints, with every sibling stepping a column right: the entries'
     // middle is the cluster's, the target is not offset, and its box would lie
