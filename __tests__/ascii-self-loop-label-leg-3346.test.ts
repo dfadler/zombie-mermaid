@@ -82,6 +82,7 @@ describe('a self-loop label has a stroke cell each side on its leg (#3346)', () 
 
   it('with a provider the lone loop stays a left hook, the label beside it', () => {
     const rows = draw(loop('TD'), true)
-    expect(rows.find((r) => r.includes('VES'))).toMatch(/^ *VES │ +│ +│$/)
+    // #3363: the label's row is the node's middle row, between the two legs.
+    expect(rows.find((r) => r.includes('VES'))).toBe('VES │  │ a │')
   })
 })

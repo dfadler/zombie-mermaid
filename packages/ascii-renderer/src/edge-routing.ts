@@ -4405,16 +4405,26 @@ function applyLabelLine(
     graph.config.graphDirection !== 'LR' &&
     (middleX === minX || middleX === maxX) &&
     p.indexOf(line[0]) > 0
+  // A lone left hook's label is drawn left of its vertical leg (draw-arrows.ts,
+  // #3158), and the leg stands two cells from its node (port-offsets.ts). In
+  // the first column the canvas grows to the left for the label; in a later
+  // one the gutter column holds it: a blank cell, the label, a blank cell, the
+  // leg and its two-cell run, so the label keeps clear of the node to its
+  // left, as mermaid@12.3.0 keeps it (#3363).
+  const besideHook =
+    isPlainLeftHook(edge) && minX > 0 && splitLines(edge.text).length === 1
   const need = crossesTrunk
     ? 2 * lenLabel + 5
-    : loopLeg
-      ? 2 * (lenLabel + 1) - (lenLabel % 2)
-      : zInGap
-        ? Math.max(
-            plain + 2,
-            Math.ceil((plain + 1.5) / Math.max(bend, 1 - bend)) - 1,
-          )
-        : plain
+    : besideHook
+      ? lenLabel + 5
+      : loopLeg
+        ? 2 * (lenLabel + 1) - (lenLabel % 2)
+        : zInGap
+          ? Math.max(
+              plain + 2,
+              Math.ceil((plain + 1.5) / Math.max(bend, 1 - bend)) - 1,
+            )
+          : plain
   // A vertical segment's label goes beside the stroke and needs the column's
   // own width, so only a horizontal one is exempt.
   const wideEnough =

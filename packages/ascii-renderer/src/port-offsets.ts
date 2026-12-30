@@ -735,14 +735,11 @@ export function withPortShifts<T>(graph: AsciiGraph, run: () => T): T {
 
 function computePortShifts(graph: AsciiGraph): Map<AsciiEdge, PortShift> {
   const result = new Map<AsciiEdge, PortShift>()
-  // #3158: a lone self-loop on a decision still gets its ends placed, on the
-  // two slants beside the vertex, not on the vertex row and the row below.
+  // #3158, #3363: a lone self-loop still gets its ends placed: on a decision's
+  // two slants beside the vertex, on a box's face cells either side of the
+  // centre, not on the grid cell's own rows (a box's border row).
   const [only] = graph.edges
-  if (
-    graph.edges.length < 2 &&
-    !(only?.from === only?.to && only?.from.shape === 'diamond')
-  )
-    return result
+  if (graph.edges.length < 2 && only?.from !== only?.to) return result
   const shiftedRun = (run: PortRun): ShiftedRun => ({
     axis: run.axis,
     line: run.line,
@@ -2037,17 +2034,21 @@ function allocateFaces(
   // node, the inner hook's nearest it (one cell short of the arrowhead's).
   for (const f of placed.keys()) {
     const nest = f.edge.loopNest
-    if (!nest || f.role !== 'S') continue
     const left = dirEquals(f.edge.startDir, Left)
+    // #3363: a lone left hook's leg stands two cells from its node, as
+    // mermaid@12.3.0 draws it (a 20 px run), however wide its gutter column.
+    const lone = !nest && isLeftHook(f.edge)
+    if ((!nest && !lone) || f.role !== 'S') continue
     const at = f.edge.path[1]!
     const width = (left ? graph.columnWidth : graph.rowHeight).get(
       left ? at.x : at.y,
     )!
-    const by =
-      width -
-      nestInset(graph, f.edge.from) -
-      nestStride(graph, f.edge.from) * nest.index -
-      Math.floor(width / 2)
+    const by = nest
+      ? width -
+        nestInset(graph, f.edge.from) -
+        nestStride(graph, f.edge.from) * nest.index -
+        Math.floor(width / 2)
+      : Math.max(0, width - 3 - Math.floor(width / 2))
     if (by === 0) continue
     const shift = result.get(f.edge)!
     shift.points ??= f.edge.path.map(() => ({ x: 0, y: 0 }))

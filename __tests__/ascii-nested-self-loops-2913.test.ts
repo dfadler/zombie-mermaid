@@ -153,7 +153,8 @@ describe('duplicate self-loops nest (#2913)', () => {
   it('one loop keeps the node’s own size and its single hook', () => {
     const one = draw('flowchart TD\n  n0["a"]\n  n0 --> n0', true)
     expect(one).toBe(
-      ['   ┌───┐', '   │   │', ' ┌─┤ a │', ' │ │   │', ' └►└───┘'].join('\n'),
+      // #3363: both legs on the face, not the lower one on the box's corner.
+      ['   ┌───┐', ' ┌─┤   │', ' │ │ a │', ' └►│   │', '   └───┘'].join('\n'),
     )
     expect(measureSample('flowchart TD\n  n0["a"]\n  n0 --> n0')).toMatchObject(
       {
