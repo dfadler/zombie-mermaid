@@ -1093,8 +1093,9 @@ function hasReciprocalPartner(graph: AsciiGraph, edge: AsciiEdge): boolean {
 /**
  * #1284: a straight vertical reciprocal pair (`A --> B` + `B --> A`, one
  * grid column) keeps its single column, but the two strokes are drawn apart:
- * the down edge one cell right of the column centre (+1), the up edge one
- * cell left (-1). The labels then sit beside their own stroke. Returns 0 -
+ * the edge declared first one cell left of the column centre (-1), the other
+ * one cell right (+1), as mermaid@12.3.0 orders them. The labels then sit
+ * beside their own stroke. Returns 0 -
  * the strokes stay on the centre - unless the pair is straight and vertical,
  * both boxes are wide enough to hold two strokes, and every label has free
  * cells beside its stroke.
@@ -1113,9 +1114,12 @@ function strokeShiftFor(
   // A pair that shares its port with other edges is spread by `portShifts`.
   const generic = portShifts(graph)
   if (generic.has(edge) || generic.has(partner)) return 0
+  // mermaid@12.3.0 has the edge declared first on the left, whichever way it
+  // points (`B --> A` then `A --> B`: x 66 and x 110, in TD and in BT).
+  const first = graph.edges.find((e) => e === edge || e === partner)
   for (const e of [edge, partner]) {
     if (e.text.length === 0) continue
-    const side = e.path[1]!.y > e.path[0]!.y ? 'right' : 'left'
+    const side = e === first ? 'left' : 'right'
     const beside = besideStroke(
       // #3295: a pair along a wall-start exit has its labels in the gap.
       wallGapSpot(graph, e)?.spot ??
@@ -1123,9 +1127,9 @@ function strokeShiftFor(
       gridToDrawingCoord(graph, e.path[0]!).x + (side === 'right' ? 1 : -1),
       side,
     )
-    if (!besideFree(graph, e, beside, labelAware)) return 0
+    if (!besideFree(graph, e, beside, labelAware, 1, true)) return 0
   }
-  return edge.path[1]!.y > edge.path[0]!.y ? 1 : -1
+  return edge === first ? -1 : 1
 }
 
 function verticalPairPartner(

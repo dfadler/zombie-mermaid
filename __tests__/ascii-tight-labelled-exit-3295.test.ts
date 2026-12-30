@@ -159,7 +159,8 @@ describe('a labelled vertical exit starts on the wall with the line on both side
 
     // mermaid@12.3.0, `S -->|one<br/>two| C` + `C -->|back<br/>edge| S`: two
     // strokes, `[82,135] ... [90,263]` and `[134,263] ... [142,135]`, labels at
-    // (82, 199) and (142, 199): side by side, one height, each on its own.
+    // (82, 199) and (142, 199): side by side, one height, each on its own, the
+    // edge declared first on the left.
     for (const dir of ['TD', 'BT']) {
       it(`${dir}: an exit and the edge back have their labels on the same rows, each beside its own stroke ${mode} a layout provider`, () => {
         const lines = render(
@@ -167,13 +168,13 @@ describe('a labelled vertical exit starts on the wall with the line on both side
           hints,
         )
         const at = lines.findIndex((l) => l.includes('one'))
-        expect(lines[at]!.trim()).toBe('back │ │ one')
-        expect(lines[at + 1]!.trim()).toBe('edge │ │ two')
+        expect(lines[at]!.trim()).toBe('one │ │ back')
+        expect(lines[at + 1]!.trim()).toBe('two │ │ edge')
         expect(lines[at - 1]!.trim()).toBe('│ │')
         expect(lines[at + 2]!.trim()).toBe('│ │')
         // The exit leaves the wall on its own stroke: the tee is over it.
-        const wall = lines.findIndex((l) => /^[└┌]─+┼─[┬┴]─+[┘┐]$/.test(l))
-        expect(lines[wall]!.search(/[┬┴]/)).toBe(lines[at]!.lastIndexOf('│'))
+        const wall = lines.findIndex((l) => /^[└┌]─+[┬┴]─┼─+[┘┐]$/.test(l))
+        expect(lines[wall]!.search(/[┬┴]/)).toBe(lines[at]!.indexOf('│'))
         // Nothing of either label is on the wall or inside the frame.
         for (const l of lines) {
           if (/[┌└│].*(back|edge|one|two).*[┐┘│]$/.test(l))
@@ -181,6 +182,19 @@ describe('a labelled vertical exit starts on the wall with the line on both side
         }
       })
     }
+
+    // mermaid@12.3.0 with the edge back declared first: `C --> S` at x 82,
+    // `S --> C` at x 142, in TD and in BT.
+    it(`the edge back is on the left when it is declared first ${mode} a layout provider`, () => {
+      const lines = render(
+        'flowchart TD\n  subgraph S\n    a\n  end\n  C -->|back<br/>edge| S\n  S -->|one<br/>two| C\n',
+        hints,
+      )
+      const at = lines.findIndex((l) => l.includes('one'))
+      expect(lines[at]!.trim()).toBe('back │ │ one')
+      expect(lines[at + 1]!.trim()).toBe('edge │ │ two')
+      expect(lines.some((l) => /^└─+┼─┬─+┘$/.test(l))).toBe(true)
+    })
 
     // A third edge spreads the three over ports, so the pair is not drawn as
     // two shifted strokes: each label still keeps to its own side.
@@ -202,12 +216,12 @@ describe('a labelled vertical exit starts on the wall with the line on both side
         hints,
       )
       const wall = lines.findIndex((l) => l.startsWith('└'))
-      expect(lines[wall]).toMatch(/^└─+┼─┬─+┘$/)
+      expect(lines[wall]).toMatch(/^└─+┬─┼─+┘$/)
       expect(lines.slice(wall + 1, wall + 5).map((l) => l.trim())).toEqual([
         '│ │',
-        'y │ │',
+        '│ │ y',
         '│ │',
-        '│ ▼',
+        '▼ │',
       ])
     })
 
@@ -219,10 +233,10 @@ describe('a labelled vertical exit starts on the wall with the line on both side
       const wall = lines.findIndex((l) => l.startsWith('└'))
       expect(lines.slice(wall + 1, wall + 6).map((l) => l.trim())).toEqual([
         '│ │',
-        'back │ │ a long label',
-        'edge │ │',
+        'a long label │ │ back',
+        '│ │ edge',
         '│ │',
-        '│ ▼',
+        '▼ │',
       ])
     })
 

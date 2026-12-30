@@ -2,8 +2,10 @@
  * #1284: the two edges of a straight vertical reciprocal pair
  * (`A -->|x| B` + `B -->|y| A`) used to share one stroke, with both labels
  * drawn on it (`┼` / `y` / `│`). Each edge now has its own stroke, one cell
- * either side of the column centre (down edge right, up edge left), and its
- * label sits beside it, one blank cell clear.
+ * either side of the column centre (the edge declared first on the left, as
+ * mermaid@12.3.0 orders them: `A --> B` at x 66, `B --> A` at x 110), and its
+ * label sits beside it, one blank cell clear. Every pair here declares the
+ * down edge first.
  *
  * The row stays where #530 put it (see ascii-state-bidirectional-label-swap-530).
  */
@@ -45,8 +47,25 @@ B -->|y| A`
 
   it('draws two strokes one blank column apart', () => {
     const { up, down } = strokes(render(PAIR))
-    expect(down - up).toBe(2)
+    expect(up - down).toBe(2)
   })
+
+  // mermaid@12.3.0: `B --> A` declared first is at x 66 and `A --> B` at x 110
+  // (A above B), in TD and in BT: the side follows the declaration, not the
+  // direction.
+  it.each(['TD', 'BT'])(
+    'puts the edge declared first on the left when it points up (%s)',
+    (dir) => {
+      const lines = render(`graph ${dir}\nA\nB\nB -->|two| A\nA -->|one| B`)
+      const col = (t: string): number =>
+        lines.find((l) => l.includes(t))!.indexOf(t)
+      expect(col('two')).toBeLessThan(col('one'))
+      const { up, down } = strokes(lines)
+      expect(Math.abs(up - down)).toBe(2)
+      expect(col('two')).toBeLessThan(Math.min(up, down))
+      expect(col('one')).toBeGreaterThan(Math.max(up, down))
+    },
+  )
 
   it('keeps both strokes unbroken on every row between the two nodes', () => {
     const lines = render(PAIR)
@@ -91,15 +110,14 @@ B -->|y| A`
       expect(lines[row]![down]).toBe('│')
     }
     const cancel = lines.find((l) => l.includes('cancel'))!
-    expect(cancel.indexOf('cancel') + 'cancel'.length).toBeLessThan(up)
-    expect(
-      lines.find((l) => l.includes('start'))!.indexOf('start'),
-    ).toBeGreaterThan(down)
+    expect(cancel.indexOf('cancel')).toBeGreaterThan(up)
+    const start = lines.find((l) => l.includes('start'))!
+    expect(start.indexOf('start') + 'start'.length).toBeLessThan(down)
   })
 
   it('draws the strokes apart for an unlabelled pair too', () => {
     const { up, down } = strokes(render('graph TD\nA --> B\nB --> A'))
-    expect(down - up).toBe(2)
+    expect(up - down).toBe(2)
   })
 
   it('keeps both strokes and the title whole between two frames (the issue repro)', () => {
@@ -121,19 +139,16 @@ B -->|y| A`)
     expect(lines.some((l) => l.includes('Two'))).toBe(true)
   })
 
-  it('fits a long up-edge label whole beside its stroke by widening the channel', () => {
-    // A label wider than the default room left of the stroke: the pair's
-    // channel is widened for it (edge-routing.ts, #1284), so the label lands
-    // whole beside the stroke, never clipped at the canvas edge and never
-    // cutting through the stroke.
+  it('fits a long up-edge label whole beside its stroke', () => {
+    // A long label on the edge declared second: it lands whole to the right
+    // of its stroke, never clipped and never cutting through the stroke.
     const label = 'cancel the whole thing'
     const lines = render(`stateDiagram-v2
   Idle --> Active : start
   Active --> Idle : ${label}`)
     const col = strokeColumn(lines)
     const start = lines.find((l) => l.includes(label))!.indexOf(label)
-    expect(start).toBeGreaterThanOrEqual(0)
-    expect(start + label.length).toBeLessThan(col)
+    expect(start).toBeGreaterThan(col)
   })
 
   it('puts a lone labelled down edge on its stroke (#1408 option C)', () => {
@@ -177,7 +192,7 @@ B -->|res| A`)
 A --> B
 B -->|y| A`)
     const { up, down } = strokes(lines)
-    expect(down - up).toBe(2)
+    expect(up - down).toBe(2)
     expect(lines.find((l) => l.includes('y'))!.indexOf('y')).toBe(up)
   })
 
@@ -190,7 +205,7 @@ B -->|y| A`)
 ${first}
 B -->|y| A`)
     const { up, down } = strokes(lines)
-    expect(down - up).toBe(2)
+    expect(up - down).toBe(2)
   })
 
   it('draws two strokes through nested frames without a label on a frame glyph', () => {
@@ -206,7 +221,7 @@ end
 A -->|x| B
 B -->|y| A`)
     const { up, down, upRow, downRow } = strokes(lines)
-    expect(down - up).toBe(2)
+    expect(up - down).toBe(2)
     for (let row = upRow + 1; row < downRow; row++) {
       expect(lines[row]![up], `row ${row}: ${lines[row]}`).toMatch(/[│┼y]/)
       expect(lines[row]![down], `row ${row}: ${lines[row]}`).toMatch(/[│┼x]/)

@@ -460,7 +460,7 @@
       "source": "this renderer's own output, accepted once when the test was written",
       "owner": "__tests__/ascii-tight-labelled-exit-3295.test.ts",
       "mermaid": "12.3.0",
-      "verdict": "each labelled cluster exit starts on the cluster's border with its label mid-stroke, line on both sides, as mermaid@12.3.0's points and label centres have it (S -->|x| C: [112,135] [112,239], label (112,187)); a pair's labels are side by side at one height as in mermaid, but the exit is drawn right of the edge back where mermaid has it left (the #1284 side rule); the SVG snapshots only pin this renderer's output"
+      "verdict": "each labelled cluster exit starts on the cluster's border with its label mid-stroke, line on both sides, as mermaid@12.3.0's points and label centres have it (S -->|x| C: [112,135] [112,239], label (112,187)); a pair's labels are side by side at one height with the edge declared first on the left, as in mermaid (exit at x 82, edge back at x 142); the SVG snapshots only pin this renderer's output"
     },
     {
       "paths": ["__tests__/__snapshots__/svg-terminal-jogs-3233.test.ts.snap"],
