@@ -1,19 +1,21 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > BT 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌─────────┐
-│    S    │
-│         │
-│         │
-│   ┌───┐ │
-│   │   │ │
-│ ┌─┴─┐ │y│
-│ │   │ │x│
-│ │ a │◄┘ │
-│ │   │   │
-│ └───┘   │
-│         │
-└─────────┘"
+"┌──────────────┐
+│       S      │
+│              │
+│              │
+│        ┌───┐ │
+│ ┌─────►│   │ │
+│ │      │   │ │
+│ │   ┌─►│   │ │
+│ y   x  │ a │ │
+│ │   └──┤   │ │
+│ │      │   │ │
+│ └──────┤   │ │
+│        └───┘ │
+│              │
+└──────────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > BT 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -90,49 +92,51 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > BT 2 labelled loo
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > BT 2 loops in nested frames, with an outside edge: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌─────────────┐
-│      O      │
-│             │
-│             │
-│ ┌─────────┐ │
-│ │    I    │ │
-│ │         │ │
-│ │         │ │
-│ │   ┌───┐ │ │
-│ │   │   │ │ │
-│ │ ┌─┴─┐ │y│ │
-│ │ │   │ │x│ │
-│ │ │ a │◄┘ │ │
-│ │ │   │   │ │
-│ │ └───┘   │ │
-│ │   ▲     │ │
-│ └───┼─────┘ │
-│     │       │
-│     │       │
-│     │       │
-│     │       │
-│     │       │
-│     │       │
-│     │       │
-│   ┌─┴─┐     │
-│   │   │     │
-│   │ b │     │
-│   │   │     │
-│   └───┘     │
-│     ▲       │
-└─────┼───────┘
-      │        
-      │        
-      │        
-      │        
-      │        
-      │        
-      │        
-    ┌─┴─┐      
-    │   │      
-    │ c │      
-    │   │      
-    └───┘      "
+"┌──────────────────┐
+│         O        │
+│                  │
+│                  │
+│ ┌──────────────┐ │
+│ │       I      │ │
+│ │              │ │
+│ │              │ │
+│ │        ┌───┐ │ │
+│ │ ┌─────►│   │ │ │
+│ │ │      │   │ │ │
+│ │ │   ┌─►│   │ │ │
+│ │ y   x  │ a │ │ │
+│ │ │   └──┤   │ │ │
+│ │ │      │   │ │ │
+│ │ └──────┤   │ │ │
+│ │        └───┘ │ │
+│ │          ▲   │ │
+│ └──────────┼───┘ │
+│            │     │
+│            │     │
+│            │     │
+│            │     │
+│            │     │
+│            │     │
+│            │     │
+│          ┌─┴─┐   │
+│          │   │   │
+│          │ b │   │
+│          │   │   │
+│          └───┘   │
+│            ▲     │
+└────────────┼─────┘
+             │      
+             │      
+             │      
+             │      
+             │      
+             │      
+             │      
+           ┌─┴─┐    
+           │   │    
+           │ c │    
+           │   │    
+           └───┘    "
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > BT 2 loops in nested frames, with an outside edge: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -253,19 +257,21 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > BT 2 loops in nes
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > BT 2 loops on a decision: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌──────────┐
-│     S    │
-│          │
-│          │
-│    ┌───┐ │
-│    │   │ │
-│   ╱╲   │ │
-│  ╱  ╲  │ │
-│ < x  >◄┘ │
-│  ╲  ╱    │
-│   ╲╱     │
-│          │
-└──────────┘"
+"┌────────────┐
+│      S     │
+│            │
+│            │
+│       ╱╲   │
+│       ╱╲   │
+│ ┌───►╱  ╲  │
+│ │ ┌─►╱  ╲  │
+│ │ │ < x  > │
+│ │ └──╲  ╱  │
+│ └────╲  ╱  │
+│       ╲╱   │
+│       ╲╱   │
+│            │
+└────────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > BT 2 loops on a decision: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -334,19 +340,21 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > BT 2 loops on a d
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > BT 2 loops, lone member: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌─────────┐
-│    S    │
-│         │
-│         │
-│   ┌───┐ │
-│   │   │ │
-│ ┌─┴─┐ │ │
-│ │   │ │ │
-│ │ a │◄┘ │
-│ │   │   │
-│ └───┘   │
-│         │
-└─────────┘"
+"┌───────────┐
+│     S     │
+│           │
+│           │
+│     ┌───┐ │
+│ ┌──►│   │ │
+│ │   │   │ │
+│ │ ┌►│   │ │
+│ │ │ │ a │ │
+│ │ └─┤   │ │
+│ │   │   │ │
+│ └───┤   │ │
+│     └───┘ │
+│           │
+└───────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > BT 2 loops, lone member: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -415,29 +423,31 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > BT 2 loops, lone 
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > BT 2 loops, with a neighbour and an edge: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌─────────┐
-│    S    │
-│         │
-│         │
-│   ┌───┐ │
-│   │   │ │
-│ ┌─┴─┐ │ │
-│ │   │ │ │
-│ │ b │◄┘ │
-│ │   │   │
-│ └───┘   │
-│   ▲     │
-│   │     │
-│   │     │
-│   │     │
-│   │     │
-│ ┌─┴─┐   │
-│ │   │   │
-│ │ a │   │
-│ │   │   │
-│ └───┘   │
-│         │
-└─────────┘"
+"┌───────────┐
+│     S     │
+│           │
+│           │
+│     ┌───┐ │
+│ ┌──►│   │ │
+│ │   │   │ │
+│ │ ┌►│   │ │
+│ │ │ │ b │ │
+│ │ └─┤   │ │
+│ │   │   │ │
+│ └───┤   │ │
+│     └───┘ │
+│       ▲   │
+│       │   │
+│       │   │
+│       │   │
+│       │   │
+│     ┌─┴─┐ │
+│     │   │ │
+│     │ a │ │
+│     │   │ │
+│     └───┘ │
+│           │
+└───────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > BT 2 loops, with a neighbour and an edge: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -521,19 +531,25 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > BT 2 loops, with 
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > BT 3 loops, lone member: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌─────────┐
-│    S    │
-│         │
-│         │
-│   ┌───┐ │
-│   │   │ │
-│ ┌─┴─┐ │ │
-│ │   │ │ │
-│ │ a │◄┘ │
-│ │   │   │
-│ └───┘   │
-│         │
-└─────────┘"
+"┌─────────────┐
+│      S      │
+│             │
+│             │
+│       ┌───┐ │
+│ ┌────►│   │ │
+│ │     │   │ │
+│ │ ┌──►│   │ │
+│ │ │   │   │ │
+│ │ │ ┌►│   │ │
+│ │ │ │ │ a │ │
+│ │ │ └─┤   │ │
+│ │ │   │   │ │
+│ │ └───┤   │ │
+│ │     │   │ │
+│ └─────┤   │ │
+│       └───┘ │
+│             │
+└─────────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > BT 3 loops, lone member: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -607,19 +623,21 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > BT 3 loops, lone 
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > LR 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌─────────┐
-│    S    │
-│         │
-│         │
-│ ┌───┐   │
-│ │   │   │
-│ │ a ├─┐ │
-│ │   │ │ │
-│ └───┘ │ │
-│   ▲x  │ │
-│   └───┘ │
-│         │
-└─────────┘"
+"┌───────────┐
+│     S     │
+│           │
+│           │
+│  ┌──y──┐  │
+│  │     │  │
+│  │ ┌x┐ │  │
+│  │ │ ▼ ▼  │
+│ ┌┴─┴────┐ │
+│ │       │ │
+│ │   a   │ │
+│ │       │ │
+│ └───────┘ │
+│           │
+└───────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > LR 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -696,25 +714,27 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > LR 2 labelled loo
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > LR 2 loops in nested frames, with an outside edge: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"        ┌─────────────────────┐
-        │          O          │
-        │                     │
-        │                     │
-        │         ┌─────────┐ │
-        │         │    I    │ │
-        │         │         │ │
-        │         │         │ │
-┌───┐   │ ┌───┐   │ ┌───┐   │ │
-│   │   │ │   │   │ │   │   │ │
-│ c ├───┼►│ b ├───┼►│ a ├─┐ │ │
-│   │   │ │   │   │ │   │ │ │ │
-└───┘   │ └───┘   │ └───┘ │ │ │
-        │         │   ▲x  │ │ │
-        │         │   └───┘ │ │
-        │         │         │ │
-        │         └─────────┘ │
-        │                     │
-        └─────────────────────┘"
+"        ┌───────────────────────┐
+        │           O           │
+        │                       │
+        │                       │
+        │         ┌───────────┐ │
+        │         │     I     │ │
+        │         │           │ │
+        │         │           │ │
+        │         │  ┌──y──┐  │ │
+        │         │  │     │  │ │
+        │         │  │ ┌x┐ │  │ │
+        │         │  │ │ ▼ ▼  │ │
+┌───┐   │ ┌───┐   │ ┌┴─┴────┐ │ │
+│   │   │ │   │   │ │       │ │ │
+│ c ├───┼►│ b ├───┼►│   a   │ │ │
+│   │   │ │   │   │ │       │ │ │
+└───┘   │ └───┘   │ └───────┘ │ │
+        │         │           │ │
+        │         └───────────┘ │
+        │                       │
+        └───────────────────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > LR 2 loops in nested frames, with an outside edge: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -811,19 +831,21 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > LR 2 loops in nes
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > LR 2 loops on a decision: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌──────────┐
-│     S    │
-│          │
-│          │
-│   ╱╲     │
-│  ╱  ╲    │
-│ < x  >─┐ │
-│  ╲  ╱  │ │
-│   ╲╱   │ │
-│    ▲   │ │
-│    └───┘ │
-│          │
-└──────────┘"
+"┌───────────┐
+│     S     │
+│           │
+│           │
+│   ┌───┐   │
+│   │   │   │
+│   │┌─┐│   │
+│   ││ ▼│   │
+│   │╱─╲▼   │
+│   ╱   ╲   │
+│ <   x   > │
+│   ╲   ╱   │
+│    ╲─╱    │
+│           │
+└───────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > LR 2 loops on a decision: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -892,19 +914,21 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > LR 2 loops on a d
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > LR 2 loops, lone member: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌─────────┐
-│    S    │
-│         │
-│         │
-│ ┌───┐   │
-│ │   │   │
-│ │ a ├─┐ │
-│ │   │ │ │
-│ └───┘ │ │
-│   ▲   │ │
-│   └───┘ │
-│         │
-└─────────┘"
+"┌───────────┐
+│     S     │
+│           │
+│           │
+│  ┌─────┐  │
+│  │     │  │
+│  │ ┌─┐ │  │
+│  │ │ ▼ ▼  │
+│ ┌┴─┴────┐ │
+│ │       │ │
+│ │   a   │ │
+│ │       │ │
+│ └───────┘ │
+│           │
+└───────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > LR 2 loops, lone member: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -973,19 +997,21 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > LR 2 loops, lone 
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > LR 2 loops, with a neighbour and an edge: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌───────────────────┐
-│         S         │
-│                   │
-│                   │
-│ ┌───┐     ┌───┐   │
-│ │   │     │   │   │
-│ │ a ├────►│ b ├─┐ │
-│ │   │     │   │ │ │
-│ └───┘     └───┘ │ │
-│             ▲   │ │
-│             └───┘ │
-│                   │
-└───────────────────┘"
+"┌─────────────────────┐
+│          S          │
+│                     │
+│                     │
+│            ┌─────┐  │
+│            │     │  │
+│            │ ┌─┐ │  │
+│            │ │ ▼ ▼  │
+│ ┌───┐     ┌┴─┴────┐ │
+│ │   │     │       │ │
+│ │ a ├────►│   b   │ │
+│ │   │     │       │ │
+│ └───┘     └───────┘ │
+│                     │
+└─────────────────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > LR 2 loops, with a neighbour and an edge: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -1059,19 +1085,23 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > LR 2 loops, with 
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > LR 3 loops, lone member: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌─────────┐
-│    S    │
-│         │
-│         │
-│ ┌───┐   │
-│ │   │   │
-│ │ a ├─┐ │
-│ │   │ │ │
-│ └───┘ │ │
-│   ▲   │ │
-│   └───┘ │
-│         │
-└─────────┘"
+"┌───────────────┐
+│       S       │
+│               │
+│               │
+│  ┌─────────┐  │
+│  │         │  │
+│  │ ┌─────┐ │  │
+│  │ │     │ │  │
+│  │ │ ┌─┐ │ │  │
+│  │ │ │ ▼ ▼ ▼  │
+│ ┌┴─┴─┴──────┐ │
+│ │           │ │
+│ │     a     │ │
+│ │           │ │
+│ └───────────┘ │
+│               │
+└───────────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > LR 3 loops, lone member: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -1143,19 +1173,21 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > LR 3 loops, lone 
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > RL 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌─────────┐
-│    S    │
-│         │
-│         │
-│   ┌───┐ │
-│   │   │ │
-│ ┌─┤ a │ │
-│ │ │   │ │
-│ │ └───┘ │
-│ │  x▲   │
-│ └───┘   │
-│         │
-└─────────┘"
+"┌───────────┐
+│     S     │
+│           │
+│           │
+│  ┌──y──┐  │
+│  │     │  │
+│  │ ┌x┐ │  │
+│  ▼ ▼ │ │  │
+│ ┌────┴─┴┐ │
+│ │       │ │
+│ │   a   │ │
+│ │       │ │
+│ └───────┘ │
+│           │
+└───────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > RL 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -1232,25 +1264,27 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > RL 2 labelled loo
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > RL 2 loops in nested frames, with an outside edge: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌─────────────────────┐        
-│          O          │        
-│                     │        
-│                     │        
-│ ┌─────────┐         │        
-│ │    I    │         │        
-│ │         │         │        
-│ │         │         │        
-│ │   ┌───┐ │   ┌───┐ │   ┌───┐
-│ │   │   │ │   │   │ │   │   │
-│ │ ┌─┤ a │◄┼───┤ b │◄┼───┤ c │
-│ │ │ │   │ │   │   │ │   │   │
-│ │ │ └───┘ │   └───┘ │   └───┘
-│ │ │  x▲   │         │        
-│ │ └───┘   │         │        
-│ │         │         │        
-│ └─────────┘         │        
-│                     │        
-└─────────────────────┘        "
+"┌───────────────────────┐        
+│           O           │        
+│                       │        
+│                       │        
+│ ┌───────────┐         │        
+│ │     I     │         │        
+│ │           │         │        
+│ │           │         │        
+│ │  ┌──y──┐  │         │        
+│ │  │     │  │         │        
+│ │  │ ┌x┐ │  │         │        
+│ │  ▼ ▼ │ │  │         │        
+│ │ ┌────┴─┴┐ │   ┌───┐ │   ┌───┐
+│ │ │       │ │   │   │ │   │   │
+│ │ │   a   │◄┼───┤ b │◄┼───┤ c │
+│ │ │       │ │   │   │ │   │   │
+│ │ └───────┘ │   └───┘ │   └───┘
+│ │           │         │        
+│ └───────────┘         │        
+│                       │        
+└───────────────────────┘        "
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > RL 2 loops in nested frames, with an outside edge: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -1347,19 +1381,21 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > RL 2 loops in nes
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > RL 2 loops on a decision: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌──────────┐
-│    S     │
-│          │
-│          │
-│     ╱╲   │
-│    ╱  ╲  │
-│ ┌─< x  > │
-│ │  ╲  ╱  │
-│ │   ╲╱   │
-│ │   ▲    │
-│ └───┘    │
-│          │
-└──────────┘"
+"┌───────────┐
+│     S     │
+│           │
+│           │
+│   ┌───┐   │
+│   │   │   │
+│   │┌─┐│   │
+│   │▼ ││   │
+│   ▼╱─╲│   │
+│   ╱   ╲   │
+│ <   x   > │
+│   ╲   ╱   │
+│    ╲─╱    │
+│           │
+└───────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > RL 2 loops on a decision: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -1428,19 +1464,21 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > RL 2 loops on a d
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > RL 2 loops, lone member: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌─────────┐
-│    S    │
-│         │
-│         │
-│   ┌───┐ │
-│   │   │ │
-│ ┌─┤ a │ │
-│ │ │   │ │
-│ │ └───┘ │
-│ │   ▲   │
-│ └───┘   │
-│         │
-└─────────┘"
+"┌───────────┐
+│     S     │
+│           │
+│           │
+│  ┌─────┐  │
+│  │     │  │
+│  │ ┌─┐ │  │
+│  ▼ ▼ │ │  │
+│ ┌────┴─┴┐ │
+│ │       │ │
+│ │   a   │ │
+│ │       │ │
+│ └───────┘ │
+│           │
+└───────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > RL 2 loops, lone member: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -1509,19 +1547,21 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > RL 2 loops, lone 
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > RL 2 loops, with a neighbour and an edge: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌───────────────────┐
-│         S         │
-│                   │
-│                   │
-│   ┌───┐     ┌───┐ │
-│   │   │     │   │ │
-│ ┌─┤ b │◄────┤ a │ │
-│ │ │   │     │   │ │
-│ │ └───┘     └───┘ │
-│ │   ▲             │
-│ └───┘             │
-│                   │
-└───────────────────┘"
+"┌─────────────────────┐
+│          S          │
+│                     │
+│                     │
+│  ┌─────┐            │
+│  │     │            │
+│  │ ┌─┐ │            │
+│  ▼ ▼ │ │            │
+│ ┌────┴─┴┐     ┌───┐ │
+│ │       │     │   │ │
+│ │   b   │◄────┤ a │ │
+│ │       │     │   │ │
+│ └───────┘     └───┘ │
+│                     │
+└─────────────────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > RL 2 loops, with a neighbour and an edge: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -1595,19 +1635,23 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > RL 2 loops, with 
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > RL 3 loops, lone member: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌─────────┐
-│    S    │
-│         │
-│         │
-│   ┌───┐ │
-│   │   │ │
-│ ┌─┤ a │ │
-│ │ │   │ │
-│ │ └───┘ │
-│ │   ▲   │
-│ └───┘   │
-│         │
-└─────────┘"
+"┌───────────────┐
+│       S       │
+│               │
+│               │
+│  ┌─────────┐  │
+│  │         │  │
+│  │ ┌─────┐ │  │
+│  │ │     │ │  │
+│  │ │ ┌─┐ │ │  │
+│  ▼ ▼ ▼ │ │ │  │
+│ ┌──────┴─┴─┴┐ │
+│ │           │ │
+│ │     a     │ │
+│ │           │ │
+│ └───────────┘ │
+│               │
+└───────────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > RL 3 loops, lone member: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -1679,19 +1723,21 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > RL 3 loops, lone 
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > TD 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌─────────┐
-│    S    │
-│         │
-│         │
-│ ┌───┐   │
-│ │   │   │
-│ │ a │◄┐ │
-│ │   │ │x│
-│ └─┬─┘ │y│
-│   │   │ │
-│   └───┘ │
-│         │
-└─────────┘"
+"┌──────────────┐
+│       S      │
+│              │
+│              │
+│        ┌───┐ │
+│ ┌──────┤   │ │
+│ │      │   │ │
+│ │   ┌──┤   │ │
+│ y   x  │ a │ │
+│ │   └─►│   │ │
+│ │      │   │ │
+│ └─────►│   │ │
+│        └───┘ │
+│              │
+└──────────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > TD 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -1768,45 +1814,47 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > TD 2 labelled loo
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > TD 2 loops in nested frames, with an outside edge: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"    ┌───┐      
-    │   │      
-    │ c │      
-    │   │      
-    └─┬─┘      
-      │        
-      │        
-      │        
-      │        
-      │        
-┌─────┼───────┐
-│     │ O     │
-│     │       │
-│     ▼       │
-│   ┌───┐     │
-│   │   │     │
-│   │ b │     │
-│   │   │     │
-│   └─┬─┘     │
-│     │       │
-│     │       │
-│     │       │
-│     │       │
-│     │       │
-│ ┌───┼─────┐ │
-│ │   │ I   │ │
-│ │   │     │ │
-│ │   ▼     │ │
-│ │ ┌───┐   │ │
-│ │ │   │   │ │
-│ │ │ a │◄┐ │ │
-│ │ │   │ │x│ │
-│ │ └─┬─┘ │y│ │
-│ │   │   │ │ │
-│ │   └───┘ │ │
-│ │         │ │
-│ └─────────┘ │
-│             │
-└─────────────┘"
+"           ┌───┐    
+           │   │    
+           │ c │    
+           │   │    
+           └─┬─┘    
+             │      
+             │      
+             │      
+             │      
+             │      
+┌────────────┼─────┐
+│         O  │     │
+│            │     │
+│            ▼     │
+│          ┌───┐   │
+│          │   │   │
+│          │ b │   │
+│          │   │   │
+│          └─┬─┘   │
+│            │     │
+│            │     │
+│            │     │
+│            │     │
+│            │     │
+│ ┌──────────┼───┐ │
+│ │       I  │   │ │
+│ │          │   │ │
+│ │          ▼   │ │
+│ │        ┌───┐ │ │
+│ │ ┌──────┤   │ │ │
+│ │ │      │   │ │ │
+│ │ │   ┌──┤   │ │ │
+│ │ y   x  │ a │ │ │
+│ │ │   └─►│   │ │ │
+│ │ │      │   │ │ │
+│ │ └─────►│   │ │ │
+│ │        └───┘ │ │
+│ │              │ │
+│ └──────────────┘ │
+│                  │
+└──────────────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > TD 2 loops in nested frames, with an outside edge: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -1923,19 +1971,21 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > TD 2 loops in nes
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > TD 2 loops on a decision: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌──────────┐
-│     S    │
-│          │
-│          │
-│   ╱╲     │
-│  ╱  ╲    │
-│ < x  >◄┐ │
-│  ╲  ╱  │ │
-│   ╲╱   │ │
-│    │   │ │
-│    └───┘ │
-│          │
-└──────────┘"
+"┌────────────┐
+│      S     │
+│            │
+│            │
+│       ╱╲   │
+│       ╱╲   │
+│ ┌────╱  ╲  │
+│ │ ┌──╱  ╲  │
+│ │ │ < x  > │
+│ │ └─►╲  ╱  │
+│ └───►╲  ╱  │
+│       ╲╱   │
+│       ╲╱   │
+│            │
+└────────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > TD 2 loops on a decision: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -2004,19 +2054,21 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > TD 2 loops on a d
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > TD 2 loops, lone member: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌─────────┐
-│    S    │
-│         │
-│         │
-│ ┌───┐   │
-│ │   │   │
-│ │ a │◄┐ │
-│ │   │ │ │
-│ └─┬─┘ │ │
-│   │   │ │
-│   └───┘ │
-│         │
-└─────────┘"
+"┌───────────┐
+│     S     │
+│           │
+│           │
+│     ┌───┐ │
+│ ┌───┤   │ │
+│ │   │   │ │
+│ │ ┌─┤   │ │
+│ │ │ │ a │ │
+│ │ └►│   │ │
+│ │   │   │ │
+│ └──►│   │ │
+│     └───┘ │
+│           │
+└───────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > TD 2 loops, lone member: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -2085,29 +2137,31 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > TD 2 loops, lone 
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > TD 2 loops, with a neighbour and an edge: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌─────────┐
-│    S    │
-│         │
-│         │
-│ ┌───┐   │
-│ │   │   │
-│ │ a │   │
-│ │   │   │
-│ └─┬─┘   │
-│   │     │
-│   │     │
-│   │     │
-│   │     │
-│   ▼     │
-│ ┌───┐   │
-│ │   │   │
-│ │ b │◄┐ │
-│ │   │ │ │
-│ └─┬─┘ │ │
-│   │   │ │
-│   └───┘ │
-│         │
-└─────────┘"
+"┌───────────┐
+│     S     │
+│           │
+│           │
+│     ┌───┐ │
+│     │   │ │
+│     │ a │ │
+│     │   │ │
+│     └─┬─┘ │
+│       │   │
+│       │   │
+│       │   │
+│       │   │
+│       ▼   │
+│     ┌───┐ │
+│ ┌───┤   │ │
+│ │   │   │ │
+│ │ ┌─┤   │ │
+│ │ │ │ b │ │
+│ │ └►│   │ │
+│ │   │   │ │
+│ └──►│   │ │
+│     └───┘ │
+│           │
+└───────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > TD 2 loops, with a neighbour and an edge: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -2191,19 +2245,25 @@ exports[`duplicate self-loops inside a subgraph nest (#2913) > TD 2 loops, with 
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > TD 3 loops, lone member: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌─────────┐
-│    S    │
-│         │
-│         │
-│ ┌───┐   │
-│ │   │   │
-│ │ a │◄┐ │
-│ │   │ │ │
-│ └─┬─┘ │ │
-│   │   │ │
-│   └───┘ │
-│         │
-└─────────┘"
+"┌─────────────┐
+│      S      │
+│             │
+│             │
+│       ┌───┐ │
+│ ┌─────┤   │ │
+│ │     │   │ │
+│ │ ┌───┤   │ │
+│ │ │   │   │ │
+│ │ │ ┌─┤   │ │
+│ │ │ │ │ a │ │
+│ │ │ └►│   │ │
+│ │ │   │   │ │
+│ │ └──►│   │ │
+│ │     │   │ │
+│ └────►│   │ │
+│       └───┘ │
+│             │
+└─────────────┘"
 `;
 
 exports[`duplicate self-loops inside a subgraph nest (#2913) > TD 3 loops, lone member: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `

@@ -41,8 +41,9 @@ import {
   getNodeSubgraph,
   gridToDrawingCoord,
   requireGridCoord,
+  getEffectiveDirection,
 } from './grid.ts'
-import { splitLines } from './multiline-utils.ts'
+import { maxLineWidth, splitLines } from './multiline-utils.ts'
 import { displayWidth } from './display-width.ts'
 import {
   buildClusterExitRoute,
@@ -1834,16 +1835,34 @@ export function isPlainLeftHook(edge: AsciiEdge): boolean {
   )
 }
 
-/** A self-loop ELK draws as a hook over the top face, out of it and back into it (#2888). */
-function hintedLoopFace(
+/**
+ * The face a self-loop hooks out of and back into: ELK's (#2888), or with no
+ * layout hints the one mermaid@12.3.0 uses, the left face in a vertical flow
+ * and the top face in a horizontal one (#3364).
+ */
+export function hintedLoopFace(
   graph: AsciiGraph,
   edge: AsciiEdge,
 ): AsciiFace | undefined {
-  const h = graph.edgeHints?.get(edge)
+  if (edge.from !== edge.to) return undefined
+  if (!graph.edgeHints) {
+    const lr = getEffectiveDirection(graph, edge.from) === 'LR'
+    // The hook lies in the grid line beside that face. The grid may stand
+    // another node in that line (a node centred between two neighbours is half
+    // a node off their rows): no room for a hook there, so the loop keeps the
+    // grid's own route.
+    const c = requireGridCoord(edge.from)
+    const line = lr ? c.y - 1 : c.x - 1
+    const taken = graph.nodes.some((n) => {
+      const at = requireGridCoord(n)
+      const lo = lr ? at.y : at.x
+      return n !== edge.from && line >= lo && line <= lo + 2
+    })
+    return taken ? undefined : lr ? 'T' : 'L'
+  }
+  const h = graph.edgeHints.get(edge)
   // A diamond's apex is one cell, too narrow for a hook's two legs.
-  return edge.from === edge.to && h?.start.face === h?.end.face
-    ? h?.start.face
-    : undefined
+  return h?.start.face === h?.end.face ? h?.start.face : undefined
 }
 
 /**
@@ -1856,9 +1875,10 @@ export function loopNestOf(
 ): { index: number; count: number } {
   const face = hintedLoopFace(graph, edge)
   if (!face) return { index: 0, count: 1 }
+  // With no hints the loops nest in the order they were written.
   const span = (e: AsciiEdge): number => {
-    const h = graph.edgeHints!.get(e)!
-    return Math.abs(h.end.order - h.start.order)
+    const h = graph.edgeHints?.get(e)
+    return h ? Math.abs(h.end.order - h.start.order) : 0
   }
   const group = graph.edges
     .filter(
@@ -1877,7 +1897,10 @@ export function loopNestOf(
  * orientation, and RL and BT are flipped after drawing.
  */
 export function loopStartsLow(graph: AsciiGraph, edge: AsciiEdge): boolean {
-  const h = graph.edgeHints!.get(edge)!
+  const h = graph.edgeHints?.get(edge)
+  // No layout: mermaid's own order, out of the low cell and back into the
+  // next. A loop the layout gave no hint keeps the order it had (#2645).
+  if (!h) return !graph.edgeHints
   const flipped =
     graph.parsed?.direction ===
     (h.start.face === 'T' || h.start.face === 'B' ? 'RL' : 'BT')
@@ -2606,8 +2629,7 @@ function hintedZLane(graph: AsciiGraph, edge: AsciiEdge): boolean {
  * mermaid@12.3.0 draws such a duplicate pair one each side of the node.
  * `'margin'` when the far side is off the grid (a first column): the layout is
  * redone with a margin column.
- * Ceiling: the first Z, beside the source, is drawn on its gap's middle row
- * (`planJogRows`, port-offsets.ts, plans a six-point route's last Z only).
+ * `planJogRows` (port-offsets.ts) gives both of its Zs a bend row.
  */
 function farSideBackRoute(
   graph: AsciiGraph,
@@ -2944,6 +2966,39 @@ function reciprocalBackFaces(
   return undefined
 }
 
+/**
+ * #3295: a cluster's exit and the edge back from its target (`S --> C` +
+ * `C --> S`) in a horizontal flow, with `C` on the stand-in's row past the
+ * frame's flow-side wall and nothing between. mermaid@12.3.0 draws both
+ * between the wall and `C`'s facing side; whichever is routed second is a lane
+ * sibling here, which goes under the row and round the frame. Returns the
+ * faces of the stroke between the facing sides, or undefined for any other
+ * edge. port-offsets.ts gives each of the two its own row.
+ */
+function clusterPairFaces(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  dir: string,
+): [Direction, Direction] | undefined {
+  const sg = edge.clusterTarget ?? edge.clusterSource
+  const box = sg && clusterGridBox(sg)
+  if (dir !== 'LR' || !box || edge.clusterFan) return undefined
+  const [inner, outer] = edge.clusterTarget
+    ? [edge.to, edge.from]
+    : [edge.from, edge.to]
+  const [a, b] = [requireGridCoord(inner), requireGridCoord(outer)]
+  if (a.y !== b.y || b.x <= box.maxX) return undefined
+  const twin = graph.edges.some(
+    (o) =>
+      o !== edge &&
+      o.from === edge.to &&
+      o.to === edge.from &&
+      (edge.clusterTarget ? o.clusterSource : o.clusterTarget) === sg,
+  )
+  if (!twin) return undefined
+  return edge.clusterTarget ? [Left, Right] : [Right, Left]
+}
+
 export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
   exhaustedLaneEdges.delete(edge)
   edge.hintedFaces = false
@@ -3166,6 +3221,47 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
     edge.clusterEntered = false
   }
 
+  // #3295: a cluster's exit and the edge back are two strokes between the
+  // frame's flow-side wall and the facing side of the node beside it.
+  const pairFaces = clusterPairFaces(graph, edge, effectiveDir)
+  if (pairFaces) {
+    const path = [
+      gridCoordDirection(requireGridCoord(edge.from), pairFaces[0]),
+      gridCoordDirection(requireGridCoord(edge.to), pairFaces[1]),
+    ]
+    if (
+      interiorCellsClearOfNodes(graph, pathCells(path), [edge.from, edge.to])
+    ) {
+      ;[edge.startDir, edge.endDir] = pairFaces
+      edge.faceLane = false
+      edge.path = path
+      if (edge.text.length > 0) {
+        applyLabelLine(
+          graph,
+          edge,
+          [path[0]!, path[1]!],
+          displayWidth(edge.text),
+        )
+        // The edge back has its arrowhead on the wall, and the label is
+        // centred between the two faces, the stand-in's inside the frame: the
+        // gap holds the frame's padding and wall, the head, a stroke cell
+        // either side of the label and the partner's border as well.
+        if (edge.clusterTarget) {
+          const gap = path[1]!.x + 1
+          graph.columnWidth.set(
+            gap,
+            Math.max(
+              /* v8 ignore next -- the gap between two placed nodes has a width */
+              graph.columnWidth.get(gap) ?? 0,
+              maxLineWidth(edge.text) + 9,
+            ),
+          )
+        }
+      }
+      return
+    }
+  }
+
   // #2100: a back-edge beside its forward partner, when a skip edge needs the
   // bottom faces, is a second stroke between the facing side faces.
   // #2645: a loop on a dense pair's node is a hook over the top face, out of
@@ -3189,10 +3285,7 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
     const nest = loopNestOf(graph, edge)
     edge.loopNest = nest.count > 1 ? nest : undefined
     // ELK's order puts the start on the left cell and the end on the right (the old shape: right to left).
-    const [a, b] =
-      !graph.edgeHints?.has(edge) || !loopStartsLow(graph, edge)
-        ? [2, 1]
-        : [1, 2]
+    const [a, b] = loopStartsLow(graph, edge) ? [1, 2] : [2, 1]
     edge.path = [
       { x: c.x + a, y: c.y },
       { x: c.x + a, y: c.y - 1 },
@@ -4464,16 +4557,26 @@ function applyLabelLine(
     graph.config.graphDirection !== 'LR' &&
     (middleX === minX || middleX === maxX) &&
     p.indexOf(line[0]) > 0
+  // A lone left hook's label is drawn left of its vertical leg (draw-arrows.ts,
+  // #3158), and the leg stands two cells from its node (port-offsets.ts). In
+  // the first column the canvas grows to the left for the label; in a later
+  // one the gutter column holds it: a blank cell, the label, a blank cell, the
+  // leg and its two-cell run, so the label keeps clear of the node to its
+  // left, as mermaid@12.3.0 keeps it (#3363).
+  const besideHook =
+    isPlainLeftHook(edge) && minX > 0 && splitLines(edge.text).length === 1
   const need = crossesTrunk
     ? 2 * lenLabel + 5
-    : loopLeg
-      ? 2 * (lenLabel + 1) - (lenLabel % 2)
-      : zInGap
-        ? Math.max(
-            plain + 2,
-            Math.ceil((plain + 1.5) / Math.max(bend, 1 - bend)) - 1,
-          )
-        : plain
+    : besideHook
+      ? lenLabel + 5
+      : loopLeg
+        ? 2 * (lenLabel + 1) - (lenLabel % 2)
+        : zInGap
+          ? Math.max(
+              plain + 2,
+              Math.ceil((plain + 1.5) / Math.max(bend, 1 - bend)) - 1,
+            )
+          : plain
   // A vertical segment's label goes beside the stroke and needs the column's
   // own width, so only a horizontal one is exempt.
   const wideEnough =
@@ -4481,15 +4584,16 @@ function applyLabelLine(
     isNodeOccupiedColumn(graph, middleX) &&
     pairWidth === 0 &&
     calculateLineWidth(graph, line) >= need
-  if (!wideEnough) {
+  // A label wider than its layer's columns is centred on them all the same and
+  // makes its room in the gaps either side, not half way along the run (#3361).
+  const spilled = layerStretch(graph, edge, line, lenLabel, true)
+  if (!wideEnough && !spilled) {
     const current = graph.columnWidth.get(middleX) ?? 0
     graph.columnWidth.set(middleX, Math.max(current, need, pairWidth))
   }
 
-  edge.labelLine = layerStretch(graph, edge, line, lenLabel) ?? [
-    line[0],
-    line[1],
-  ]
+  edge.labelLine = spilled ??
+    layerStretch(graph, edge, line, lenLabel, false) ?? [line[0], line[1]]
 }
 
 /**
@@ -4497,16 +4601,20 @@ function applyLabelLine(
  * middle one, so it sits over that layer's nodes, not half way along the run.
  * The provider names a node of that layer (`AsciiEdgeHint.labelOver`); where a
  * horizontal run passes the node's three grid columns, the label line is the
- * stretch across them (a vertical run never spans three). Not where the label
- * is wider than the columns (mermaid widens the layer; widening a node's
- * column here would widen its box), nor where another edge crosses or shares
- * the stretch: the label stays centred on the run.
+ * stretch across them (a vertical run never spans three). Not where another
+ * edge crosses or shares the stretch: the label stays centred on the run.
+ *
+ * A label wider than the columns (`spill`) is still centred on them, as
+ * mermaid centres it on the layer, and its ends reach into the gap column on
+ * each side: those are widened, since widening a node's column would widen its
+ * box (#3361). The run has to pass both gap columns whole.
  */
 function layerStretch(
   graph: AsciiGraph,
   edge: AsciiEdge,
   line: [GridCoord, GridCoord],
   lenLabel: number,
+  spill: boolean,
 ): [GridCoord, GridCoord] | undefined {
   const over = graph.edgeHints?.get(edge)?.labelOver
   // The hint is a provider's: an id that names no placed node is ignored.
@@ -4518,11 +4626,14 @@ function layerStretch(
     { x: col, y },
     { x: col + 2, y },
   ]
-  if (
-    col < Math.min(line[0].x, line[1].x) ||
-    col + 2 > Math.max(line[0].x, line[1].x) ||
-    calculateLineWidth(graph, across) < lenLabel + 2
-  ) {
+  // Cells of the label and its stroke cell past the node's columns, per side.
+  const past = Math.ceil((lenLabel + 2 - calculateLineWidth(graph, across)) / 2)
+  // A run that ends in one of those gap columns ends on a corner there, drawn
+  // wherever `planJogRows` (port-offsets.ts) puts the bend: no room is known.
+  const pad = spill ? 2 : 0
+  const lo = Math.min(line[0].x, line[1].x)
+  const hi = Math.max(line[0].x, line[1].x)
+  if (col - pad < lo || col + 2 + pad > hi || past > 0 !== spill) {
     return undefined
   }
   const crossed = graph.edges.some(
@@ -4539,6 +4650,12 @@ function layerStretch(
       }),
   )
   if (crossed) return undefined
+  if (spill) {
+    // The run passes both gap columns, so each has a width already.
+    for (const gap of [col - 1, col + 3]) {
+      graph.columnWidth.set(gap, Math.max(graph.columnWidth.get(gap)!, past))
+    }
+  }
   return line[0].x < line[1].x ? across : [across[1], across[0]]
 }
 

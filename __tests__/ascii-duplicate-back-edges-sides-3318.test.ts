@@ -93,6 +93,15 @@ describe('duplicate back edges go round opposite sides of the node between them 
       expect(rows[dir === 'TD' ? node.bottom + 1 : node.top - 1]).toMatch(
         dir === 'TD' ? /└───┬───┘/ : /┌───┴───┐/,
       )
+      // The far-side route bends beside its source, past the run of `0`
+      // (mermaid@12.3.0: `A` at y 346, `0` at y 326, the source's face at 366),
+      // so `0` no longer crosses it: one `┼` is left, `0` over the stem of `Aa`.
+      const run = rows.findIndex((r) => /^ [└┌]─+[┤├]/.test(r))
+      const zero = at(out, '0').y
+      expect(run).toBeGreaterThan(-1)
+      expect(Math.sign(run - zero)).toBe(dir === 'TD' ? 1 : -1)
+      expect(Math.abs(run - zero)).toBeGreaterThan(1)
+      expect(out.match(/┼/g)).toHaveLength(1)
       expect(out).toMatchSnapshot('ascii')
       expect(renderMermaidSVG(seed45(dir))).toMatchSnapshot('svg')
     })
@@ -118,6 +127,9 @@ describe('duplicate back edges go round opposite sides of the node between them 
     const node = box(out, 'n3')
     expect(at(out, 'Aa').x).toBeLessThan(node.left)
     expect(at(out, 'A').x).toBeGreaterThan(node.right)
+    // mermaid@12.3.0: the far-side run at y 340, under the run of `0` at 320.
+    const far = out.split('\n').findIndex((r) => /├─+┘ *$/.test(r))
+    expect(far).toBeGreaterThan(at(out, '0').y + 1)
     expect(out).toMatchSnapshot('ascii')
     expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
   })
@@ -143,6 +155,10 @@ describe('duplicate back edges go round opposite sides of the node between them 
       expect(label.y).toBeGreaterThanOrEqual(node.top)
       expect(label.y).toBeLessThanOrEqual(node.bottom)
     }
+    // mermaid@12.3.0: the far-side run at y 360, under the run of `0` at 340.
+    const rows = out.split('\n')
+    const far = rows.findIndex((r) => /^ +└─+┤/.test(r))
+    expect(far).toBeGreaterThan(at(out, '0').y + 1)
     expect(out).toMatchSnapshot('ascii')
     expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
   })

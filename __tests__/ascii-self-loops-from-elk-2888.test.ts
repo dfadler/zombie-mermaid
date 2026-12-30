@@ -114,13 +114,14 @@ describe('self-loops take ELK’s faces (#2888)', () => {
         expect(lines[top + 2]!.charAt(corner)).toBe('└')
         expect(lines[top + 2]).toMatch(botRe)
       }
-      // The same loop in the grid's own routing is not this shape
-      expect(out).not.toBe(
-        draw(
-          `flowchart ${dir}\n  a --> n0{"decide"}\n  n0 --> n0\n  n0 --> b`,
-          false,
-        ),
-      )
+      // #3364: with no hints the loop is the same hook on the same slants
+      const bare = draw(
+        `flowchart ${dir}\n  a --> n0{"decide"}\n  n0 --> n0\n  n0 --> b`,
+        false,
+      ).split('\n')
+      const hook = (rows: string[]): string[] =>
+        rows.filter((l) => /[┌└]─|┌┐|[│▼]{2}/.test(l)).map((l) => l.trim())
+      expect(hook(bare)).toEqual(hook(lines))
     },
   )
 
@@ -144,14 +145,16 @@ describe('self-loops take ELK’s faces (#2888)', () => {
     },
   )
 
-  it('a loop inside a subgraph hooks out of the left face inside its frame in TD (#2913), and keeps the grid’s own routing with no hints', () => {
+  it('a loop inside a subgraph hooks out of the left face inside its frame in TD (#2913), with hints and without (#3364)', () => {
     const src = 'flowchart TD\n  subgraph s\n    a --> a\n  end'
     const out = draw(src)
-    expect(out).toContain('┌─┤ a │')
+    // #3363: the legs are on the face cells either side of the middle row.
+    expect(out).toContain('│ ┌─┤   │ │\n│ │ │ a │ │\n│ └►│   │ │')
     expect(
       out.split('\n').every((r) => r.length === out.split('\n')[0]!.length),
     ).toBe(true)
-    expect(draw(src, false)).not.toContain('┌─┤ a │')
+    // #3364: the same hook with no hints
+    expect(draw(src, false)).toBe(out)
   })
 
   it('a first-column loop beside a subgraph is not drawn inside its node (no margin column is made there)', () => {

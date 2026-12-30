@@ -735,14 +735,11 @@ export function withPortShifts<T>(graph: AsciiGraph, run: () => T): T {
 
 function computePortShifts(graph: AsciiGraph): Map<AsciiEdge, PortShift> {
   const result = new Map<AsciiEdge, PortShift>()
-  // #3158: a lone self-loop on a decision still gets its ends placed, on the
-  // two slants beside the vertex, not on the vertex row and the row below.
+  // #3158, #3363: a lone self-loop still gets its ends placed: on a decision's
+  // two slants beside the vertex, on a box's face cells either side of the
+  // centre, not on the grid cell's own rows (a box's border row).
   const [only] = graph.edges
-  if (
-    graph.edges.length < 2 &&
-    !(only?.from === only?.to && only?.from.shape === 'diamond')
-  )
-    return result
+  if (graph.edges.length < 2 && only?.from !== only?.to) return result
   const shiftedRun = (run: PortRun): ShiftedRun => ({
     axis: run.axis,
     line: run.line,
@@ -815,6 +812,36 @@ function computePortShifts(graph: AsciiGraph): Map<AsciiEdge, PortShift> {
       const end = clusterLaneEndShift(graph, edge)
       if (end && e) {
         result.set(edge, { start: 0, end, endRun: shiftedRun(e) })
+      }
+      // #3295: a cluster's exit and the edge back from its target, two
+      // straight strokes between the frame's wall and the facing side in a
+      // horizontal flow (`clusterPairFaces`, edge-routing.ts): each takes a
+      // row of its own, the edge declared first the upper one, as
+      // mermaid@12.3.0 orders them.
+      const frame = edge.clusterSource ?? edge.clusterTarget
+      const twin = graph.edges.find(
+        (o) =>
+          o.from === edge.to &&
+          o.to === edge.from &&
+          frame !== undefined &&
+          (edge.clusterSource ? o.clusterTarget : o.clusterSource) === frame,
+      )
+      if (
+        twin &&
+        s?.axis === 'h' &&
+        e &&
+        edge.path.length === 2 &&
+        twin.path.length === 2 &&
+        twin.path[0]!.y === edge.path[0]!.y
+      ) {
+        const by =
+          graph.edges.indexOf(edge) < graph.edges.indexOf(twin) ? -1 : 1
+        result.set(edge, {
+          start: by,
+          end: by,
+          startRun: shiftedRun(s),
+          endRun: shiftedRun(e),
+        })
       }
       continue
     }
@@ -1229,6 +1256,8 @@ export interface Jog {
   aim?: number
   /** A labelled stroke out of a decision in a vertical flow: its label sits on its own drop, so it may bend a row from its neighbours, as mermaid's do. */
   tight?: boolean
+  /** The first Z of a route round a node (#3318): it bends beside its source. */
+  leaving?: boolean
 }
 
 const spanOf = (j: Jog): [number, number] => [
@@ -1357,8 +1386,13 @@ function planJogRows(
   const gaps = new Map<number, Jog[]>()
   for (const edge of graph.edges) {
     // A lane ELK routes between faces (#2902) ends in a Z too: its last four points.
-    const at = edge.hintedLane && edge.path.length === 6 ? 2 : 0
-    const p = edge.path.slice(at)
+    // A route round the far side of a node (#3318) starts in one as well.
+    const last = edge.hintedLane && edge.path.length === 6 ? 2 : 0
+    for (const at of edge.farSideBack ? [0, last] : [last]) planZ(edge, at)
+  }
+  function planZ(edge: AsciiEdge, at: number): void {
+    const leaving = at === 0 && edge.farSideBack
+    const p = edge.path.slice(at, leaving ? 4 : undefined)
     if (
       p.length !== 4 ||
       p[0]![cross] !== p[1]![cross] ||
@@ -1370,7 +1404,7 @@ function planJogRows(
       edge.from === edge.to ||
       flowLaneOf(edge)
     ) {
-      continue
+      return
     }
     const shift = result.get(edge)
     const d = drawnPath(graph, edge, shift).slice(at)
@@ -1421,7 +1455,14 @@ function planJogRows(
       near: n[cross],
       far: f[cross],
       base: lineToDrawing(graph, p)[1]![main],
-      ...(bend === undefined ? {} : { want: forward ? bend : 1 - bend }),
+      // The Z out of the source bends beside it, under any stroke that
+      // arrives between it and the far column (mermaid@12.3.0: 20px out).
+      // The route runs against the flow, so its source is the gap's far side.
+      ...(leaving
+        ? { want: 1, leaving }
+        : bend === undefined
+          ? {}
+          : { want: forward ? bend : 1 - bend }),
       ...(!lr && edge.from.shape === 'diamond' && edge.text.length > 0
         ? { tight: true }
         : {}),
@@ -1491,6 +1532,12 @@ function planJogRows(
     const own = bestJogRows(jogs, lo, lo + Math.max(hi - lo, jogs.length - 1))
     const need = 2 * new Set(own).size + 3 + (lo - first - 1)
     const best = hi < lo ? undefined : bestJogRows(jogs, lo, hi)
+    // A Z out of its source has no arrowhead or label in this gap: where the
+    // rows it has already keep every jog clear of the others, it stays as wide.
+    const fits =
+      best !== undefined &&
+      jogs.some((j) => j.leaving) &&
+      jogCost(jogs, best, lo) < 1
     jogs.forEach((jog, i) => {
       const shift = result.get(jog.edge) ?? { start: 0, end: 0 }
       const points = shift.points ?? jog.edge.path.map(() => ({ x: 0, y: 0 }))
@@ -1499,7 +1546,7 @@ function planJogRows(
       result.set(jog.edge, {
         ...shift,
         points,
-        jogGap: { line: g, size: need },
+        ...(fits ? {} : { jogGap: { line: g, size: need } }),
       })
     })
   }
@@ -1982,12 +2029,12 @@ function allocateFaces(
   // #2645: a dense pair's loop is a hook centred over the top face, as
   // Mermaid draws it (its cells were placed about the grid cell's corner).
   const slantStops = new Map<FaceEnd, number>()
-  for (const [f, by0] of placed) {
+  for (const f of placed.keys()) {
     const geo = portGeometry(graph, f.run)
-    const hint = graph.edgeHints?.get(f.edge)
-    if (geo && hint && (isDenseHook(f.edge) || isLeftHook(f.edge))) {
-      // ELK's loop: out of the cell its order puts first, back into the other,
-      // as close to the centre as the face allows (a 5-wide box has three cells).
+    if (geo && (isDenseHook(f.edge) || isLeftHook(f.edge))) {
+      // The loop's hook: out of the cell ELK's order puts first (the low one
+      // with no hints, #3364), back into the other, as close to the centre as
+      // the face allows (a 5-wide box has three cells).
       const left = loopStartsLow(graph, f.edge) ? -1 : 1
       const room = Math.floor((geo.hi - geo.lo) / 2)
       // #2913: nested duplicates take the cells two apart round the centre,
@@ -2017,13 +2064,6 @@ function allocateFaces(
         Math.round((geo.lo + geo.hi) / 2 - geo.centre) +
           (f.role === 'S' ? left : -left) * k,
       )
-    } else if (geo && isDenseHook(f.edge)) {
-      placed.set(
-        f,
-        by0 +
-          Math.round((geo.lo + geo.hi) / 2 - geo.centre) +
-          (f.role === 'S' ? 2 : -2),
-      )
     }
   }
   applyOffsets(
@@ -2037,17 +2077,21 @@ function allocateFaces(
   // node, the inner hook's nearest it (one cell short of the arrowhead's).
   for (const f of placed.keys()) {
     const nest = f.edge.loopNest
-    if (!nest || f.role !== 'S') continue
     const left = dirEquals(f.edge.startDir, Left)
+    // #3363: a lone left hook's leg stands two cells from its node, as
+    // mermaid@12.3.0 draws it (a 20 px run), however wide its gutter column.
+    const lone = !nest && isLeftHook(f.edge)
+    if ((!nest && !lone) || f.role !== 'S') continue
     const at = f.edge.path[1]!
     const width = (left ? graph.columnWidth : graph.rowHeight).get(
       left ? at.x : at.y,
     )!
-    const by =
-      width -
-      nestInset(graph, f.edge.from) -
-      nestStride(graph, f.edge.from) * nest.index -
-      Math.floor(width / 2)
+    const by = nest
+      ? width -
+        nestInset(graph, f.edge.from) -
+        nestStride(graph, f.edge.from) * nest.index -
+        Math.floor(width / 2)
+      : Math.max(0, width - 3 - Math.floor(width / 2))
     if (by === 0) continue
     const shift = result.get(f.edge)!
     shift.points ??= f.edge.path.map(() => ({ x: 0, y: 0 }))

@@ -7,7 +7,8 @@
  *
  * The provider names a node of that layer (`AsciiEdgeHint.labelOver`) and the
  * label line becomes the stretch of the run across that node's columns, when
- * the label fits there and no other edge crosses it. Without a provider there
+ * no other edge crosses it (a label wider than the columns: #3361, its own
+ * test file). Without a provider there
  * is no hint and nothing changes. SVG has no analogue: its label positions
  * are ELK's own.
  */
