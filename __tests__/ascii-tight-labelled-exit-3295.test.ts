@@ -4,7 +4,8 @@
  * the wall. mermaid@12.3.0 starts the edge on the cluster's border (headless:
  * `[112,135] [112,239]`, the cluster's bottom wall to the target, label
  * mid-stroke). The exit now starts on the wall and the label sits beside the
- * stroke on the gap's one row. Without and with a layout provider.
+ * stroke on the gap's one row. A label of two or more lines gets a row per
+ * line in the gap instead. Without and with a layout provider.
  * (SVG has no analogue: its exits already start on the cluster border.)
  */
 import { describe, expect, it } from 'vitest'
@@ -73,15 +74,65 @@ describe('a labelled vertical exit with one row to its target starts on the wall
       }
     })
 
-    it(`a two-line label keeps the member start ${mode} a layout provider`, () => {
-      const lines = render(exit('TD', 'one<br/>two'), hints)
-      const out = lines.join('\n')
-      expect(out).toContain('one')
-      expect(out).toContain('two')
-      // One row cannot hold two lines: the stroke still leaves the member.
-      expect(lines.some((l) => /^│ └─+┬─+┘ │$/.test(l))).toBe(true)
+    // A label of two or more lines cannot sit beside the arrowhead: the gap
+    // grows (grid.ts) and the exit starts on the wall, the line showing on
+    // both sides of the label. mermaid@12.3.0, `one<br/>two`: the edge runs
+    // [112,135] [112,263] from the cluster's bottom wall (y 12 + 123), the
+    // label mid-stroke at (112, 199), line above and below it.
+    const LABELS: [string, string[]][] = [
+      ['one<br/>two', ['one', 'two']],
+      ['one<br/>two<br/>three', ['one', 'two', 'three']],
+      ['one<br/>two<br/>three<br/>four', ['one', 'two', 'three', 'four']],
+    ]
+    for (const [label, words] of LABELS) {
+      for (const paddingY of [3, 5]) {
+        it(`TD paddingY ${paddingY}: ${words.length} lines sit on the stroke below the wall ${mode} a layout provider`, () => {
+          const lines = render(exit('TD', label), hints, paddingY)
+          const wall = lines.findIndex((l) => l.startsWith('└'))
+          expect(lines[wall]).toMatch(/^└─+┬─+┘$/)
+          const gap = lines.slice(wall + 1).map((l) => l.trim())
+          const end = gap.indexOf('▼')
+          // A stroke row, the label a row per line, a stroke row, the
+          // arrowhead: the label is centred on the stroke the reader sees.
+          expect(gap.slice(0, end + 1)).toEqual(['│', ...words, '│', '▼'])
+          // The member's border is whole and no stroke runs inside the cluster.
+          expect(lines[wall - 2]).toMatch(/^│ └─+┘ │$/)
+          expect(lines[wall - 1]).toMatch(/^│ +│$/)
+        })
+
+        it(`BT paddingY ${paddingY}: ${words.length} lines sit on the stroke above the wall ${mode} a layout provider`, () => {
+          const lines = render(exit('BT', label), hints, paddingY)
+          const wall = lines.findIndex(
+            (l) => l.startsWith('┌') && l.includes('┴'),
+          )
+          expect(lines[wall]).toMatch(/^┌─+┴─+┐$/)
+          const gap = lines.slice(0, wall).map((l) => l.trim())
+          const head = gap.indexOf('▲')
+          expect(gap.slice(head)).toEqual(['▲', '│', ...words, '│'])
+          // Nothing of the label is left inside the frame.
+          for (const w of words)
+            expect(lines.slice(wall).join('\n')).not.toContain(w)
+        })
+      }
+    }
+
+    it(`LR keeps its gap: the rows are a vertical flow's ${mode} a layout provider`, () => {
+      const lines = render(exit('LR', 'one<br/>two'), hints)
+      expect(lines.join('\n')).toContain('one')
+      expect(lines.length).toBe(render(exit('LR', 'x'), hints).length)
     })
   }
+
+  // Where the cells on the stroke are another edge's (the reciprocal edge
+  // shares the stroke here), the label keeps the placement it had: beside it.
+  it('a two-line label whose stroke is shared stays beside the stroke, whole', () => {
+    const lines = render(
+      'flowchart TD\n  subgraph S\n    a\n  end\n  S -->|one<br/>two| C\n  C -->|back<br/>edge| S\n',
+      false,
+    )
+    expect(lines.some((l) => /│ one$/.test(l))).toBe(true)
+    expect(lines.some((l) => /▼ two$/.test(l))).toBe(true)
+  })
 
   // Without a provider `D --> E` runs down beside the exit, so the cells right
   // of the arrowhead are another edge's.

@@ -1566,6 +1566,22 @@ function resolveLabelPlacementUncached(
     const tight =
       at && end && end.y - at.y < 3 && tightExitLabel(graph, edge, at)
     if (tight) return tight
+    // A label of two or more lines sits on the stroke the reader sees, wall to
+    // arrowhead, centred with a stroke row on each side, as mermaid@12.3.0
+    // centres it on the edge from the cluster's border. (The placement below
+    // centres between the member and the target, which is inside the frame
+    // when its title band is on this side.)
+    const words = splitLines(edge.text)
+    const rows = at && end ? end.y - at.y - 2 : 0
+    if (at && words.length > 1 && rows >= words.length + 2) {
+      const top = at.y + 1 + Math.floor((rows - words.length) / 2)
+      const spot = words.map((text, i) => ({
+        x: at.x - Math.floor(displayWidth(text) / 2),
+        y: top + i,
+        text,
+      }))
+      if (besideGeometryFree(graph, edge, spot)) return spot
+    }
   }
   const centred = centredLabelPlacement(graph, edge, labelAware)
   const dx = strokeShiftFor(graph, edge, labelAware)
