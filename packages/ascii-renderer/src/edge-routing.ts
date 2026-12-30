@@ -4169,7 +4169,8 @@ export function determineLabelLine(
         graph.columnWidth.set(
           gap,
           Math.max(
-            graph.columnWidth.get(gap) ?? 0,
+            // The vertical's own width: the gap column's, as measured above.
+            segments[1]!.width,
             plain + 2,
             Math.ceil((plain + 1.5) / (1 - bend)) - 1,
           ),
