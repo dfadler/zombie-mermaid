@@ -2550,8 +2550,7 @@ function hintedZLane(graph: AsciiGraph, edge: AsciiEdge): boolean {
  * mermaid@12.3.0 draws such a duplicate pair one each side of the node.
  * `'margin'` when the far side is off the grid (a first column): the layout is
  * redone with a margin column.
- * Ceiling: the first Z, beside the source, is drawn on its gap's middle row
- * (`planJogRows`, port-offsets.ts, plans a six-point route's last Z only).
+ * `planJogRows` (port-offsets.ts) gives both of its Zs a bend row.
  */
 function farSideBackRoute(
   graph: AsciiGraph,

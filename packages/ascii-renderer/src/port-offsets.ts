@@ -1229,6 +1229,8 @@ export interface Jog {
   aim?: number
   /** A labelled stroke out of a decision in a vertical flow: its label sits on its own drop, so it may bend a row from its neighbours, as mermaid's do. */
   tight?: boolean
+  /** The first Z of a route round a node (#3318): it bends beside its source. */
+  leaving?: boolean
 }
 
 const spanOf = (j: Jog): [number, number] => [
@@ -1357,8 +1359,13 @@ function planJogRows(
   const gaps = new Map<number, Jog[]>()
   for (const edge of graph.edges) {
     // A lane ELK routes between faces (#2902) ends in a Z too: its last four points.
-    const at = edge.hintedLane && edge.path.length === 6 ? 2 : 0
-    const p = edge.path.slice(at)
+    // A route round the far side of a node (#3318) starts in one as well.
+    const last = edge.hintedLane && edge.path.length === 6 ? 2 : 0
+    for (const at of edge.farSideBack ? [0, last] : [last]) planZ(edge, at)
+  }
+  function planZ(edge: AsciiEdge, at: number): void {
+    const leaving = at === 0 && edge.farSideBack
+    const p = edge.path.slice(at, leaving ? 4 : undefined)
     if (
       p.length !== 4 ||
       p[0]![cross] !== p[1]![cross] ||
@@ -1370,7 +1377,7 @@ function planJogRows(
       edge.from === edge.to ||
       flowLaneOf(edge)
     ) {
-      continue
+      return
     }
     const shift = result.get(edge)
     const d = drawnPath(graph, edge, shift).slice(at)
@@ -1421,7 +1428,13 @@ function planJogRows(
       near: n[cross],
       far: f[cross],
       base: lineToDrawing(graph, p)[1]![main],
-      ...(bend === undefined ? {} : { want: forward ? bend : 1 - bend }),
+      // The Z out of the source bends beside it, under any stroke that
+      // arrives between it and the far column (mermaid@12.3.0: 20px out).
+      ...(leaving
+        ? { want: forward ? 0 : 1, leaving }
+        : bend === undefined
+          ? {}
+          : { want: forward ? bend : 1 - bend }),
       ...(!lr && edge.from.shape === 'diamond' && edge.text.length > 0
         ? { tight: true }
         : {}),
@@ -1491,6 +1504,12 @@ function planJogRows(
     const own = bestJogRows(jogs, lo, lo + Math.max(hi - lo, jogs.length - 1))
     const need = 2 * new Set(own).size + 3 + (lo - first - 1)
     const best = hi < lo ? undefined : bestJogRows(jogs, lo, hi)
+    // A Z out of its source has no arrowhead or label in this gap: where the
+    // rows it has already keep every jog clear of the others, it stays as wide.
+    const fits =
+      best !== undefined &&
+      jogs.some((j) => j.leaving) &&
+      jogCost(jogs, best, lo) < 1
     jogs.forEach((jog, i) => {
       const shift = result.get(jog.edge) ?? { start: 0, end: 0 }
       const points = shift.points ?? jog.edge.path.map(() => ({ x: 0, y: 0 }))
@@ -1499,7 +1518,7 @@ function planJogRows(
       result.set(jog.edge, {
         ...shift,
         points,
-        jogGap: { line: g, size: need },
+        ...(fits ? {} : { jogGap: { line: g, size: need } }),
       })
     })
   }
