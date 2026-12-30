@@ -105,7 +105,11 @@ export function appendEntry(
   entry: BenchHistoryEntry,
   maxEntries: number,
 ): BenchHistoryEntry[] {
-  const next = [...entries, entry]
+  // Per-sample timings (for the CI gate) would add ~300 rows to every line.
+  const { samples: _, ...row } = entry as BenchHistoryEntry & {
+    samples?: unknown
+  }
+  const next = [...entries, row]
   return next.length > maxEntries ? next.slice(next.length - maxEntries) : next
 }
 
