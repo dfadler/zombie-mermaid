@@ -4290,8 +4290,7 @@ function applyLabelLine(
     edge.from === edge.to &&
     graph.config.graphDirection !== 'LR' &&
     (middleX === minX || middleX === maxX) &&
-    p.indexOf(line[0]) > 0 &&
-    p.indexOf(line[1]) < p.length - 1
+    p.indexOf(line[0]) > 0
   const need = crossesTrunk
     ? 2 * lenLabel + 5
     : loopLeg
