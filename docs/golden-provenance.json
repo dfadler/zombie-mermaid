@@ -607,6 +607,16 @@
       "owner": "__tests__/ascii-decision-pair-four-edges.test.ts",
       "mermaid": "12.3.0",
       "verdict": "mermaid 12.3.0 draws four strokes between two decisions; the ASCII snapshots draw four rows with both labels, checked by the test; the snapshots pin this renderer's output only"
+    },
+    {
+      "paths": [
+        "__tests__/__snapshots__/ascii-duplicate-back-edges-sides-3318.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-duplicate-back-edges-sides-3318.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "mermaid 12.3.0 draws the two duplicate back edges one each side of the node between their ends, each label mid-run on its own vertical; the provider ASCII snapshots (TD, BT, mirrored) do too, checked by the test; mermaid has no crossing under that node where ASCII has one; the other ASCII snapshots and the SVG snapshots pin this renderer's output only"
     }
   ]
 }

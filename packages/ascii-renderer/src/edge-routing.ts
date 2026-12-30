@@ -2542,6 +2542,98 @@ function hintedZLane(graph: AsciiGraph, edge: AsciiEdge): boolean {
 }
 
 /**
+ * One of a same-pair group of back edges that goes round the far side of the
+ * node between its ends (#3318). That node hangs straight under the target (so
+ * a vertical flow: a layered layout puts no edge inside a layer). ELK ends this
+ * edge on the side of the stroke down to that node that looks away from the
+ * source, and a sibling on the near side, which keeps the hinted Z.
+ * mermaid@12.3.0 draws such a duplicate pair one each side of the node.
+ * `'margin'` when the far side is off the grid (a first column): the layout is
+ * redone with a margin column.
+ * Ceiling: the first Z, beside the source, is drawn on its gap's middle row
+ * (`planJogRows`, port-offsets.ts, plans a six-point route's last Z only).
+ */
+function farSideBackRoute(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+): GridCoord[] | 'margin' | undefined {
+  const hints = graph.edgeHints
+  const h = hints?.get(edge)
+  if (h?.start.face !== 'T' || h.end.face !== 'B' || !hintedZLane(graph, edge))
+    return undefined
+  const a = requireGridCoord(edge.from)
+  const b = requireGridCoord(edge.to)
+  const side = Math.sign(a.x - b.x)
+  // Which side of the straight stroke out of the target's flow face, down to a
+  // node between the two ends, ELK ends `o` on: 1 the far side, -1 the near.
+  const sideOf = (o: AsciiEdge): number =>
+    Math.max(
+      -1,
+      ...graph.edges.map((s) => {
+        const sh = hints!.get(s)
+        const c = requireGridCoord(s.to)
+        return s.from === edge.to &&
+          sh?.start.face === 'B' &&
+          c.x === b.x &&
+          c.y > b.y &&
+          c.y < a.y
+          ? Math.sign(sh.start.order - hints!.get(o)!.end.order) * side
+          : -1
+      }),
+    )
+  const group = graph.edges.filter(
+    (o) => o.from === edge.from && o.to === edge.to,
+  )
+  // `sideOf` reads each member's hint: a provider that hints only some of the
+  // group leaves it on the hinted route.
+  if (group.some((o) => !hints!.has(o))) return undefined
+  // One edge each side: two on the far side would share this one route.
+  if (sideOf(edge) !== 1 || group.filter((o) => sideOf(o) === 1).length !== 1)
+    return undefined
+  const col = side > 0 ? b.x - 1 : b.x + 3
+  if (col < 0) return 'margin'
+  const path = [
+    { x: a.x + 1, y: a.y },
+    { x: a.x + 1, y: a.y - 1 },
+    { x: col, y: a.y - 1 },
+    { x: col, y: b.y + 3 },
+    { x: b.x + 1, y: b.y + 3 },
+    { x: b.x + 1, y: b.y + 2 },
+  ]
+  // Only the two port cells may lie in a node's block.
+  return pathCells(path).filter((c) =>
+    graph.nodes.some((n) => isCellInNodeBlock(n, c)),
+  ).length === 2
+    ? path
+    : undefined
+}
+
+/**
+ * Where the label of an edge of a pair round a node goes (`farSideBackRoute`):
+ * the edge's longest vertical run, which is the one past that node. For the
+ * far-side route that is its far column; its sibling leaves the same top face,
+ * so it has one too. Undefined for an edge of any other group.
+ */
+function besideNodeRun(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+): [GridCoord, GridCoord] | undefined {
+  if (
+    !graph.edges.some(
+      (o) => o.farSideBack && o.from === edge.from && o.to === edge.to,
+    )
+  )
+    return undefined
+  const runs = edge.path
+    .slice(1)
+    .map((q, i): [GridCoord, GridCoord] => [edge.path[i]!, q])
+    .filter(([p, q]) => p.x === q.x)
+  return runs.reduce((a, b) =>
+    Math.abs(b[0].y - b[1].y) > Math.abs(a[0].y - a[1].y) ? b : a,
+  )
+}
+
+/**
  * ELK ends of `edge`'s group on a face of `node`, counting every edge ELK routes
  * onto that face.
  */
@@ -2799,6 +2891,7 @@ function reciprocalBackFaces(
 export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
   exhaustedLaneEdges.delete(edge)
   edge.hintedFaces = false
+  edge.farSideBack = false
   edge.gutterBack = false
   // A planned same-pair flow-face lane (assignFlowLanes): a straight stem
   // between the facing faces; the Z is drawn from the plan (flowLanePolyline).
@@ -3277,6 +3370,20 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
       edge.path = sidePath
       return
     }
+  }
+
+  // #3318: a duplicate back edge ELK ends past the straight stroke out of its
+  // target goes round the far side of the node between them.
+  const farSide = farSideBackRoute(graph, edge)
+  if (farSide === 'margin') edge.loopLeftWanted = true
+  else if (farSide) {
+    edge.startDir = Up
+    edge.endDir = Down
+    edge.path = farSide
+    edge.hintedFaces = true
+    edge.hintedLane = true
+    edge.farSideBack = true
+    return
   }
 
   // #2645: with ELK hints, each end takes the face ELK's route uses, which
@@ -3775,6 +3882,13 @@ export function determineLabelLine(
   ctx?: LabelContext,
 ): void {
   if (edge.text.length === 0 || flowLanes.has(edge) || edge.clusterFan) return
+  // #3318: each edge of a pair round a node carries its label on its own
+  // vertical beside that node, as mermaid@12.3.0 places it.
+  const beside = besideNodeRun(graph, edge)
+  if (beside) {
+    applyLabelLine(graph, edge, beside, displayWidth(edge.text))
+    return
+  }
   if (
     edge.parallelLane &&
     edge.parallelLane.index > 0 &&
