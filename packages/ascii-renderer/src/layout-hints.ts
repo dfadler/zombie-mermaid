@@ -69,6 +69,7 @@ export interface AsciiEdgeHint {
    * label of an edge that spans layers in the middle one, at that layer's flow
    * position. Absent when the label sits in a gap between node layers, for an
    * edge with no label, and in a vertical flow (no consumer reads it there).
+   * An id that matches no node is ignored: the label stays centred on its run.
    */
   labelOver?: string
 }

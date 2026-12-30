@@ -182,6 +182,35 @@ describe('`labelOver`: the node whose layer holds the label (#3317)', () => {
     ).not.toHaveProperty('labelOver')
   })
 
+  it('an id that names no node is ignored: no throw, the label centred on its run', () => {
+    const src = 'flowchart LR\n  A -->|lbl| B\n  B --> C\n  A -->|long way| C\n'
+    const withOver = (id?: string): string[] => {
+      registerAsciiLayout({
+        graph: (g) => {
+          const h = asciiLayoutProvider.graph!(g)!
+          return {
+            ...h,
+            edges: h.edges.map(({ labelOver: _, ...e }) =>
+              id === undefined ? e : { ...e, labelOver: id },
+            ),
+          }
+        },
+      })
+      try {
+        return renderMermaidASCII(src, { colorMode: 'none' }).split('\n')
+      } finally {
+        registerAsciiLayout(undefined)
+      }
+    }
+    const unknown = withOver('nope')
+    expect(unknown.join('\n').split('long way')).toHaveLength(2)
+    expect(unknown.join('\n').split('lbl')).toHaveLength(2)
+    // Same as with no hint at all.
+    expect(unknown).toEqual(withOver())
+    // A real id still renders, the label drawn once.
+    expect(withOver('B').join('\n').split('long way')).toHaveLength(2)
+  })
+
   it('`buildHints` passes the id through', () => {
     const box = (id: string, cx: number) => ({ id, cx, cy: 0, w: 10, h: 10 })
     const { edges } = buildHints(

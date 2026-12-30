@@ -4323,9 +4323,11 @@ function layerStretch(
   lenLabel: number,
 ): [GridCoord, GridCoord] | undefined {
   const over = graph.edgeHints?.get(edge)?.labelOver
-  if (over === undefined) return undefined
+  // The hint is a provider's: an id that names no placed node is ignored.
+  const col = graph.nodes.find((n) => n.name === over && n.gridCoord)
+    ?.gridCoord!.x
+  if (col === undefined) return undefined
   const y = line[0].y
-  const col = graph.nodes.find((n) => n.name === over)!.gridCoord!.x
   const across: [GridCoord, GridCoord] = [
     { x: col, y },
     { x: col + 2, y },
