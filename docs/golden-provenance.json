@@ -514,6 +514,16 @@
     },
     {
       "paths": [
+        "__tests__/__snapshots__/ascii-bare-loop-hook-3364.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-bare-loop-hook-3364.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "without a provider a self-loop is a hook on the left face (TD/BT) or the top face (LR/RL), one per loop edge, nested, as mermaid draws them (TD [62,32] [42,32] [42,40] [62,40]; LR [67,60] [67,40] [109,40] [109,60]); the two no-room cases keep the grid's own loop, which mermaid does not draw; the SVG snapshots only pin this renderer's output"
+    },
+    {
+      "paths": [
         "__tests__/__snapshots__/ascii-lone-loop-ends-3363.test.ts.snap"
       ],
       "class": "b",

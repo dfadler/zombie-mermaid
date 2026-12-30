@@ -1844,8 +1844,9 @@ export function loopNestOf(
  */
 export function loopStartsLow(graph: AsciiGraph, edge: AsciiEdge): boolean {
   const h = graph.edgeHints?.get(edge)
-  // No hints: mermaid's own order, out of the low cell and back into the next.
-  if (!h) return true
+  // No layout: mermaid's own order, out of the low cell and back into the
+  // next. A loop the layout gave no hint keeps the order it had (#2645).
+  if (!h) return !graph.edgeHints
   const flipped =
     graph.parsed?.direction ===
     (h.start.face === 'T' || h.start.face === 'B' ? 'RL' : 'BT')
