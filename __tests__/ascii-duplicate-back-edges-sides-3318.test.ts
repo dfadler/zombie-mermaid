@@ -5,11 +5,13 @@
  * With a layout provider the grid drew both up one side into a shared fan-in.
  * ELK's end order on the target's face says which goes round the far side.
  * Without a provider the grid has no such order and its output is unchanged.
- * (SVG has no analogue: it draws ELK's own routes, one each side already.)
+ * The SVG snapshots only pin that renderer's output for the same sources: it
+ * draws ELK's own routes, one each side already, and this change leaves it alone.
  */
 import { describe, expect, it } from 'vitest'
 import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
 import { renderMermaidASCII } from '../packages/ascii-renderer/src/index.ts'
+import { renderMermaidSVG } from '../packages/svg-renderer/src/index.ts'
 import { asciiLayoutProvider } from '../src/ascii-layout-provider.ts'
 
 const render = (source: string, hints: boolean): string => {
@@ -86,18 +88,18 @@ describe('duplicate back edges go round opposite sides of the node between them 
       expect(rows[dir === 'TD' ? node.bottom + 1 : node.top - 1]).toMatch(
         dir === 'TD' ? /└───┬───┘/ : /┌───┴───┐/,
       )
-      expect(out).toMatchSnapshot()
+      expect(out).toMatchSnapshot('ascii')
+      expect(renderMermaidSVG(seed45(dir))).toMatchSnapshot('svg')
     })
   }
 
   it('TD without a layout provider: unchanged', () => {
-    expect(render(seed45('TD'), false)).toMatchSnapshot()
+    expect(render(seed45('TD'), false)).toMatchSnapshot('ascii')
   })
 
   it('mirrored (the source left of the target): the far side is the right', () => {
     // mermaid@12.3.0: `Aa` at x 110 left of `n3` (259), `A` at x 380 right of it.
-    const out = render(
-      `flowchart TD
+    const src = `flowchart TD
   n2 -->|Aa| n0
   n0 --> n3
   n1 --> n0
@@ -106,18 +108,17 @@ describe('duplicate back edges go round opposite sides of the node between them 
   n3 -->|0| n2
   X --> n0
   n2 -->|A| n0
-`,
-      true,
-    )
+`
+    const out = render(src, true)
     const node = box(out, 'n3')
     expect(at(out, 'Aa').x).toBeLessThan(node.left)
     expect(at(out, 'A').x).toBeGreaterThan(node.right)
-    expect(out).toMatchSnapshot()
+    expect(out).toMatchSnapshot('ascii')
+    expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
   })
 
   it('a node in the far column: both keep the hinted route', () => {
-    const out = render(
-      `flowchart TD
+    const src = `flowchart TD
   n2 -->|Aa| n0
   n0 --> n3
   n1 --> n0
@@ -125,15 +126,14 @@ describe('duplicate back edges go round opposite sides of the node between them 
   n3 -->|0| n2
   n1 --> n2
   n2 -->|A| n0
-`,
-      true,
-    )
-    expect(out).toMatchSnapshot()
+`
+    const out = render(src, true)
+    expect(out).toMatchSnapshot('ascii')
+    expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
   })
 
   it('two duplicates ELK ends on the far side: both keep the hinted route', () => {
-    const out = render(
-      `flowchart TD
+    const src = `flowchart TD
   T --> X
   X --> B
   B --> T
@@ -141,9 +141,9 @@ describe('duplicate back edges go round opposite sides of the node between them 
   X --> B
   B -->|q| T
   B -->|p| T
-`,
-      true,
-    )
-    expect(out).toMatchSnapshot()
+`
+    const out = render(src, true)
+    expect(out).toMatchSnapshot('ascii')
+    expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
   })
 })
