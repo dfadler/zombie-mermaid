@@ -147,6 +147,27 @@ describe('duplicate back edges go round opposite sides of the node between them 
     expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
   })
 
+  it('a provider that hints only one of the pair: no far-side route, both labels drawn', () => {
+    // The bundled provider hints every edge; a custom one need not.
+    registerAsciiLayout({
+      graph: (g) => {
+        const hints = asciiLayoutProvider.graph!(g)!
+        // Index 5 is `n2 -->|Aa| n0`, the second of the pair.
+        return { ...hints, edges: hints.edges.filter((e) => e.index !== 5) }
+      },
+    })
+    let out: string
+    try {
+      out = renderMermaidASCII(seed45('TD'), { colorMode: 'none' })
+    } finally {
+      registerAsciiLayout(undefined)
+    }
+    const node = box(out, '1J48')
+    // Neither goes round the node's left: `A` keeps the hinted route up its right.
+    expect(at(out, 'A').x).toBeGreaterThan(node.left)
+    expect(at(out, 'Aa').x).toBeGreaterThan(node.right)
+  })
+
   it('a node in the far column: both keep the hinted route', () => {
     const src = `flowchart TD
   n2 -->|Aa| n0

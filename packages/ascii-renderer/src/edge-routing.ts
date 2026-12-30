@@ -2584,6 +2584,9 @@ function farSideBackRoute(
   const group = graph.edges.filter(
     (o) => o.from === edge.from && o.to === edge.to,
   )
+  // `sideOf` reads each member's hint: a provider that hints only some of the
+  // group leaves it on the hinted route.
+  if (group.some((o) => !hints!.has(o))) return undefined
   // One edge each side: two on the far side would share this one route.
   if (sideOf(edge) !== 1 || group.filter((o) => sideOf(o) === 1).length !== 1)
     return undefined
