@@ -35,6 +35,7 @@ import {
   requireGridCoord,
 } from './types.ts'
 import { insertGridTrack } from './cluster-boundary.ts'
+import type { AsciiLayoutHints, AsciiNodeHint } from './layout-hints.ts'
 import { displayWidth } from './display-width.ts'
 import { splitLines } from './multiline-utils.ts'
 
@@ -106,6 +107,40 @@ export function fanExitRows(graph: AsciiGraph, node: AsciiNode): number {
     ends += edges.length + fan.above.length + fan.below.length
   }
   return ends === 0 ? 0 : 2 * ends + 1
+}
+
+/**
+ * The targets of a left-to-right cluster-exit fan that mermaid@12.3.0 centres on
+ * the fan's exits, each with the hint of the cluster's stand-in (#3310). The
+ * siblings' steps say so: a sibling's steps add up to how far its entry lies
+ * from its exit, and across the fan that is under a row either way. The node
+ * hints cannot: the stand-in's centre lies below the frame's by the title's room.
+ */
+export function fanTargetRows(
+  graph: AsciiGraph,
+  hints: AsciiLayoutHints,
+): Map<AsciiNodeHint, AsciiNodeHint> {
+  const out = new Map<AsciiNodeHint, AsciiNodeHint>()
+  if (graph.config.graphDirection !== 'LR') return out
+  const groups = new Map<string, AsciiEdge[]>()
+  for (const edge of graph.edges) {
+    const id = edge.clusterSource?.source?.id
+    if (id === undefined) continue
+    const key = `${id}\0${edge.to.name}`
+    groups.set(key, [...(groups.get(key) ?? []), edge])
+  }
+  for (const [key, group] of groups) {
+    const [from, to] = key.split('\0')
+    const nets = hints.edges
+      .filter((h) => h.from === from && h.to === to)
+      .map((h) => (h.steps ?? []).reduce((sum, s) => sum + s.rows, 0))
+    if (nets.length < FAN_MIN_SIBLINGS) continue
+    const mean = nets.reduce((sum, n) => sum + n, 0) / nets.length
+    // Every node has a hint here (`trackSlots` gives up otherwise).
+    if (Math.abs(mean) < 1)
+      out.set(hints.nodes.get(to!)!, hints.nodes.get(group[0]!.from.name)!)
+  }
+  return out
 }
 
 /** Tag the cluster-exit fans of `graph` and insert the tracks they run on. Call before any edge is routed. */
@@ -498,6 +533,16 @@ function planGroup(graph: AsciiGraph, fan: FanGroup): void {
       : {}
   }
   const lift = fan.jog?.two ? { lift: fan.jog.down ? -2 : 2 } : {}
+  // The rise column is the gutter beside the cluster, whatever lies between it and the target.
+  const rise = requireGridCoord([...over, ...under][0]!.from).x + 3
+  // Another exit to a node right beside the cluster has that gutter for its whole
+  // gap: mermaid's drop is a pitch off the wall there (0.25 of the gap), so the
+  // track is two cells wider and every rise lies a column further right.
+  const near = [...above, ...below].some(
+    (e) => requireGridCoord(e.to).x === rise + 1 && rise + 1 < t.x,
+  )
+    ? 1
+    : 0
   const bias = (list: AsciiEdge[]): number => (list.length > 0 ? FAN_PITCH : 0)
   const k = Math.max(
     over.length + bias(above) / FAN_PITCH,
@@ -515,9 +560,8 @@ function planGroup(graph: AsciiGraph, fan: FanGroup): void {
   // And a track between the two, which no route turns in: a label on a run widens
   // it, leaving the rise beside the cluster and the drop beside the target.
   insertGridTrack(graph, 'x', t.x, 1)
-  const rise = t.x - 1
   // The cluster's wall takes the track's second cell, and no rise runs on it.
-  graph.columnWidth.set(rise, trackSize(k) + 2)
+  graph.columnWidth.set(rise, trackSize(k) + 2 + 2 * near)
 
   over.forEach((edge, slot) => {
     edge.clusterFan = {
@@ -629,8 +673,8 @@ export function buildClusterFanRoute(edge: AsciiEdge): ClusterFanRoute {
         : [path[2]!, path[3]!],
     }
   }
-  // The fan target's rise column, whichever target this exit goes to.
-  const rise = requireGridCoord(fan.target).x - 3
+  // The fan's rise column, beside the cluster, whichever target this exit goes to.
+  const rise = a.x + 3
   const drop = t.x - 1
   // A bump's run takes the grid row beside the exit's (a turn either end, as
   // any run has): port-offsets.ts draws it `bump` rows from the exit.
