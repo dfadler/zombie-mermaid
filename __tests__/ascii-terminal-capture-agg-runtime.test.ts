@@ -25,7 +25,16 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { mkdtemp, writeFile, chmod, rm, symlink } from 'node:fs/promises'
+import {
+  mkdtemp,
+  mkdir,
+  readFile,
+  writeFile,
+  chmod,
+  rm,
+  symlink,
+} from 'node:fs/promises'
+import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -189,4 +198,79 @@ describe('ascii-terminal-capture.sh ASCII_AGG_RUNTIME', () => {
     expect(result.code).toBe(EXIT_DEPENDENCY)
     expect(result.stderr).toContain('missing dependency: agg')
   })
+})
+
+/** A scratch dir for the Pillow tests: `bin/` shims to put ahead of PATH. */
+async function makeToolShims(shims: Record<string, string>): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'capture-pillow-'))
+  for (const [name, body] of Object.entries(shims)) {
+    await writeFile(join(dir, name), `#!/bin/sh\n${body}\n`)
+    await chmod(join(dir, name), 0o755)
+  }
+  return dir
+}
+
+/** Answers `--version` / `record --help`, and records every `record` call in
+ * `$0.recorded` while writing a .cast header of the requested size. */
+const FAKE_ASCIINEMA = `
+case "$1 $2" in
+'record --help') echo '--window-size' ;;
+record*)
+  echo "$*" >>"$0.recorded"
+  while [ "$#" -gt 1 ]; do
+    [ "$1" = --window-size ] && size="$2"
+    shift
+  done
+  cast="$1"
+  printf '{"term":{"cols":%s,"rows":%s}}\\n' "\${size%x*}" "\${size#*x}" >"$cast"
+  ;;
+esac`
+
+describe('ascii-terminal-capture.sh without Pillow', () => {
+  it('the agg path fails before recording, naming Pillow', async () => {
+    const dir = await makeToolShims({
+      asciinema: FAKE_ASCIINEMA,
+      agg: 'exit 0',
+      python3: 'exit 1', // `import PIL` fails
+    })
+    try {
+      const result = await runScript(['./src/index.ts', '12', join(dir, 'o')], {
+        ASCII_AGG_RUNTIME: undefined,
+        ASCII_RASTERISER: undefined,
+        PATH: `${dir}:${process.env.PATH}`,
+      })
+      expect(result.code).toBe(EXIT_DEPENDENCY)
+      expect(result.stderr).toContain('missing dependency: Pillow')
+      expect(existsSync(join(dir, 'asciinema.recorded'))).toBe(false)
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('the chromium path writes <prefix>.png directly', async () => {
+    // Fake recorder and rasteriser; every other node call (tsx) runs for real.
+    const dir = await makeToolShims({
+      asciinema: FAKE_ASCIINEMA,
+      node: `case "$1" in
+*ascii-cast-to-png.mjs) echo png >"$3" ;;
+*) exec "${process.execPath}" "$@" ;;
+esac`,
+    })
+    // A PIL that cannot be imported, whatever this machine has installed.
+    await mkdir(join(dir, 'PIL'))
+    await writeFile(join(dir, 'PIL/__init__.py'), 'raise ImportError("no PIL")')
+    try {
+      const out = join(dir, 'o')
+      const result = await runScript(['./src/index.ts', '12', out], {
+        ASCII_AGG_RUNTIME: undefined,
+        ASCII_RASTERISER: 'chromium',
+        PYTHONPATH: dir,
+        PATH: `${dir}:${process.env.PATH}`,
+      })
+      expect(result.code, result.stderr).toBe(0)
+      expect(await readFile(`${out}.png`, 'utf8')).toBe('png\n')
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  }, 60_000)
 })

@@ -9,8 +9,8 @@
  * The .txt export is the golden (exact text the PTY showed); the PNG is only
  * checked as a non-trivial PNG, since pixels vary by font/host.
  *
- * Needs asciinema, agg, python3 + pillow (and Playwright Chromium for the
- * chromium case). Each case skips when its tools are absent, so the suite
+ * The agg cases need asciinema, agg and python3 + pillow; the chromium case
+ * needs asciinema, python3 and Playwright Chromium, but no agg or Pillow. Each case skips when its tools are absent, so the suite
  * stays green on runners without them; CI does not install them today, so
  * this currently runs locally only (no Docker needed: local agg is used).
  */
@@ -34,8 +34,9 @@ const SCRIPT = join(REPO_ROOT, 'scripts/ascii-terminal-capture.sh')
 const have = (cmd: string, args: string[] = ['--version']) =>
   spawnSync(cmd, args, { stdio: 'ignore' }).status === 0
 
+const hasRecorder = have('asciinema') && have('python3')
 const hasAgg =
-  have('asciinema') && have('agg') && have('python3', ['-c', 'import PIL'])
+  hasRecorder && have('agg') && have('python3', ['-c', 'import PIL'])
 
 const hasChromium = (() => {
   try {
@@ -146,11 +147,39 @@ describe('ascii-terminal-capture.sh golden', () => {
     expect(capture('agg')).toBe(GOLDEN)
   })
 
-  it.skipIf(!hasAgg || !hasChromium)(
+  it.skipIf(!hasRecorder || !hasChromium)(
     'asciinema -> chromium -> PNG (ASCII_RASTERISER=chromium)',
     { timeout: 120_000 },
     () => {
       expect(capture('chr', { ASCII_RASTERISER: 'chromium' })).toBe(GOLDEN)
+    },
+  )
+})
+
+describe('ascii-cast-to-png.mjs', () => {
+  it.skipIf(!hasChromium)(
+    'sizes the PNG to the content, not to where it sits in the terminal',
+    { timeout: 120_000 },
+    () => {
+      const sizeOf = (name: string, output: string) => {
+        const cast = join(work, `${name}.cast`)
+        const png = join(work, `${name}.png`)
+        writeFileSync(
+          cast,
+          `{"term":{"cols":40,"rows":10}}\n${JSON.stringify([0, 'o', output])}\n`,
+        )
+        const r = spawnSync(
+          'node',
+          ['scripts/ascii-cast-to-png.mjs', cast, png],
+          { cwd: REPO_ROOT, encoding: 'utf8' },
+        )
+        expect(r.status, r.stderr).toBe(0)
+        const header = readFileSync(png).subarray(16, 24)
+        return [header.readUInt32BE(0), header.readUInt32BE(4)]
+      }
+      expect(sizeOf('offset', '\r\n\r\n\r\n          AB')).toEqual(
+        sizeOf('origin', 'AB'),
+      )
     },
   )
 })
