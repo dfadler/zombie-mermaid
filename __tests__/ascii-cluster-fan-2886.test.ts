@@ -325,6 +325,13 @@ describe('cluster exit siblings go round the target (#2886)', () => {
   S -->|fourth| T
   S -->|fifth one| T
   S -->|other| U`
+      expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
+      expect(draw(src)).toMatchSnapshot('ascii-hints')
+      expect(renderMermaidASCII(src, { colorMode: 'none' })).toMatchSnapshot(
+        'ascii-bare',
+      )
+    })
+  }
   // #3247: two clusters fanning into one target between them, drawn as nested Zs
   // (ascii-cluster-fan-two-clusters-3247).
   for (const dir of ['LR', 'RL'] as const) {
