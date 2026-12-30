@@ -520,6 +520,16 @@
     },
     {
       "paths": [
+        "__tests__/__snapshots__/ascii-straight-in-fan-in-3291.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-straight-in-fan-in-3291.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "A & B & D --> C (LR, RL): three ends on C's side face in mermaid's order (y 117, 124, 131), on a 5-row face where mermaid's node keeps its height; the bypass case keeps one trunk where mermaid has two ends (B above C); the SVG snapshots only pin this renderer's output"
+    },
+    {
+      "paths": [
         "__tests__/__snapshots__/ascii-subgraph-nested-self-loops-2913.test.ts.snap"
       ],
       "class": "b",

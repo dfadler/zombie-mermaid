@@ -449,6 +449,7 @@ export function bentSideFanIns(
   const frame = getNodeSubgraph(graph, node)
   const sources = new Set<AsciiNode>()
   let above = 0
+  let straight = 0
   for (const e of graph.edges) {
     if (e.to !== node || e.from === node) continue
     const from = requireGridCoord(e.from)
@@ -457,19 +458,31 @@ export function bentSideFanIns(
       e.text.length > 0 ||
       e.clusterSource ||
       e.clusterTarget ||
-      from.y === at.y ||
       sources.has(e.from) ||
       // A leg that crosses a frame wall is not moved (`landFanIn`).
       getNodeSubgraph(graph, e.from) !== frame
     )
       return none
+    // A source on the node's own row is the one straight stroke between the
+    // bent ones (#3291). One with a node between them is a bypass, which runs
+    // under the row (#2043, #2044) and is not spread.
+    if (
+      from.y === at.y &&
+      (straight > 0 ||
+        graph.nodes.some((n) => {
+          const c = requireGridCoord(n)
+          return c.y === at.y && c.x > from.x && c.x < at.x
+        }))
+    )
+      return none
     sources.add(e.from)
     if (from.y < at.y) above++
+    else if (from.y === at.y) straight++
   }
   const strokes = sources.size
   return strokes < 3
     ? none
-    : { strokes, legs: Math.max(above, strokes - above) }
+    : { strokes, legs: Math.max(above, strokes - above - straight) }
 }
 
 /** A group of 3+ parallel edges `spreadsOnFaces` can draw side by side. */

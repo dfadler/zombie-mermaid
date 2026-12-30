@@ -97,11 +97,13 @@ describe('faces the growth leaves alone (#3293)', () => {
     expect(rows[c + 2]).toMatch(/└───┘$/)
   })
 
-  it('a straight edge among them keeps the shared trunk and the 3-row face', () => {
+  // #3291: the straight edge is one of the strokes, so the face grows for it.
+  it('a straight edge among them has a cell of its own on a 5-row face', () => {
     const rows = draw('graph LR\nA & B & D --> C')
-    expect(rows.join('\n').match(/►/g)).toHaveLength(1)
+    expect(rows.join('\n').match(/►/g)).toHaveLength(3)
     const c = rows.findIndex((r) => r.includes('─►│ C │'))
-    expect(rows[c - 2]).toMatch(/┌───┐$/)
+    expect(rows[c - 3]).toMatch(/┌───┐$/)
+    expect(rows[c + 3]).toMatch(/└───┘$/)
   })
 
   it('a labelled edge among them keeps the placing it has', () => {

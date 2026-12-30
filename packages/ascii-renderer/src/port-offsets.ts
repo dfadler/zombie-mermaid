@@ -2457,7 +2457,16 @@ function separateFanIns(
     if (
       runs.get(group[0]!)!.r.end!.axis === 'h' &&
       !group.some((g) => g.text.length > 0) &&
-      group.some((g) => g.ownPorts || g.faceLane || runs.get(g)!.r.straight)
+      (group.some((g) => g.ownPorts || g.faceLane) ||
+        // #3291: a straight edge among bent ones is spread with them; beside a
+        // bypass (a same-row source that is not straight) the group keeps its
+        // one trunk, since the bypass runs under the row (#2043, #2044).
+        (group.some((g) => runs.get(g)!.r.straight) &&
+          group.some(
+            (g) =>
+              !runs.get(g)!.r.straight &&
+              g.from.gridCoord?.y === g.to.gridCoord?.y,
+          )))
     )
       continue
     // A port that also sends an edge up (#2100): the cells those ends hold
