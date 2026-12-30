@@ -320,8 +320,11 @@ export interface AsciiEdge {
      * `beside`: another exit of the cluster, which drops straight down in the rise column.
      * `jog`: the middle sibling, straight but for a one-row step (`jog`).
      * `stair`: an exit of a top-to-bottom fan, drawn from its own port with one-column steps (`stair`).
+     * `slant`: a sibling whose target lies a row or more off the cluster's, one Z beside the target (`late`) or beside the cluster.
      */
-    side: 'over' | 'under' | 'beside' | 'jog' | 'stair'
+    side: 'over' | 'under' | 'beside' | 'jog' | 'stair' | 'slant'
+    /** A `slant` that turns in the track before the target (#3247). */
+    late?: boolean
     /**
      * A `stair`'s port on the cluster wall, in columns from the face's middle, and its
      * steps: where each lies along the flow (`AsciiEdgeHint.steps`) and the columns it
