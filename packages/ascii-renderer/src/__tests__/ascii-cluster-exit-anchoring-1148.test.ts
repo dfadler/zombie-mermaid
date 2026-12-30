@@ -862,11 +862,16 @@ describe('the label of an exit drawn from the wall stays on the drawn stroke (#3
     expect(label).toBeGreaterThan(wall)
   })
 
-  it('with a gap too short for a label row, the stroke still starts on the wall and the label sits beside the arrowhead (#3295)', () => {
+  it('at a small paddingY the gap still has a stroke row each side of the label (#3295)', () => {
     const { lines, wall, label } = rows(3)
     expect(lines[wall]).toMatch(/^└─+┬─+┘$/)
-    expect(label).toBe(wall + 1)
-    expect(lines[label]).toMatch(/^ +▼ x$/)
+    expect(label).toBe(wall + 2)
+    expect(lines.slice(wall + 1, wall + 5).map((l) => l.trim())).toEqual([
+      '│',
+      'x',
+      '│',
+      '▼',
+    ])
     // No stroke between the member and the wall.
     expect(lines[wall - 1]).toMatch(/^│ +│$/)
   })

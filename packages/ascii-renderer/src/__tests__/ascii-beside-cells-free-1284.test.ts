@@ -237,10 +237,10 @@ describe('strokeShift on a hand-built reciprocal pair (#1284)', () => {
     return { graph, a, b, down, up }
   }
 
-  it('shifts the down edge right and the up edge left when everything is clear', () => {
+  it('shifts the edge declared first left and the other right when everything is clear', () => {
     const { graph, down, up } = pair()
-    expect(strokeShift(graph, down)).toBe(1)
-    expect(strokeShift(graph, up)).toBe(-1)
+    expect(strokeShift(graph, down)).toBe(-1)
+    expect(strokeShift(graph, up)).toBe(1)
   })
 
   it('stays centred when a box is too narrow to hold two strokes', () => {
@@ -279,7 +279,7 @@ describe('strokeShift on a hand-built reciprocal pair (#1284)', () => {
       maxY: 120,
     })
     graph.clusterExitPlans = new Map()
-    expect(strokeShift(graph, down)).toBe(1)
-    expect(strokeShift(graph, up)).toBe(-1)
+    expect(strokeShift(graph, down)).toBe(-1)
+    expect(strokeShift(graph, up)).toBe(1)
   })
 })

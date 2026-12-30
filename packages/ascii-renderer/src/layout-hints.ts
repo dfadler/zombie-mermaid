@@ -64,6 +64,14 @@ export interface AsciiEdgeHint {
    * a consumer reads it (today: a graph with a cluster-exit fan).
    */
   steps?: { at: number; rows: number }[]
+  /**
+   * Id of a node whose layer the label is laid out in: mermaid@12.3.0 puts the
+   * label of an edge that spans layers in the middle one, at that layer's flow
+   * position. Absent when the label sits in a gap between node layers, for an
+   * edge with no label, and in a vertical flow (no consumer reads it there).
+   * An id that matches no node is ignored: the label stays centred on its run.
+   */
+  labelOver?: string
 }
 
 export interface AsciiLayoutHints {

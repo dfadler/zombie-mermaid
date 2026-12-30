@@ -42,6 +42,8 @@ interface Path {
    * mermaid@12.3.0 puts it) to a quarter of the way; the bend is read from here.
    */
   bendPoints?: { x: number; y: number }[]
+  /** `AsciiEdgeHint.labelOver`; read along x, so kept for a horizontal flow only. */
+  labelOver?: string
 }
 
 /** Centres closer than this on the flow axis share a layer (the topology check uses the same 20 px). */
@@ -247,6 +249,7 @@ export function buildHints(
       ...(bend === undefined ? {} : { bend }),
       // A fan's consumer draws the jogs `minRun` withholds from `bend` (#3310).
       ...(steps.length === 0 ? {} : { steps }),
+      ...(horizontal && r.p.labelOver ? { labelOver: r.p.labelOver } : {}),
     })
   })
   return { nodes, edges }
@@ -327,6 +330,13 @@ export const asciiLayoutProvider: AsciiLayoutProvider = {
           points: e.points,
           // Same graph, same edge order in both layouts.
           bendPoints: real.edges[i]?.points,
+          // The node whose extent along x holds the label's centre in mermaid's
+          // own layout: the label is in that node's layer (#3317).
+          labelOver: ((p) =>
+            p &&
+            real.nodes.find((n) => n.x <= p.x && p.x <= n.x + n.width)?.id)(
+            real.edges[i]?.labelPosition,
+          ),
         })),
         graph.direction,
         pos.groups.map((g) => ({

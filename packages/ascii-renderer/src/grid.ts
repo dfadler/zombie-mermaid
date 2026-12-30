@@ -476,16 +476,31 @@ export function setColumnWidth(
         : graph.config.paddingY
     // #3295: a labelled exit of a frame starts on the frame's wall, as
     // mermaid@12.3.0 draws it, with the line showing on both sides of the
-    // label. A label of two or more lines needs a stroke row, a row per line,
-    // a stroke row and the arrowhead's row between the wall and the target;
-    // two rows of this gap are the frame's own, before the rows added below
-    // for a frame round the target or a title band. (A one-line label fits
-    // beside the arrowhead.)
+    // label: a stroke row, a row per line, a stroke row and the arrowhead's
+    // row between the wall and the target (one more for an arrowhead on the
+    // wall). Two rows of this gap are the frame's own, before the rows added
+    // below for a frame round the target or a title band. The edge back along
+    // the exit has its label on the same rows.
     if (graph.config.graphDirection !== 'LR') {
       for (const e of graph.edges) {
-        const lines =
-          e.to === node && e.clusterSource ? splitLines(e.text).length : 0
-        if (lines > 1) basePadding = Math.max(basePadding, lines + 5)
+        if (e.to !== node || !e.clusterSource) continue
+        const lines = [
+          e,
+          ...graph.edges.filter((o) => o.from === e.to && o.to === e.from),
+        ]
+          .filter((o) => o.text !== '')
+          .map((o) => splitLines(o.text).length)
+        if (lines.length === 0) continue
+        // Two rows more for each frame round the source's that the edge
+        // leaves as well (four where its title band is on this side): the
+        // label sits past the outermost.
+        const around = subgraphChain(graph, node)
+        let rows = Math.max(...lines) + (e.hasArrowStart ? 6 : 5)
+        for (let g = e.clusterSource.parent; g && !around.includes(g);) {
+          rows += g.titleBelow ? 4 : 2
+          g = g.parent
+        }
+        basePadding = Math.max(basePadding, rows)
       }
     }
     // Extra vertical padding for nodes with incoming edges from outside their subgraph
@@ -666,24 +681,6 @@ function sharesFanOutStem(
   )
 }
 
-/**
- * A hinted route between plain nodes in a horizontal flow: the ends
- * `planJogRows` (port-offsets.ts) draws on their own ports with the bend where
- * ELK has it. A decision's or a frame's edge is bent by its own planner, not
- * at the hint, and in a vertical flow a fan-in's bend rows are moved together
- * (`landFanIn`), which can carry a sibling's bend past a node.
- */
-function bendsAtHint(graph: AsciiGraph, edge: AsciiEdge): boolean {
-  return (
-    edge.hintedFaces === true &&
-    graph.config.graphDirection === 'LR' &&
-    edge.from.shape !== 'diamond' &&
-    edge.to.shape !== 'diamond' &&
-    !edge.clusterSource &&
-    !edge.clusterTarget
-  )
-}
-
 function rerouteAroundStyleConflicts(
   graph: AsciiGraph,
   edge: AsciiEdge,
@@ -769,13 +766,12 @@ function rerouteAroundStyleConflicts(
           pathCells(edge.path),
           // A self-loop's detour must never cut through its own node's
           // block (#2028): the own-node exemption would allow it. Nor a
-          // hinted route's: its fallback is an L up the end node's own
-          // border column into the corner (#3317), where the old route's
-          // shared port cell is drawn as a port per edge (port-offsets.ts),
-          // as mermaid@12.3.0 ends each edge on its own point of the face.
-          edge.from === edge.to || bendsAtHint(graph, edge)
-            ? []
-            : [edge.from, edge.to],
+          // hinted route's, in any direction and whatever its ends (#3344,
+          // #3345): its fallback is an L along the end node's own border
+          // into the corner (#3317), where the old route's shared port cell
+          // is drawn as a port per edge (port-offsets.ts), as mermaid@12.3.0
+          // ends each edge on its own point of the face.
+          edge.from === edge.to || edge.hintedFaces ? [] : [edge.from, edge.to],
           nodeOnlyGrid,
         )
       ) {

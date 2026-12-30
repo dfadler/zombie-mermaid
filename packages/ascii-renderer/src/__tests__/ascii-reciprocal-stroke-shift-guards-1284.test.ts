@@ -40,14 +40,14 @@ describe('strokeShift keeps a reciprocal pair centred when something blocks the 
   it('shifts the unobstructed pair (baseline for the cases below)', () => {
     const graph = layout(PAIR)
     const { down, up } = pair(graph)
-    expect(strokeShift(graph, down)).toBe(1)
-    expect(strokeShift(graph, up)).toBe(-1)
+    expect(strokeShift(graph, down)).toBe(-1)
+    expect(strokeShift(graph, up)).toBe(1)
   })
 
   it('stays centred when a node box covers the label cells', () => {
     const graph = layout(PAIR)
     const { down, up } = pair(graph)
-    expect(strokeShift(graph, down)).toBe(1)
+    expect(strokeShift(graph, down)).toBe(-1)
     const [label] = edgeLabelPlacement(graph, down)!
     // B is a real, placed node; move its box onto the down label's first cell.
     expect(down.to.drawing).not.toBeNull()
@@ -59,7 +59,7 @@ describe('strokeShift keeps a reciprocal pair centred when something blocks the 
   it('stays centred when another edge runs through the label cells', () => {
     const graph = layout(PAIR)
     const { down, up } = pair(graph)
-    expect(strokeShift(graph, down)).toBe(1)
+    expect(strokeShift(graph, down)).toBe(-1)
     const [label] = edgeLabelPlacement(graph, down)!
     // A third edge whose bounding box (one diagonal leg, from beside the
     // source to beside the target) spans the down label's cell.
@@ -91,7 +91,7 @@ end
 A --> B
 B --> A`)
     const { down, up } = pair(graph)
-    expect(strokeShift(graph, down)).toBe(1)
+    expect(strokeShift(graph, down)).toBe(-1)
     const sg = graph.subgraphs[0]!
     down.clusterSource = sg
     graph.clusterExitPlans = new Map([

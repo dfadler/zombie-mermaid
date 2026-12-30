@@ -54,7 +54,8 @@ describe('vertical edge label on its stroke (#1408)', () => {
     const lines = render('graph TD\nA -->|down| B\nB -->|up| A')
     const down = lines.findIndex((l) => l.includes('down'))
     const arrow = lines.find((l) => l.includes('▼'))!.indexOf('▼')
-    expect(lines[down]!.indexOf('down')).toBeGreaterThan(arrow)
+    // The edge declared first is on the left, its label left of its stroke.
+    expect(lines[down]!.indexOf('down') + 'down'.length).toBeLessThan(arrow)
   })
 
   it('puts narrow reciprocal labels on their own strokes', () => {

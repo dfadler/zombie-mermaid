@@ -1,13 +1,13 @@
 /**
  * Compares a bench.ts JSON summary against the stored baseline
- * (bench-baseline.json) and fails if the combined render total regressed
- * beyond a threshold.
+ * (bench-baseline.json) and fails if the render total (of shared samples, see
+ * scripts/lib/bench-compare.ts) regressed beyond a threshold.
  *
  * Usage: tsx scripts/bench-compare.ts <current.json> [--baseline=<path>] [--threshold=<pct>]
  *   --baseline   Path to the baseline summary. Defaults to this script's
  *                sibling scripts/bench-baseline.json.
  *   --threshold  Allowed regression, as a percent of the baseline's combined
- *                total (SVG + ASCII). Defaults to 75 — deliberately loose:
+ *                compared total (SVG + ASCII). Defaults to 75 — deliberately loose:
  *                shared GitHub-hosted runners are noisy enough that a tight
  *                threshold would flag CI variance, not real regressions. The
  *                goal is catching an accidental O(n^2), not micro-tuning.
@@ -25,6 +25,13 @@
 
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
+import {
+  compareBench,
+  describeCompared,
+  fmtMs,
+  fmtPct,
+  type SampleTiming,
+} from './lib/bench-compare.ts'
 
 interface BenchCategorySummary {
   sampleCount: number
@@ -38,6 +45,7 @@ interface BenchSummary {
   svgTotalMs: number
   asciiTotalMs: number
   categories: Record<string, BenchCategorySummary>
+  samples?: SampleTiming[]
 }
 
 // `pnpm run <script> -- <args>` forwards the literal `--` separator into this
@@ -70,15 +78,6 @@ async function readSummary(path: string): Promise<BenchSummary> {
   return JSON.parse(raw) as BenchSummary
 }
 
-function fmtMs(ms: number): string {
-  return ms.toFixed(1)
-}
-
-function fmtPct(pct: number): string {
-  const sign = pct >= 0 ? '+' : ''
-  return `${sign}${pct.toFixed(1)}%`
-}
-
 const [baseline, current] = await Promise.all([
   readSummary(baselinePath),
   readSummary(currentPath),
@@ -86,8 +85,8 @@ const [baseline, current] = await Promise.all([
 
 const baselineTotal = baseline.svgTotalMs + baseline.asciiTotalMs
 const currentTotal = current.svgTotalMs + current.asciiTotalMs
-const deltaPct =
-  baselineTotal > 0 ? ((currentTotal - baselineTotal) / baselineTotal) * 100 : 0
+const compared = compareBench(baseline, current)
+const { deltaPct } = compared
 
 console.log('Benchmark comparison vs bench-baseline.json')
 console.log('─'.repeat(60))
@@ -97,6 +96,7 @@ console.log(
 console.log(
   `Current:  ${fmtMs(currentTotal)}ms (${current.sampleCount} samples, ${current.generatedAt})`,
 )
+console.log(describeCompared(compared))
 console.log(`Delta:    ${fmtPct(deltaPct)} (threshold: +${thresholdPct}%)`)
 
 console.log('\nBy category:')
@@ -117,7 +117,7 @@ for (const cat of allCategories) {
 
 if (deltaPct > thresholdPct) {
   console.error(
-    `\nFAIL: combined render total regressed ${fmtPct(deltaPct)}, exceeding the +${thresholdPct}% threshold.`,
+    `\nFAIL: render total regressed ${fmtPct(deltaPct)}, exceeding the +${thresholdPct}% threshold.`,
   )
   console.error(
     'If this regression is expected (e.g. a deliberate feature trade-off), refresh the baseline ' +

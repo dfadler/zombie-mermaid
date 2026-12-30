@@ -88,6 +88,8 @@ const cellW = size * 0.6
 const cellH = Math.round(size * 1.4)
 const buf = term.buffer.active
 const cells = []
+let minCol = cols
+let minRow = rows
 let maxCol = 0
 let maxRow = 0
 for (let y = 0; y < rows; y++) {
@@ -98,19 +100,24 @@ for (let y = 0; y < rows; y++) {
     const ch = c?.getChars()
     if (!c || !ch || ch === ' ') continue
     cells.push({ x, y, ch, color: fgOf(c), span: c.getWidth() })
+    minCol = Math.min(minCol, x)
+    minRow = Math.min(minRow, y)
     maxCol = Math.max(maxCol, x + c.getWidth() - 1)
     maxRow = Math.max(maxRow, y)
   }
 }
 
+// The image is the content's bounding box plus a margin: it is the final PNG,
+// with no crop step after it.
+if (!cells.length) minCol = minRow = 0
 const pad = 8
-const w = Math.ceil((maxCol + 1) * cellW) + pad * 2
-const h = (maxRow + 1) * cellH + pad * 2
+const w = Math.ceil((maxCol + 1 - minCol) * cellW) + pad * 2
+const h = (maxRow + 1 - minRow) * cellH + pad * 2
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 const spans = cells
   .map(
     (c) =>
-      `<span style="position:absolute;left:${pad + c.x * cellW}px;top:${pad + c.y * cellH}px;width:${c.span * cellW}px;height:${cellH}px;line-height:${cellH}px;color:${c.color}">${esc(c.ch)}</span>`,
+      `<span style="position:absolute;left:${pad + (c.x - minCol) * cellW}px;top:${pad + (c.y - minRow) * cellH}px;width:${c.span * cellW}px;height:${cellH}px;line-height:${cellH}px;color:${c.color}">${esc(c.ch)}</span>`,
   )
   .join('')
 
