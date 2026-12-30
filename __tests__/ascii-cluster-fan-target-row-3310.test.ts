@@ -12,12 +12,12 @@
  * The grid put `T` half a slot above the stand-in (whose centre lies below the
  * frame's by the title's room), so the fan's tracks cut through the stand-in:
  * every exit left one row and the first two siblings' rise was their longer leg.
- * Without a provider there are no hints and no fan.
+ * Without a provider there are no hints and no fan. The SVG and ASCII snapshots,
+ * with and without a provider, are in ascii-cluster-fan-2886.
  */
 import { describe, expect, it } from 'vitest'
 import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
 import { renderMermaidASCII } from '../packages/ascii-renderer/src/index.ts'
-import { renderMermaidSVG } from '../packages/svg-renderer/src/index.ts'
 import { asciiLayoutProvider } from '../src/ascii-layout-provider.ts'
 import { readGrid } from '../scripts/lib/ascii-topology.ts'
 
@@ -48,16 +48,6 @@ describe('a cluster-exit fan whose target mermaid centres on its exits (#3310 ca
       withHints(() => readGrid(src).edges)
         .filter((e) => e.to === 'T')
         .map((e) => e.runs!)
-
-    it(`${dir}: snapshots SVG and ASCII, with and without a provider`, () => {
-      expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
-      expect(
-        withHints(() => renderMermaidASCII(src, { colorMode: 'none' })),
-      ).toMatchSnapshot('ascii-hints')
-      expect(renderMermaidASCII(src, { colorMode: 'none' })).toMatchSnapshot(
-        'ascii-bare',
-      )
-    })
 
     it(`${dir}: the target shares the stand-in's row, so every exit has its own port`, () => {
       const text = withHints(() =>
