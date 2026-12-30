@@ -75,7 +75,7 @@ describe('two clusters fanning into one target between them (#3247)', () => {
     it(`${dir}: the entries keep the clusters' order, top to bottom`, () => {
       const lines = text().split('\n')
       const row = (label: string): number =>
-        lines.findIndex((l) => new RegExp(`─${label}─`).test(l))
+        lines.findIndex((l) => l.includes(`─${label}─`))
       // `z` and `p` are labelled on their run into the target: the upper cluster's above.
       expect(row('z')).toBeLessThan(row('p'))
       // The outer siblings are labelled on their run out of the cluster.
