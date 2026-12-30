@@ -4280,14 +4280,28 @@ function applyLabelLine(
     edge.to.shape !== 'diamond'
   const plain = lenLabel + 2 + (horizontal && edge.hasArrowStart ? 2 : 0)
   const bend = (zInGap && graph.edgeHints!.get(edge)!.bend) || 1
+  // A vertical flow's self-loop leg between two corners, widened at the column
+  // one of the corners stands in: the stroke reaches only that column's centre,
+  // so half its width is the leg's. mermaid@12.3.0 shows line on both sides of
+  // a label; twice the label and a cell leaves a stroke cell each side, one
+  // more for an even label, which is centred a cell to the left (#3346).
+  const loopLeg =
+    horizontal &&
+    edge.from === edge.to &&
+    graph.config.graphDirection !== 'LR' &&
+    (middleX === minX || middleX === maxX) &&
+    p.indexOf(line[0]) > 0 &&
+    p.indexOf(line[1]) < p.length - 1
   const need = crossesTrunk
     ? 2 * lenLabel + 5
-    : zInGap
-      ? Math.max(
-          plain + 2,
-          Math.ceil((plain + 1.5) / Math.max(bend, 1 - bend)) - 1,
-        )
-      : plain
+    : loopLeg
+      ? 2 * (lenLabel + 1) - (lenLabel % 2)
+      : zInGap
+        ? Math.max(
+            plain + 2,
+            Math.ceil((plain + 1.5) / Math.max(bend, 1 - bend)) - 1,
+          )
+        : plain
   // A vertical segment's label goes beside the stroke and needs the column's
   // own width, so only a horizontal one is exempt.
   const wideEnough =
