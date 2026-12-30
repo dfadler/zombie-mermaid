@@ -23,6 +23,8 @@ on:
 permissions:
   contents: read
 
+# concurrency: none — each run belongs to one release; a group would drop a pending run and leave that release without assets.
+
 jobs:
   build:
     name: Build tarball and SBOM
