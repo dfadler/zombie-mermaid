@@ -58,9 +58,10 @@ describe('a lone self-loop ends on its node’s face (#3363)', () => {
   it.each(['LR', 'RL'])(
     '%s: both legs on the top face, either side of its centre',
     (dir) => {
+      // #3365: the label is on the row over the run.
       expect(draw(loop(dir))).toEqual([
-        '',
-        ' ┌VES┐',
+        '  VES',
+        ' ┌───┐',
         ' │   │',
         '┌┴───┴┐',
         '│     │',
