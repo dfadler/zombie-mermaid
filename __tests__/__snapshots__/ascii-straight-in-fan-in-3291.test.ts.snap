@@ -221,13 +221,16 @@ exports[`a straight edge in an unlabelled side fan-in has a cell of its own (#32
 `;
 
 exports[`a straight edge in an unlabelled side fan-in has a cell of its own (#3291) > bypass: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌───┐     ┌───┐     ┌───┐
+"
+                     ┌─┐
+                     │ ▼
+┌───┐     ┌───┐     ┌┴──┐
 │   │     │   │     │   │
-│ B ├──┬─►│ C ├──┬─►│ A ├─┐
-│   │  │  │   │  │  │   │ │
-└───┘  │  └───┘  │  └───┘ │
-       │         │    ▲   │
-       └─────────┘    └───┘"
+│ B ├──┬─►│ C ├──┬─►│ A │
+│   │  │  │   │  │  │   │
+└───┘  │  └───┘  │  └───┘
+       │         │
+       └─────────┘"
 `;
 
 exports[`a straight edge in an unlabelled side fan-in has a cell of its own (#3291) > bypass: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
