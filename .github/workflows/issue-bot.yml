@@ -9,6 +9,8 @@ on:
 # Least-privilege default (#1732); the job grants its own scopes.
 permissions: {}
 
+# concurrency: none — each comment event is its own request; a group would drop pending ones.
+
 jobs:
   issue-bot:
     permissions:

@@ -142,6 +142,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          # changesets/action below runs `git push` (Version PR branch and
+          # release tags) from this checkout, so it needs the stored credentials.
+          persist-credentials: true # zizmor: ignore[artipacked]
 
       - name: Setup pnpm, Node.js and install
         uses: ./.github/actions/setup
