@@ -1380,19 +1380,26 @@ function planJogRows(
     // (`determineLabelLine`) and room for the arrowhead past the bend: it
     // follows ELK only where ELK bends it mid-gap (mermaid@12.3.0 does for a
     // hub's strokes), not beside its target.
-    // One of a decision's duplicate strokes follows it too where ELK starts it
-    // on a side vertex (top or bottom in a left-to-right flow): the outer lane
-    // of a parallel pair, which mermaid bends mid-gap (#3284).
-    const h = graph.edgeHints?.get(edge)
-    const sideLane =
+    // A decision's duplicate strokes follow it too where ELK starts one of the
+    // pair on a side vertex (top or bottom in a left-to-right flow): mermaid
+    // bends that outer lane mid-gap (#3284) and its inner mate beside the
+    // target (#3345).
+    const onSide = (e: AsciiEdge): boolean => {
+      const face = graph.edgeHints?.get(e)?.start.face
+      return face === 'T' || face === 'B'
+    }
+    const pairLane =
       lr &&
       edge.from.shape === 'diamond' &&
-      (h?.start.face === 'T' || h?.start.face === 'B') &&
       graph.edges.some(
-        (o) => o !== edge && o.from === edge.from && o.to === edge.to,
+        (o) =>
+          o !== edge &&
+          o.from === edge.from &&
+          o.to === edge.to &&
+          (onSide(edge) || onSide(o)),
       )
     const hint =
-      (edge.from.shape !== 'diamond' || sideLane) &&
+      (edge.from.shape !== 'diamond' || pairLane) &&
       edge.to.shape !== 'diamond' &&
       !edge.clusterSource &&
       !edge.clusterTarget
@@ -2604,26 +2611,30 @@ function landFanIn(
         (onWall(row) && !onWall(was))
       )
         return
-      // Moving a side-face leg stretches its lane along its own row: leave the
-      // group merged when that stretch would cross a node (#3258).
-      if (h) {
-        const laneY = across(gridToDrawingCoord(graph, m.lane!))
-        const [x0, x1] = was < row ? [was, row] : [row, was]
-        const crosses = graph.nodes.some((n) => {
-          const at = n.drawingCoord
-          const d = n.drawing
-          return (
-            at &&
-            d &&
-            n !== m.end.node &&
-            laneY >= at.y &&
-            laneY < at.y + (d[0]?.length ?? 0) &&
-            x1 >= at.x &&
-            x0 < at.x + d.length
-          )
-        })
-        if (crosses) return
-      }
+      // Moving a leg stretches its lane along its own row (or column, into a
+      // top face): leave the group merged when that stretch would cross a node
+      // (#3258, #3344).
+      const laneAt = across(gridToDrawingCoord(graph, m.lane!))
+      const [d0, d1] = was < row ? [was, row] : [row, was]
+      const crosses = graph.nodes.some((n) => {
+        const at = n.drawingCoord
+        const d = n.drawing
+        if (!at || !d || n === m.end.node) return false
+        const size = { x: d.length, y: d[0]!.length }
+        return (
+          laneAt >= across(at) &&
+          laneAt < across(at) + across(size) &&
+          d1 >= depth(at) &&
+          d0 < depth(at) + depth(size)
+        )
+      })
+      // Not a flow-face fan-out's Z: `raiseFlowFanBars` puts its bar back
+      // beside the source afterwards, so the stretch is never drawn (#1436).
+      const raised =
+        !h &&
+        m.edge.path.length === 4 &&
+        leavesFlowFace(graph, m.edge, graph.config.graphDirection)
+      if (crosses && !raised) return
       dys.set(m.edge, dy)
     }
   }

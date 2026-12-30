@@ -40,6 +40,7 @@ import { renderMermaid } from '../src/index.ts'
 import { diagramRegistry } from '../packages/svg-renderer/src/registry.ts'
 import { detectDiagramType, splitStatements } from '@zombie-mermaid/core'
 import { renderMermaidASCII } from '@zombie-mermaid/ascii-renderer'
+import { toSampleTimings } from './lib/bench-compare.ts'
 
 const jsonArg = process.argv.find((a) => a.startsWith('--json='))
 const JSON_OUTPUT_PATH = jsonArg ? jsonArg.slice('--json='.length) : null
@@ -324,16 +325,12 @@ if (JSON_OUTPUT_PATH) {
   const summary = {
     generatedAt: new Date().toISOString(),
     sampleCount: results.length,
-    // New in #876: parse-phase-only total, additive to the pre-existing
-    // svgTotalMs/asciiTotalMs/categories fields. scripts/bench-compare.ts
-    // and scripts/bench-history-append.ts only read those pre-existing
-    // fields, so this addition doesn't affect the CI regression gate or
-    // the history/trend tooling — it's here for anyone who wants to watch
-    // parse time specifically, independent of layout/render variance.
+    // The parseTotalMs field (#876) is informational; the gate ignores it.
     parseTotalMs: parseTotal,
     svgTotalMs: svgTotal,
     asciiTotalMs: asciiTotal,
     categories,
+    samples: toSampleTimings(results),
   }
 
   await writeFile(
