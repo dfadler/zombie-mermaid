@@ -90,7 +90,8 @@ export function drawArrow(
     wallEnd,
     drop,
     shifts,
-    wallStart,
+    // #3295: a reciprocal pair's exit leaves the wall on its own stroke.
+    wallStart && { x: wallStart.x + dx, y: wallStart.y },
   )
 
   // A routed path can collapse to zero drawn line segments when every grid
@@ -131,10 +132,7 @@ export function drawArrow(
           edge.path,
           linesDrawn[0]!,
           edge.from,
-          wallStart && {
-            x: wallStart.x + strokeShift(graph, edge),
-            y: wallStart.y,
-          },
+          wallStart && { x: wallStart.x + dx, y: wallStart.y },
           edge.style,
         )
       : copyCanvas(graph.canvas)

@@ -167,10 +167,13 @@ describe('a labelled vertical exit starts on the wall with the line on both side
           hints,
         )
         const at = lines.findIndex((l) => l.includes('one'))
-        expect(lines[at]!.trim()).toBe('back ││  one')
-        expect(lines[at + 1]!.trim()).toBe('edge ││  two')
-        expect(lines[at - 1]!.trim()).toBe('││')
-        expect(lines[at + 2]!.trim()).toBe('││')
+        expect(lines[at]!.trim()).toBe('back │ │ one')
+        expect(lines[at + 1]!.trim()).toBe('edge │ │ two')
+        expect(lines[at - 1]!.trim()).toBe('│ │')
+        expect(lines[at + 2]!.trim()).toBe('│ │')
+        // The exit leaves the wall on its own stroke: the tee is over it.
+        const wall = lines.findIndex((l) => /^[└┌]─+┼─[┬┴]─+[┘┐]$/.test(l))
+        expect(lines[wall]!.search(/[┬┴]/)).toBe(lines[at]!.lastIndexOf('│'))
         // Nothing of either label is on the wall or inside the frame.
         for (const l of lines) {
           if (/[┌└│].*(back|edge|one|two).*[┐┘│]$/.test(l))
@@ -201,10 +204,10 @@ describe('a labelled vertical exit starts on the wall with the line on both side
       const wall = lines.findIndex((l) => l.startsWith('└'))
       expect(lines[wall]).toMatch(/^└─+┼─┬─+┘$/)
       expect(lines.slice(wall + 1, wall + 5).map((l) => l.trim())).toEqual([
-        '││',
-        'y ││',
-        '││',
-        '│▼',
+        '│ │',
+        'y │ │',
+        '│ │',
+        '│ ▼',
       ])
     })
 
@@ -215,11 +218,11 @@ describe('a labelled vertical exit starts on the wall with the line on both side
       )
       const wall = lines.findIndex((l) => l.startsWith('└'))
       expect(lines.slice(wall + 1, wall + 6).map((l) => l.trim())).toEqual([
-        '││',
-        'back ││  a long label',
-        'edge ││',
-        '││',
-        '│▼',
+        '│ │',
+        'back │ │ a long label',
+        'edge │ │',
+        '│ │',
+        '│ ▼',
       ])
     })
 
