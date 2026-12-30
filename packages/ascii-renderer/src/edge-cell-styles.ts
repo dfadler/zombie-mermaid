@@ -326,6 +326,9 @@ export function findUnrelatedOverlap(
     for (const owner of cellOwners) {
       if (owner === edge) continue
       if (!isChainPair(owner, edge)) continue
+      // A far-side back route (#3318) shares a gap row with its chain partner
+      // as two Zs, which port-offsets.ts draws on a bend row each.
+      if (owner.farSideBack || edge.farSideBack) continue
       if (portShared(owner).has(gridKey(cell))) continue
       overlapCounts.set(owner, (overlapCounts.get(owner) ?? 0) + 1)
       if (!firstConflicts.has(owner)) firstConflicts.set(owner, cell)

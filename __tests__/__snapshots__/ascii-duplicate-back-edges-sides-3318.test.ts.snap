@@ -1,0 +1,234 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`duplicate back edges go round opposite sides of the node between them (#3318) > BT with a layout provider: a label each side of the node, beside it 1`] = `
+"            ╭──────╮
+            (      )
+            ( zRy  )
+            (      )
+            ╰┬─────╯
+             │ ▲    
+       ┌───0─┼─┤    
+ ┌─────┼─────┤ │    
+ │     │     │ │    
+ │     │     │ │    
+ │ ┌───┴───┐ │ │    
+ │ │       │ │ │    
+ A │  1J48 │ │ │    
+ │ │       │Aa │    
+ │ └───────┘ │ │    
+ │     ▲     │ │    
+ └───┐ │     │ │    
+     │ │     │ │    
+     │ │ ┌───┘ │    
+     ▼ │ ▼     │    
+   ┌───┴───┐   │    
+   │       │   │    
+   │ 992Qm │   │    
+   │       │   │    
+   └───────┘   │    
+       ▲       │    
+       │       │    
+       └───────┤    
+               │    
+               │    
+            ╭──┴───╮
+            │      │
+            │ 728  │
+            │      │
+            ╰──────╯"
+`;
+
+exports[`duplicate back edges go round opposite sides of the node between them (#3318) > TD with a layout provider: a label each side of the node, beside it 1`] = `
+"            ╭──────╮
+            │      │
+            │ 728  │
+            │      │
+            ╰──┬───╯
+               │    
+               │    
+       ┌───────┤    
+       │       │    
+       ▼       │    
+   ┌───────┐   │    
+   │       │   │    
+   │ 992Qm │   │    
+   │       │   │    
+   └───┬───┘   │    
+     ▲ │ ▲     │    
+     │ │ └───┐ │    
+     │ │     │ │    
+ ┌───┘ │     │ │    
+ │     ▼     │ │    
+ │ ┌───────┐ │ │    
+ │ │       │Aa │    
+ A │  1J48 │ │ │    
+ │ │       │ │ │    
+ │ └───┬───┘ │ │    
+ │     │     │ │    
+ │     │     │ │    
+ └─────┼─────┤ │    
+       └───0─┼─┤    
+             │ ▼    
+            ╭┴─────╮
+            (      )
+            ( zRy  )
+            (      )
+            ╰──────╯"
+`;
+
+exports[`duplicate back edges go round opposite sides of the node between them (#3318) > TD without a layout provider: unchanged 1`] = `
+"╭───────╮                  
+│       │                  
+│  728  │                  
+│       │                  
+╰───┬───╯                  
+    │                      
+    │                      
+    ├─────────────┐        
+    │             │        
+    ▼             │        
+┌───────┐         │        
+│       │◄────────┼──────┐ 
+│ 992Qm │         │      │ 
+│       │◄──A───┐ │      │ 
+└───┬───┘       │ │      │ 
+    │           │ │      │ 
+    │           │ │      │ 
+    │           │ │      │ 
+    │           │ │      │ 
+    ▼           │ │      │ 
+┌───────┐       │ │      │ 
+│       │       │ │     Aa 
+│  1J48 │       │ │      │ 
+│       │       │ │      │ 
+└───┬───┘       │ │      │ 
+    │           │ │      │ 
+    │           │ │      │ 
+    │           │ │      │ 
+    │           │ │      │ 
+    │           │ ▼      │ 
+    │          ╭┴─────╮  │ 
+    │          (      )  │ 
+    └────0────►( zRy  )──┘ 
+               (      )    
+               ╰──────╯    "
+`;
+
+exports[`duplicate back edges go round opposite sides of the node between them (#3318) > a node in the far column: both keep the hinted route 1`] = `
+"           ┌─────┐
+           │     │
+           │  n1 │
+           │     │
+           └──┬──┘
+              │   
+              │   
+         ┌────┤   
+         │    │   
+         ▼    │   
+      ┌────┐  │   
+      │    │  │   
+      │ n0 │  │   
+      │    │  │   
+      └─┬──┘  │   
+        │▲▲   │   
+        │AaA┐ │   
+        │   │ │   
+        │   │ │   
+        ▼   │ │   
+      ┌────┐│ │   
+      │    ││ │   
+      │ n3 ││ │   
+      │    ││ │   
+      └─┬─┬┘│ │   
+        │ │ │ │   
+        │ └─┼─┤   
+   ┌────┘   │ │   
+   │        │ │   
+   ▼        │ │   
+┌─────┐     │ │ 0 
+│     │     │ │   
+│  X  │     │ │   
+│     │     │ │   
+└─────┘     │ │   
+            │ │   
+            │ │   
+            │ │   
+            │ │   
+            │ │   
+            │ ▼   
+           ┌┴────┐
+           │     │
+           │  n2 │
+           │     │
+           └─────┘"
+`;
+
+exports[`duplicate back edges go round opposite sides of the node between them (#3318) > mirrored (the source left of the target): the far side is the right 1`] = `
+"┌────┐     ┌────┐   
+│    │     │    │   
+│ n1 │     │ X  ├─┐ 
+│    │     │    │ │ 
+└──┬─┘     └──┬─┘ │ 
+   │          │   │ 
+   │          │   │ 
+   └────┬─────┤   │ 
+        │     │   │ 
+        │     ▼   │ 
+        │  ┌────┐ │ 
+        │  │    │ │ 
+        │  │ n0 │◄┘ 
+        │  │    │   
+        │  └──┬─┘   
+        │    ▲│▲    
+        │ ┌──┘││    
+        │ │   ││    
+        │ │   │└──┐ 
+        │ │   ▼   │ 
+        │ │┌────┐ │ 
+        │Aa│    │ │ 
+        │ ││ n3 │ A 
+        │ ││    │ │ 
+        │ │└──┬─┘ │ 
+        │ │   │   │ 
+        │ │   │   │ 
+        │ ├───┼───┘ 
+        ├─┼0──┘     
+        ▼ │         
+     ┌────┴┐        
+     │     │        
+     │  n2 │        
+     │     │        
+     └─────┘        "
+`;
+
+exports[`duplicate back edges go round opposite sides of the node between them (#3318) > two duplicates ELK ends on the far side: both keep the hinted route 1`] = `
+"             ┌──────┐
+             │      │
+             │  T   │
+             │      │
+             └───┬──┘
+               ▲ │   
+             p │ │   
+               │ │   
+   ┌───────────┼─┤   
+   │      ┌┬┬q─┘ │   
+   ▼      │││    ▼   
+┌─────┐   │││┌──────┐
+│     │   ││││      │
+│  X  │   ││││  M   │
+│     │   ││││      │
+└─┬─┬─┘   │││└──────┘
+  │ │     │││        
+  │ │     │││        
+  │ └────┐│││        
+  │      ││││        
+  └─────┐││││        
+        │││││        
+        ▼▼│││        
+      ┌───┴┴┴┐       
+      │      │       
+      │  B   │       
+      │      │       
+      │      │       
+      └──────┘       "
+`;
