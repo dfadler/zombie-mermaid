@@ -1582,6 +1582,14 @@ function spreadClusterFanRuns(
       result.set(e, stairShift(graph, e, shift))
       continue
     }
+    if (fan.side === 'slant') {
+      // Nested: the outermost turns farthest right in its track (#3247).
+      const x = FAN_PITCH * ((fan.count - 1) / 2 - fan.slot)
+      const zero = { x: 0, y: 0 }
+      shift.points = [zero, { x, y: 0 }, { x, y: 0 }, zero]
+      result.set(e, shift)
+      continue
+    }
     // The fan's exits all move with the middle sibling's two-row stair (#3310).
     const lift = fan.lift ?? 0
     if (fan.jog?.two) {
