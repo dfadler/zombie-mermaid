@@ -190,8 +190,7 @@ export function labelsApart(stairs: readonly Stair[]): boolean {
     .filter((s) => !s.away && s.edge.text.length > 0)
     .map((s) => {
       const at =
-        s.port +
-        s.moves.filter((m) => m.at < 0.5).reduce((n, m) => n + m.dx, 0)
+        s.port + s.moves.filter((m) => m.at < 0.5).reduce((n, m) => n + m.dx, 0)
       const width = displayWidth(s.edge.text)
       const from = at - Math.floor(width / 2)
       return [from, from + width - 1] as const
@@ -274,12 +273,7 @@ function planStairs(graph: AsciiGraph): void {
     const ats = [
       ...new Set(stairs.flatMap((s) => s.moves.map((m) => m.at))),
     ].sort((p, q) => p - q)
-    if (
-      a.x !== t.x ||
-      t.y <= a.y ||
-      stairsClash(stairs, ats)
-    )
-      continue
+    if (a.x !== t.x || t.y <= a.y || stairsClash(stairs, ats)) continue
     // Both boxes hold every port: the stand-in and the target share their columns.
     const reach = Math.max(
       ...stairs.flatMap((s) => [
