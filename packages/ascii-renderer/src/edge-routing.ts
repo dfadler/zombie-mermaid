@@ -4300,7 +4300,60 @@ function applyLabelLine(
     graph.columnWidth.set(middleX, Math.max(current, need, pairWidth))
   }
 
-  edge.labelLine = [line[0], line[1]]
+  edge.labelLine = layerStretch(graph, edge, line, lenLabel) ?? [
+    line[0],
+    line[1],
+  ]
+}
+
+/**
+ * #3317: mermaid@12.3.0 lays the label of an edge that spans layers out in the
+ * middle one, so it sits over that layer's nodes, not half way along the run.
+ * The provider names a node of that layer (`AsciiEdgeHint.labelOver`); where a
+ * horizontal run passes the node's three grid columns, the label line is the
+ * stretch across them (a vertical run never spans three). Not where the label
+ * is wider than the columns (mermaid widens the layer; widening a node's
+ * column here would widen its box), nor where another edge crosses or shares
+ * the stretch: the label stays centred on the run.
+ */
+function layerStretch(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  line: [GridCoord, GridCoord],
+  lenLabel: number,
+): [GridCoord, GridCoord] | undefined {
+  const over = graph.edgeHints?.get(edge)?.labelOver
+  // The hint is a provider's: an id that names no placed node is ignored.
+  const col = graph.nodes.find((n) => n.name === over && n.gridCoord)
+    ?.gridCoord!.x
+  if (col === undefined) return undefined
+  const y = line[0].y
+  const across: [GridCoord, GridCoord] = [
+    { x: col, y },
+    { x: col + 2, y },
+  ]
+  if (
+    col < Math.min(line[0].x, line[1].x) ||
+    col + 2 > Math.max(line[0].x, line[1].x) ||
+    calculateLineWidth(graph, across) < lenLabel + 2
+  ) {
+    return undefined
+  }
+  const crossed = graph.edges.some(
+    (o) =>
+      o !== edge &&
+      o.path.some((b, i) => {
+        const a = o.path[Math.max(i - 1, 0)]!
+        return (
+          Math.min(a.x, b.x) <= col + 2 &&
+          Math.max(a.x, b.x) >= col &&
+          Math.min(a.y, b.y) <= y &&
+          Math.max(a.y, b.y) >= y
+        )
+      }),
+  )
+  if (crossed) return undefined
+  return line[0].x < line[1].x ? across : [across[1], across[0]]
 }
 
 /**

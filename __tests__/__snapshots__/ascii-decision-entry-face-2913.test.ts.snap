@@ -230,7 +230,7 @@ exports[`a decision’s entry face gives three ends a cell each (#2913) > LR: sn
           │  └─────────┘ ││  └──────────────┘     │          ╲╱                      
           │              ││                       │                                  
           │              ││                       │                                  
-          │              │└───────approved────────┘                                  
+          │              │└─────approved──────────┘                                  
           │              │                                                           
 ┌──────┐  │              │                                                           
 │      ├──┘              │                                                           
@@ -242,7 +242,7 @@ exports[`a decision’s entry face gives three ends a cell each (#2913) > LR: sn
           │                  │              │◄────┘                     ┌────╲    ╱  
           │                  └──────────────┘                           │      ╲╱    
           │                                                             │            
-          └────────────────────────────pass─────────────────────────────┘            "
+          └───────────────────────pass──────────────────────────────────┘            "
 `;
 
 exports[`a decision’s entry face gives three ends a cell each (#2913) > LR: snapshots SVG and ASCII (grid and ELK hints) > svg 1`] = `
@@ -381,7 +381,7 @@ exports[`a decision’s entry face gives three ends a cell each (#2913) > RL: sn
                       ╲╱          │     └──────────────┘  ││ └─────────┘  │          
                                   │                       ││              │          
                                   │                       ││              │          
-                                  └────────approved───────┘│              │          
+                                  └──────────approved─────┘│              │          
                                                            │              │          
                                                            │              │  ┌──────┐
                                                            │              └──┤      │
@@ -393,7 +393,7 @@ exports[`a decision’s entry face gives three ends a cell each (#2913) > RL: sn
   ╲    ╱────┐                     └────►│              │                  │          
     ╲╱      │                           └──────────────┘                  │          
             │                                                             │          
-            └─────────────────────────────pass────────────────────────────┘          "
+            └──────────────────────────────────pass───────────────────────┘          "
 `;
 
 exports[`a decision’s entry face gives three ends a cell each (#2913) > RL: snapshots SVG and ASCII (grid and ELK hints) > svg 1`] = `
