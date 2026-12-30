@@ -179,12 +179,17 @@ ALLOWLIST=(
   # SVG + ASCII goldens for the cluster exit siblings (#2913): the repo rule is
   # an SVG and an ASCII snapshot per case; reviewed via `git diff` (`vitest -u`).
   "__tests__/ascii-cluster-exit-siblings-faces-2913.test.ts"
+  # SVG + ASCII goldens for a label wider than the layer it sits over (#3361):
+  # an SVG and an ASCII snapshot per case; reviewed via `git diff` (`vitest -u`).
+  "__tests__/ascii-wide-label-over-layer-3361.test.ts"
   # SVG + ASCII goldens for the left-to-right cluster exit fans (#2886): an SVG
   # and an ASCII snapshot per case; reviewed via `git diff` (`vitest -u`).
   "__tests__/ascii-cluster-fan-2886.test.ts"
   # SVG + ASCII goldens for labelled cluster exits (#3295): an SVG and an
   # ASCII snapshot per case; reviewed via `git diff` (`vitest -u`).
   "__tests__/ascii-tight-labelled-exit-3295.test.ts"
+  # SVG + ASCII goldens for a cluster exit and the edge back in LR/RL (#3295).
+  "__tests__/ascii-cluster-pair-lr-3295.test.ts"
   # SVG + ASCII goldens for dashed class relations across namespace frames
   # (#2678): the repo rule is an SVG and an ASCII snapshot per case; reviewed
   # via `git diff` (`vitest -u`).
@@ -197,6 +202,11 @@ ALLOWLIST=(
   # SVG + ASCII goldens for a straight edge in a side fan-in (#3291): the repo
   # rule is an SVG and an ASCII snapshot per case; reviewed via `git diff`.
   "__tests__/ascii-straight-in-fan-in-3291.test.ts"
+  # SVG + ASCII goldens for a lone self-loop's hook (#3363): the repo rule is an
+  # SVG and an ASCII snapshot per case; reviewed via `git diff` (`vitest -u`).
+  "__tests__/ascii-lone-loop-ends-3363.test.ts"
+  # The same for the bare package's hooks (#3364).
+  "__tests__/ascii-bare-loop-hook-3364.test.ts"
   # SVG + ASCII goldens for an arrowless edge into a subgraph (#3043): the repo
   # rule is an SVG and an ASCII snapshot per case; reviewed via `git diff`
   # (`vitest -u`).

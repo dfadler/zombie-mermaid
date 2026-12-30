@@ -32,9 +32,6 @@
         "packages/ascii-renderer/src/__tests__/testdata/ascii/graph_bt_direction.txt",
         "packages/ascii-renderer/src/__tests__/testdata/ascii/graph_tb_direction.txt",
         "packages/ascii-renderer/src/__tests__/testdata/ascii/nested_subgraphs_with_labels.txt",
-        "packages/ascii-renderer/src/__tests__/testdata/ascii/preserve_order_of_definition.txt",
-        "packages/ascii-renderer/src/__tests__/testdata/ascii/self_reference.txt",
-        "packages/ascii-renderer/src/__tests__/testdata/ascii/self_reference_with_edge.txt",
         "packages/ascii-renderer/src/__tests__/testdata/ascii/seq_basic.txt",
         "packages/ascii-renderer/src/__tests__/testdata/ascii/seq_multiple_messages.txt",
         "packages/ascii-renderer/src/__tests__/testdata/ascii/seq_self_message.txt",
@@ -87,9 +84,6 @@
         "packages/ascii-renderer/src/__tests__/testdata/unicode/er_basic.txt",
         "packages/ascii-renderer/src/__tests__/testdata/unicode/er_identifying.txt",
         "packages/ascii-renderer/src/__tests__/testdata/unicode/graph_bt_direction.txt",
-        "packages/ascii-renderer/src/__tests__/testdata/unicode/preserve_order_of_definition.txt",
-        "packages/ascii-renderer/src/__tests__/testdata/unicode/self_reference.txt",
-        "packages/ascii-renderer/src/__tests__/testdata/unicode/self_reference_with_edge.txt",
         "packages/ascii-renderer/src/__tests__/testdata/unicode/seq_basic.txt",
         "packages/ascii-renderer/src/__tests__/testdata/unicode/seq_multiple_messages.txt",
         "packages/ascii-renderer/src/__tests__/testdata/unicode/seq_self_message.txt",
@@ -106,7 +100,7 @@
         "packages/ascii-renderer/src/__tests__/testdata/unicode/two_single_root_nodes.txt"
       ],
       "class": "c",
-      "source": "ported from AlexanderGrooff/mermaid-ascii via the beautiful-mermaid v0.1.0 import (3185b9b6); the 97 files of ascii/ and unicode/ still present from that commit",
+      "source": "ported from AlexanderGrooff/mermaid-ascii via the beautiful-mermaid v0.1.0 import (3185b9b6); the files of ascii/ and unicode/ still present from that commit with their ported output (91 after #3364 redrew the three self-loop goldens)",
       "owner": "packages/ascii-renderer/src/__tests__/ascii.test.ts",
       "mermaid": "12.3.0",
       "verdict": "label-level: 106 of 108 match, 1 defect (subgraph_empty, #2694), 1 not comparable; topology and geometry not compared (#2679 table)"
@@ -445,6 +439,16 @@
       "verdict": "with ELK hints every edge end is on mermaid's face (topology gate 14/14, 16/16, 22/22 in all four directions); the plain-grid and SVG snapshots only pin this renderer's output"
     },
     {
+      "paths": [
+        "__tests__/__snapshots__/ascii-wide-label-over-layer-3361.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-wide-label-over-layer-3361.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "mermaid 12.3.0 centres `a longer label` on `B` (label x 276 = B's x, A --> B --> C --> D plus A -->|a longer label| D); the provider ASCII snapshots (LR, RL) do too, checked by the test; mermaid draws that edge as a bump under the row where ASCII draws a straight stroke (#3362); the ASCII snapshots without a provider and the SVG snapshots pin this renderer's output only"
+    },
+    {
       "paths": ["__tests__/__snapshots__/ascii-cluster-fan-2886.test.ts.snap"],
       "class": "b",
       "source": "this renderer's own output, accepted once when the test was written",
@@ -461,6 +465,16 @@
       "owner": "__tests__/ascii-tight-labelled-exit-3295.test.ts",
       "mermaid": "12.3.0",
       "verdict": "each labelled cluster exit starts on the cluster's border with its label mid-stroke, line on both sides, as mermaid@12.3.0's points and label centres have it (S -->|x| C: [112,135] [112,239], label (112,187)); a pair's labels are side by side at one height with the edge declared first on the left, as in mermaid (exit at x 82, edge back at x 142); the SVG snapshots only pin this renderer's output"
+    },
+    {
+      "paths": [
+        "__tests__/__snapshots__/ascii-cluster-pair-lr-3295.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-cluster-pair-lr-3295.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "in LR and RL a cluster's exit and the edge back are both between the frame's flow-side wall and the partner's facing side, each ending on a border, the edge declared first the upper one, as mermaid@12.3.0's points have them (S --> C [212,56] to [252,69], C --> S [252,78] to [212,91]; declared the other way round C --> S is the upper); ours are two straight strokes two rows apart where mermaid's are Zs one row apart on the node and three on the wall, and each label is on its own stroke where mermaid bumps it out above or below; the SVG snapshots only pin this renderer's output"
     },
     {
       "paths": ["__tests__/__snapshots__/svg-terminal-jogs-3233.test.ts.snap"],
@@ -527,6 +541,26 @@
       "owner": "__tests__/ascii-straight-in-fan-in-3291.test.ts",
       "mermaid": "12.3.0",
       "verdict": "A & B & D --> C (LR, RL): three ends on C's side face in mermaid's order (y 117, 124, 131), on a 5-row face where mermaid's node keeps its height; the bypass case keeps one trunk where mermaid has two ends (B above C); the SVG snapshots only pin this renderer's output"
+    },
+    {
+      "paths": [
+        "__tests__/__snapshots__/ascii-bare-loop-hook-3364.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-bare-loop-hook-3364.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "without a provider a self-loop is a hook on the left face (TD/BT) or the top face (LR/RL), one per loop edge, nested, as mermaid draws them (TD [62,32] [42,32] [42,40] [62,40]; LR [67,60] [67,40] [109,40] [109,60]); the two no-room cases keep the grid's own loop, which mermaid does not draw; the SVG snapshots only pin this renderer's output"
+    },
+    {
+      "paths": [
+        "__tests__/__snapshots__/ascii-lone-loop-ends-3363.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-lone-loop-ends-3363.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "with ELK hints a lone self-loop's hook ends on the face either side of its centre, as mermaid draws it (TD [62,32] [42,32] [42,40] [62,40] on a node centred at y 36; LR [67,60] [67,40] [109,40] [109,60] on a node centred at x 88); the plain-grid snapshot and the SVG snapshots only pin this renderer's output"
     },
     {
       "paths": [

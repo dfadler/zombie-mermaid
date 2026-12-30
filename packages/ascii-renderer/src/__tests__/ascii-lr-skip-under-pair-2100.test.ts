@@ -21,11 +21,14 @@ describe('LR skip edge under a reciprocal pair (#2100)', () => {
   it('draws the issue sample like mermaid: loop on top, pair, skip under', () => {
     expect(render(SAMPLE('LR'))).toBe(
       [
-        '            ┌────┐',
-        '            ▼    │',
-        '┌───┐     ┌───┐  │  ┌───┐',
-        '│   │     │   ├──┘  │   │',
-        '│ b ├────►│ a │◄────┤ c │',
+        // #3364: the loop is a hook on a's top face, either side of its
+        // centre (mermaid@12.3.0: `[259,32] [259,12] [301,12] [301,32]` on a
+        // node centred at x 280), and `c --> a` ends above `a --> c` (y 51, 61).
+        '           ┌─┐',
+        '           │ ▼',
+        '┌───┐     ┌┴──┐     ┌───┐',
+        '│   │     │   │◄────┤   │',
+        '│ b ├────►│ a │     │ c │',
         '│   │     │   ├────►│   │',
         '└─┬─┘     └───┘     └───┘',
         '  │                   ▲',
@@ -46,7 +49,8 @@ describe('LR skip edge under a reciprocal pair (#2100)', () => {
 
   it('mirrors for RL', () => {
     const text = render(SAMPLE('RL'))
-    expect(text).toMatch(/│ c ├────►│ a │◄────┤ b │/)
+    expect(text).toMatch(/│ c │ {5}│ a │◄────┤ b │/)
+    expect(text).toMatch(/ ┌─┐\n +▼ │\n┌───┐ {5}┌──┴┐/)
     expect(text.match(/▲/g)).toHaveLength(1)
   })
 
