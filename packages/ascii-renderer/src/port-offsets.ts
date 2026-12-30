@@ -46,6 +46,7 @@ import {
   flowLanePolyline,
   flowLaneOf,
   leavesFlowFace,
+  bendsInGap,
   leavesRightFace,
   loopStartsLow,
 } from './edge-routing.ts'
@@ -1401,7 +1402,8 @@ function planJogRows(
       hint !== undefined &&
       lr &&
       leavesRightFace(graph, edge, 'LR') &&
-      Math.abs(hint - 0.5) > 0.05
+      Math.abs(hint - 0.5) > 0.05 &&
+      !bendsInGap(graph, edge)
         ? undefined
         : hint
     const [n, f] = forward ? [d[0]!, d[3]!] : [d[3]!, d[0]!]
