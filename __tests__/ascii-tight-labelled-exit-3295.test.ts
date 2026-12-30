@@ -92,12 +92,9 @@ describe('a labelled vertical exit with one row to its target starts on the wall
           expect(lines[wall]).toMatch(/^└─+┬─+┘$/)
           const gap = lines.slice(wall + 1).map((l) => l.trim())
           const end = gap.indexOf('▼')
-          // A stroke row, the label a row per line, stroke, the arrowhead.
-          expect(gap[0]).toBe('│')
-          expect(gap.slice(1, 1 + words.length)).toEqual(words)
-          expect(gap.slice(1 + words.length, end).length).toBeGreaterThan(0)
-          for (const row of gap.slice(1 + words.length, end))
-            expect(row).toBe('│')
+          // A stroke row, the label a row per line, a stroke row, the
+          // arrowhead: the label is centred on the stroke the reader sees.
+          expect(gap.slice(0, end + 1)).toEqual(['│', ...words, '│', '▼'])
           // The member's border is whole and no stroke runs inside the cluster.
           expect(lines[wall - 2]).toMatch(/^│ └─+┘ │$/)
           expect(lines[wall - 1]).toMatch(/^│ +│$/)
@@ -111,11 +108,7 @@ describe('a labelled vertical exit with one row to its target starts on the wall
           expect(lines[wall]).toMatch(/^┌─+┴─+┐$/)
           const gap = lines.slice(0, wall).map((l) => l.trim())
           const head = gap.indexOf('▲')
-          expect(gap.at(-1)).toBe('│')
-          expect(gap.slice(-1 - words.length, -1)).toEqual(words)
-          const above = gap.slice(head + 1, -1 - words.length)
-          expect(above.length).toBeGreaterThan(0)
-          for (const row of above) expect(row).toBe('│')
+          expect(gap.slice(head)).toEqual(['▲', '│', ...words, '│'])
           // Nothing of the label is left inside the frame.
           for (const w of words)
             expect(lines.slice(wall).join('\n')).not.toContain(w)
@@ -129,6 +122,17 @@ describe('a labelled vertical exit with one row to its target starts on the wall
       expect(lines.length).toBe(render(exit('LR', 'x'), hints).length)
     })
   }
+
+  // Where the cells on the stroke are another edge's (the reciprocal edge
+  // shares the stroke here), the label keeps the placement it had: beside it.
+  it('a two-line label whose stroke is shared stays beside the stroke, whole', () => {
+    const lines = render(
+      'flowchart TD\n  subgraph S\n    a\n  end\n  S -->|one<br/>two| C\n  C -->|back<br/>edge| S\n',
+      false,
+    )
+    expect(lines.some((l) => /│ one$/.test(l))).toBe(true)
+    expect(lines.some((l) => /▼ two$/.test(l))).toBe(true)
+  })
 
   // Without a provider `D --> E` runs down beside the exit, so the cells right
   // of the arrowhead are another edge's.
