@@ -151,13 +151,27 @@ describe('a cluster exit and the edge back run between the facing sides in a hor
       expect(text.split(/[►◄▲▼]/).length - 1).toBe(2)
     })
 
-    it(`a member between the stand-in and the wall keeps the routing ${mode} a layout provider`, () => {
-      // The stand-in is `a`; a stroke from its face would run through `b`.
+    it(`a chain in the frame, whose exit and entry stand on different members, keeps the routing ${mode} a layout provider`, () => {
       const src =
         'flowchart LR\n  subgraph S\n    a --> b\n  end\n  S --> C\n  C --> S\n'
+      const text = render(src, hints).join('\n')
+      expect(text).toContain('│ │ a ├────►│ b │ ├──►│ C │')
+      expect(text).not.toContain('◄')
+    })
+
+    it(`a node between the frame and the target is not drawn through ${mode} a layout provider`, () => {
+      const src =
+        'flowchart LR\n  subgraph S\n    a\n  end\n  S --> C\n  C --> S\n  S --> D\n  D --> C\n'
       const lines = render(src, hints)
-      expect(lines.join('\n')).toContain('│ │ a ├────►│ b │ ├──►│ C │')
-      expect(lines.join('\n')).not.toContain('◄')
+      const row = lines.findIndex(
+        (l) => l.includes('│ D │') || l.includes('│ D ├'),
+      )
+      expect(row).toBeGreaterThan(0)
+      // D's box is whole: no stroke crosses its face rows.
+      const at = lines[row]!.indexOf('D')
+      for (const r of [row - 1, row + 1]) {
+        expect(lines[r]!.slice(at - 2, at + 3)).toBe('│   │')
+      }
     })
 
     for (const dir of ['TD', 'BT']) {
