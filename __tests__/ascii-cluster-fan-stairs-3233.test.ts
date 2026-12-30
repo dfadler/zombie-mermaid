@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest'
 import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
 import { renderMermaidASCII } from '../packages/ascii-renderer/src/index.ts'
 import {
+  labelsApart,
   stairMoves,
   stairsClash,
 } from '../packages/ascii-renderer/src/cluster-fans.ts'
@@ -168,18 +169,53 @@ describe('stairsClash: strokes that would share a cell', () => {
   })
 })
 
+describe('labelsApart: the siblings\u2019 labels on their shared row', () => {
+  const labelled = (text: string) => ({ text }) as never
+  const stair = (text: string, port: number, dx = 0) => ({
+    edge: labelled(text),
+    port,
+    moves: dx ? [{ at: 0.2, dx }] : [],
+  })
+
+  it('holds for labels a cell apart, and for one moved by a step past the middle', () => {
+    expect(labelsApart([stair('yes', -4), stair('why', 0)])).toBe(true)
+    expect(
+      labelsApart([
+        { edge: labelled('yes'), port: -4, moves: [{ at: 0.7, dx: 1 }] },
+        stair('why', 0),
+      ]),
+    ).toBe(true)
+  })
+
+  it('fails where a step beside the cluster brings a label against its neighbour', () => {
+    // `yes` at -3 covers -4..-2, `why` at 0 covers -1..1: no cell between.
+    expect(labelsApart([stair('yes', -4, 1), stair('why', 0)])).toBe(false)
+  })
+
+  it('ignores an unlabelled sibling and another exit of the cluster', () => {
+    expect(
+      labelsApart([
+        stair('yes', -4, 1),
+        stair('', -2),
+        { edge: labelled('other'), port: -1, moves: [], away: 1 },
+        stair('why', 2),
+      ]),
+    ).toBe(true)
+  })
+})
+
 describe('TD cluster-exit fan: one-column steps on shared rows (#3233)', () => {
   it('Five TD: #1, #3 and #4 step on one row, #2 below the wall, #5 on the last row; `other` has its own port', () => {
     expect(fanRows(draw(sample('Five Cluster Exit', 'TD')))).toEqual([
-      '└───┬─┬─┬─┬─┬─┬───┘',
-      '    │┌┘ │ │ │ └───────────┐',
-      '    ││  │ │ │             │',
-      '    12  3 4 5             │',
-      '    ││  │ │ │             │',
-      '   ┌┘│ ┌┘┌┘ │           other',
-      '   │ │ │ │ ┌┘             │',
-      '   │ │ │ │ │              │',
-      '   ▼ ▼ ▼ ▼ ▼              ▼',
+      '└───┬──┬──┬──┬──┬──┬──┘',
+      '    │ ┌┘  │  │  │  └──────────┐',
+      '    │ │   │  │  │             │',
+      '    1 2   3  4  5             │',
+      '    │ │   │  │  │             │',
+      '   ┌┘ │  ┌┘ ┌┘  │           other',
+      '   │  │  │  │  ┌┘             │',
+      '   │  │  │  │  │              │',
+      '   ▼  ▼  ▼  ▼  ▼              ▼',
     ])
   })
 
@@ -250,6 +286,51 @@ describe('TD cluster-exit fan: one-column steps on shared rows (#3233)', () => {
     )
     expect(rows.some((l) => /yes +maybe +no/.test(l))).toBe(true)
     expect(rows.some((l) => l.includes('┼'))).toBe(false)
+  })
+
+  it('wide labels, one stepping towards its neighbour beside the cluster: the ports move apart', () => {
+    const src = `flowchart TD
+  subgraph S [Cluster]
+    a
+  end
+  S -->|yes| T
+  S -->|why| T
+  S -->|not| T`
+    // The real provider's hints, with only the first sibling stepping, to the right.
+    registerAsciiLayout({
+      graph: (g) => {
+        const hints = asciiLayoutProvider.graph!(g)!
+        const [first, ...rest] = hints.edges.filter((e) => e.from === 'S')
+        first!.steps = [{ at: 0.2, rows: 1 }]
+        for (const e of rest) e.steps = []
+        return hints
+      },
+    })
+    try {
+      const rows = fanRows(
+        renderMermaidASCII(src, { colorMode: 'none' }).split('\n'),
+      )
+      // Four columns apart they read `yeswhy`.
+      expect(rows).toContain('   yes why  not')
+      expect(rows[1]).toBe('   └┐   │    │')
+    } finally {
+      registerAsciiLayout(undefined)
+    }
+  })
+
+  it('a two-line label on another exit stays on its own drop; the fan is still drawn', () => {
+    const lines = draw(`flowchart TD
+  subgraph S [Cluster]
+    a
+  end
+  S -->|1| T
+  S -->|2| T
+  S -->|3| T
+  S -->|"one<br/>two"| U`)
+    const rows = fanRows(lines).map((l) => l.trim())
+    expect(rows.some((l) => /^1 2 3 +│$/.test(l))).toBe(true)
+    expect(rows.some((l) => l.endsWith('one'))).toBe(true)
+    expect(rows.some((l) => l.endsWith('two'))).toBe(true)
   })
 
   it('a two-line label keeps the fan the grid drew before', () => {

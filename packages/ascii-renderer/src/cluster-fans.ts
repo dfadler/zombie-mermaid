@@ -181,6 +181,26 @@ export function stairsClash(stairs: readonly Stair[], ats: number[]): boolean {
 }
 
 /**
+ * Whether the siblings' labels, each centred on its stroke on the fan's label
+ * row (the stroke's column after its steps before the gap's middle), all keep a
+ * cell between them.
+ */
+export function labelsApart(stairs: readonly Stair[]): boolean {
+  const spans = stairs
+    .filter((s) => !s.away && s.edge.text.length > 0)
+    .map((s) => {
+      const at =
+        s.port +
+        s.moves.filter((m) => m.at < 0.5).reduce((n, m) => n + m.dx, 0)
+      const width = displayWidth(s.edge.text)
+      const from = at - Math.floor(width / 2)
+      return [from, from + width - 1] as const
+    })
+    .sort((p, q) => p[0] - q[0])
+  return spans.every((span, i) => i === 0 || span[0] - spans[i - 1]![1] >= 2)
+}
+
+/**
  * The cluster-exit fans of a top-to-bottom flow (#3233): three or more edges from
  * one cluster to one target right below it. mermaid@12.3.0 gives every exit of the
  * cluster its own port and steps each sibling across by a few px on a row it shares
@@ -221,32 +241,42 @@ function planStairs(graph: AsciiGraph): void {
     // The labels share one row, each on its own stroke: a label of one line only,
     // and ports far enough apart for the widest with a cell between two.
     if (group.some((e) => splitLines(e.text).length > 1)) continue
-    const pitch = Math.max(2, ...group.map((e) => displayWidth(e.text) + 1))
-    const stairs: Stair[] = []
-    for (const [rank, edge] of exits.entries()) {
-      const port = Math.round(pitch * (rank - (exits.length - 1) / 2))
+    const plans: Omit<Stair, 'port'>[] = []
+    for (const edge of exits) {
       const hint = hints.get(edge)!
       if (edge.to === to) {
         const moves = stairMoves(hint.steps ?? [])
-        if (moves) stairs.push({ edge, port, moves })
+        if (moves) plans.push({ edge, moves })
         continue
       }
       const o = requireGridCoord(edge.to)
       if (o.y === t.y && o.x !== t.x && hint.bend !== undefined)
-        stairs.push({
+        plans.push({
           edge,
-          port,
           moves: [{ at: hint.bend, dx: 0 }],
           away: Math.sign(o.x - t.x),
         })
     }
+    if (plans.length !== exits.length) continue
+    const place = (pitch: number): Stair[] =>
+      plans.map((plan, rank) => ({
+        ...plan,
+        port: Math.round(pitch * (rank - (plans.length - 1) / 2)),
+      }))
+    // A sibling's label sits where its stroke is after the steps beside the
+    // cluster, which can be a column or two nearer a neighbour's: the ports
+    // move apart until every two labels keep a cell between them.
+    const widest = Math.max(2, ...group.map((e) => displayWidth(e.text) + 1))
+    const stairs = [0, 1, 2, 3, 4]
+      .map((more) => place(widest + more))
+      .find(labelsApart)
+    if (!stairs) continue
     const ats = [
       ...new Set(stairs.flatMap((s) => s.moves.map((m) => m.at))),
     ].sort((p, q) => p - q)
     if (
       a.x !== t.x ||
       t.y <= a.y ||
-      stairs.length !== exits.length ||
       stairsClash(stairs, ats)
     )
       continue
