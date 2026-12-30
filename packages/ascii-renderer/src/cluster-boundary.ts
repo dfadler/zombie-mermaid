@@ -244,7 +244,8 @@ export function planClusterExits(graph: AsciiGraph): void {
   for (const edge of graph.edges) {
     const sg = edge.clusterSource
     // A fan's exit has its own port and route (cluster-fans.ts).
-    if (!sg || edge.clusterFan?.stair) continue
+    if (!sg || edge.clusterFan?.stair || edge.clusterFan?.side === 'slant')
+      continue
     const list = byCluster.get(sg)
     if (list) list.push(edge)
     else byCluster.set(sg, [edge])
