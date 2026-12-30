@@ -147,11 +147,12 @@ describe('self-loops take ELK’s faces (#2888)', () => {
   it('a loop inside a subgraph hooks out of the left face inside its frame in TD (#2913), and keeps the grid’s own routing with no hints', () => {
     const src = 'flowchart TD\n  subgraph s\n    a --> a\n  end'
     const out = draw(src)
-    expect(out).toContain('┌─┤ a │')
+    // #3363: the legs are on the face cells either side of the middle row.
+    expect(out).toContain('│ ┌─┤   │ │\n│ │ │ a │ │\n│ └►│   │ │')
     expect(
       out.split('\n').every((r) => r.length === out.split('\n')[0]!.length),
     ).toBe(true)
-    expect(draw(src, false)).not.toContain('┌─┤ a │')
+    expect(draw(src, false)).not.toContain('┌─┤')
   })
 
   it('a first-column loop beside a subgraph is not drawn inside its node (no margin column is made there)', () => {

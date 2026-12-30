@@ -735,14 +735,11 @@ export function withPortShifts<T>(graph: AsciiGraph, run: () => T): T {
 
 function computePortShifts(graph: AsciiGraph): Map<AsciiEdge, PortShift> {
   const result = new Map<AsciiEdge, PortShift>()
-  // #3158: a lone self-loop on a decision still gets its ends placed, on the
-  // two slants beside the vertex, not on the vertex row and the row below.
+  // #3158, #3363: a lone self-loop still gets its ends placed: on a decision's
+  // two slants beside the vertex, on a box's face cells either side of the
+  // centre, not on the grid cell's own rows (a box's border row).
   const [only] = graph.edges
-  if (
-    graph.edges.length < 2 &&
-    !(only?.from === only?.to && only?.from.shape === 'diamond')
-  )
-    return result
+  if (graph.edges.length < 2 && only?.from !== only?.to) return result
   const shiftedRun = (run: PortRun): ShiftedRun => ({
     axis: run.axis,
     line: run.line,
