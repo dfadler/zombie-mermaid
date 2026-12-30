@@ -553,14 +553,24 @@ describe('ASCII duplicate edges and self-loops (#2025, #2028, #2030)', () => {
     }
   })
 
-  it('without ELK hints two self-loops still draw the one loop', () => {
-    const one = renderMermaidASCII('flowchart TD\n  n0["a"]\n  n0 --> n0', {
-      colorMode: 'none',
-    })
+  // #3364: mermaid@12.3.0 draws one hook per self-loop edge, the second round
+  // the first (`[122,34] [102,34] [102,38] [122,38]` inside
+  // `[122,29] [70,29] [70,43] [122,43]`); they used to share one loop.
+  it('without ELK hints two self-loops are two nested hooks on the left face', () => {
     const two = renderMermaidASCII(CASES['#2028 duplicate self-loops']!, {
       colorMode: 'none',
     })
-    expect(two).toBe(one)
+    expect(two.split('\n').map((l) => l.trimEnd())).toEqual([
+      '     ┌───┐',
+      ' ┌───┤   │',
+      ' │   │   │',
+      ' │ ┌─┤   │',
+      ' │ │ │ a │',
+      ' │ └►│   │',
+      ' │   │   │',
+      ' └──►│   │',
+      '     └───┘',
+    ])
   })
 
   it('#2025: the self-loop leaves and re-enters its node on strokes of its own', () => {
@@ -646,12 +656,12 @@ describe('ASCII duplicate edges and self-loops (#2025, #2028, #2030)', () => {
       })
       it(`${name}: every self-loop is a stroke of its own`, () => {
         const out = renderMermaidASCII(source, { colorMode: 'none' })
-        const looped = new Set(
-          [...source.matchAll(/^\s*(\w+) --> (\w+)$/gm)]
-            .filter((m) => m[1] === m[2])
-            .map((m) => m[1]),
+        // #3364: one hook per self-loop edge, duplicates nested, as
+        // mermaid@12.3.0 draws them (they used to share one loop).
+        const looped = [...source.matchAll(/^\s*(\w+) --> (\w+)$/gm)].filter(
+          (m) => m[1] === m[2],
         )
-        expect(selfLoops(out)).toBe(looped.size)
+        expect(selfLoops(out)).toBe(looped.length)
       })
     }
   })
