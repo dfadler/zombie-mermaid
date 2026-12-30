@@ -182,6 +182,9 @@ ALLOWLIST=(
   # SVG + ASCII goldens for the left-to-right cluster exit fans (#2886): an SVG
   # and an ASCII snapshot per case; reviewed via `git diff` (`vitest -u`).
   "__tests__/ascii-cluster-fan-2886.test.ts"
+  # SVG + ASCII goldens for labelled cluster exits (#3295): an SVG and an
+  # ASCII snapshot per case; reviewed via `git diff` (`vitest -u`).
+  "__tests__/ascii-tight-labelled-exit-3295.test.ts"
   # SVG + ASCII goldens for dashed class relations across namespace frames
   # (#2678): the repo rule is an SVG and an ASCII snapshot per case; reviewed
   # via `git diff` (`vitest -u`).
