@@ -99,6 +99,9 @@ ALLOWLIST=(
   # on any intentional markup change (`pnpm exec vitest -u`) — see this
   # file's own header comment for the full rationale.
   "__tests__/site-equivalence.test.ts"
+  # SVG + ASCII goldens for a label in a gap between node layers (#3360): an SVG
+  # and an ASCII snapshot per case; reviewed via `git diff` (`vitest -u`).
+  "__tests__/ascii-label-in-gap-layer-3360.test.ts"
   # Exact plain-text goldens of every sample's ASCII renderer output (#1708),
   # the tolerance-free counterpart to the ASCII PNG baselines. Not a demo/
   # editor component test; the .txt files under __tests__/__ascii-snapshots__/

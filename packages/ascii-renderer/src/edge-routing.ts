@@ -4648,7 +4648,9 @@ function applyLabelLine(
     calculateLineWidth(graph, line) >= need
   // A label wider than its layer's columns is centred on them all the same and
   // makes its room in the gaps either side, not half way along the run (#3361).
-  const spilled = layerStretch(graph, edge, line, lenLabel, true)
+  const spilled =
+    (horizontal ? gapStretch(graph, edge, line, lenLabel) : undefined) ??
+    layerStretch(graph, edge, line, lenLabel, true)
   if (!wideEnough && !spilled) {
     const current = graph.columnWidth.get(middleX) ?? 0
     graph.columnWidth.set(middleX, Math.max(current, need, pairWidth))
@@ -4724,6 +4726,60 @@ function layerStretch(
       graph.columnWidth.set(gap, Math.max(graph.columnWidth.get(gap)!, need))
     }
   }
+  return line[0].x < line[1].x ? across : [across[1], across[0]]
+}
+
+/**
+ * #3360: mermaid@12.3.0 lays a label out in a layer of its own when the middle
+ * of its edge falls between two node layers, so the label sits in that gap,
+ * beside the labels of the edges between those two layers. The provider names
+ * a node of the layer before the gap (`AsciiEdgeHint.labelAfter`); where a
+ * horizontal run passes the gap column after that node, the label line is the
+ * stretch from the column before it to the one after, centred on the gap,
+ * which is widened to hold the label and a stroke cell each side. A run that
+ * ends in the gap column ends on a corner at its centre: the label takes the
+ * half past the corner. Not where another edge crosses the stretch.
+ */
+function gapStretch(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  line: [GridCoord, GridCoord],
+  lenLabel: number,
+): [GridCoord, GridCoord] | undefined {
+  const after = graph.edgeHints?.get(edge)?.labelAfter
+  const node = graph.nodes.find((n) => n.name === after && n.gridCoord)
+  const y = line[0].y
+  const lo = Math.min(line[0].x, line[1].x)
+  const hi = Math.max(line[0].x, line[1].x)
+  const gap = node ? node.gridCoord!.x + 3 : NaN
+  // The hint is a provider's: an id that names no placed node is ignored, as
+  // is a node whose gap the run does not pass.
+  if (!(gap >= lo && gap <= hi)) return undefined
+  const from = Math.max(lo, gap - 1)
+  const to = Math.min(hi, gap + 1)
+  const crossed = graph.edges.some(
+    (o) =>
+      o !== edge &&
+      o.path.some((b, i) => {
+        const a = o.path[Math.max(i - 1, 0)]!
+        return (
+          Math.min(a.x, b.x) <= to &&
+          Math.max(a.x, b.x) >= from &&
+          Math.min(a.y, b.y) <= y &&
+          Math.max(a.y, b.y) >= y
+        )
+      }),
+  )
+  if (crossed) return undefined
+  // Half a column past a corner: the label and a stroke cell each side, and a
+  // cell more for an even label, which is centred a cell towards the corner.
+  const need =
+    to - from === 2 ? lenLabel + 2 : 2 * (lenLabel + 3) + 1 - (lenLabel % 2)
+  graph.columnWidth.set(gap, Math.max(graph.columnWidth.get(gap)!, need))
+  const across: [GridCoord, GridCoord] = [
+    { x: from, y },
+    { x: to, y },
+  ]
   return line[0].x < line[1].x ? across : [across[1], across[0]]
 }
 

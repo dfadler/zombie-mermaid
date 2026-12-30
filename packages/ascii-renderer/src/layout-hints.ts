@@ -73,6 +73,14 @@ export interface AsciiEdgeHint {
    * An id that matches no node is ignored: the label stays centred on its run.
    */
   labelOver?: string
+  /**
+   * Set instead of `labelOver` when the label of an edge that spans node
+   * layers sits in a gap between two of them (a layer that holds only edge
+   * labels): the id of a node in the nearest node layer on the source side of
+   * that gap. Horizontal flows only, as `labelOver`; an id that matches no
+   * node is ignored.
+   */
+  labelAfter?: string
 }
 
 export interface AsciiLayoutHints {
