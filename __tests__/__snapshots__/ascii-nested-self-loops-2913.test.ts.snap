@@ -1,13 +1,15 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`duplicate self-loops nest (#2913) > BT: 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"  ┌─one─┐     
-  │     │     
-┌─┴─┐   │     
-│   │   │ two 
-│ a │◄──┘     
-│   │         
-└───┘         "
+"              ┌───┐
+    ┌────────►│   │
+    │         │   │
+    │     ┌──►│   │
+   two   one  │ a │
+    │     └───┤   │
+    │         │   │
+    └─────────┤   │
+              └───┘"
 `;
 
 exports[`duplicate self-loops nest (#2913) > BT: 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -74,13 +76,15 @@ exports[`duplicate self-loops nest (#2913) > BT: 2 labelled loops: snapshots SVG
 `;
 
 exports[`duplicate self-loops nest (#2913) > BT: 2 loops on a box: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"  ┌───┐
-  │   │
-┌─┴─┐ │
-│   │ │
-│ a │◄┘
-│   │  
-└───┘  "
+"     ┌───┐
+ ┌──►│   │
+ │   │   │
+ │ ┌►│   │
+ │ │ │ a │
+ │ └─┤   │
+ │   │   │
+ └───┤   │
+     └───┘"
 `;
 
 exports[`duplicate self-loops nest (#2913) > BT: 2 loops on a box: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -139,13 +143,15 @@ exports[`duplicate self-loops nest (#2913) > BT: 2 loops on a box: snapshots SVG
 `;
 
 exports[`duplicate self-loops nest (#2913) > BT: 2 loops on a decision: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"   ┌───┐
-   │   │
-  ╱╲   │
- ╱  ╲  │
-< x  >◄┘
- ╲  ╱   
-  ╲╱    "
+"       ╱╲  
+       ╱╲  
+ ┌───►╱  ╲ 
+ │ ┌─►╱  ╲ 
+ │ │ < x  >
+ │ └──╲  ╱ 
+ └────╲  ╱ 
+       ╲╱  
+       ╲╱  "
 `;
 
 exports[`duplicate self-loops nest (#2913) > BT: 2 loops on a decision: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -204,13 +210,19 @@ exports[`duplicate self-loops nest (#2913) > BT: 2 loops on a decision: snapshot
 `;
 
 exports[`duplicate self-loops nest (#2913) > BT: 3 loops on a box: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"  ┌───┐
-  │   │
-┌─┴─┐ │
-│   │ │
-│ a │◄┘
-│   │  
-└───┘  "
+"       ┌───┐
+ ┌────►│   │
+ │     │   │
+ │ ┌──►│   │
+ │ │   │   │
+ │ │ ┌►│   │
+ │ │ │ │ a │
+ │ │ └─┤   │
+ │ │   │   │
+ │ └───┤   │
+ │     │   │
+ └─────┤   │
+       └───┘"
 `;
 
 exports[`duplicate self-loops nest (#2913) > BT: 3 loops on a box: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -274,37 +286,39 @@ exports[`duplicate self-loops nest (#2913) > BT: 3 loops on a box: snapshots SVG
 `;
 
 exports[`duplicate self-loops nest (#2913) > BT: 3 loops on a middle node, with its neighbours: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌───┐        
-│   │        
-│ c │        
-│   │        
-└───┘        
-  ▲          
-  │          
-  │          
-  │          
-  │          
-  ├──────┐   
-  │┌────┐│   
-  ││    ││   
-  ││    ││   
-  ││    ││   
-  ││    ││   
-┌─┴┴┐   ││   
-│   │   ││   
-│ b │◄──┘│   
-│   │    │   
-└───┘    │   
-  ▲      │   
-  │      │   
-  ├──────┘   
-  │          
-  │          
-┌─┴─┐        
-│   │        
-│ a │        
-│   │        
-└───┘        "
+"       ┌───┐  
+       │   │  
+       │ c │  
+       │   │  
+       └───┘  
+         ▲    
+         │    
+         ├───┐
+         │   │
+         │   │
+       ┌─┴─┐ │
+ ┌────►│   │ │
+ │     │   │ │
+ │ ┌──►│   │ │
+ │ │   │   │ │
+ │ │ ┌►│   │ │
+ │ │ │ │ b │ │
+ │ │ └─┤   │ │
+ │ │   │   │ │
+ │ └───┤   │ │
+ │     │   │ │
+ └─────┤   │ │
+       └───┘ │
+         ▲   │
+         │   │
+         ├───┘
+         │    
+         │    
+       ┌─┴─┐  
+       │   │  
+       │ a │  
+       │   │  
+       └───┘  "
 `;
 
 exports[`duplicate self-loops nest (#2913) > BT: 3 loops on a middle node, with its neighbours: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -399,14 +413,16 @@ exports[`duplicate self-loops nest (#2913) > BT: 3 loops on a middle node, with 
 `;
 
 exports[`duplicate self-loops nest (#2913) > LR: 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌───┐     
-│   │     
-│ a ├──┐  
-│   │  │  
-└───┘  │  
-  ▲    │  
-  └────┘  
-   one    "
+"         
+ ┌─two─┐ 
+ │     │ 
+ │ one │ 
+ │ │ ▼ ▼ 
+┌┴─┴────┐
+│       │
+│   a   │
+│       │
+└───────┘"
 `;
 
 exports[`duplicate self-loops nest (#2913) > LR: 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -474,13 +490,16 @@ exports[`duplicate self-loops nest (#2913) > LR: 2 labelled loops: snapshots SVG
 `;
 
 exports[`duplicate self-loops nest (#2913) > LR: 2 loops on a box: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌───┐  
-│   │  
-│ a ├─┐
-│   │ │
-└───┘ │
-  ▲   │
-  └───┘"
+"         
+ ┌─────┐ 
+ │     │ 
+ │ ┌─┐ │ 
+ │ │ ▼ ▼ 
+┌┴─┴────┐
+│       │
+│   a   │
+│       │
+└───────┘"
 `;
 
 exports[`duplicate self-loops nest (#2913) > LR: 2 loops on a box: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -540,13 +559,16 @@ exports[`duplicate self-loops nest (#2913) > LR: 2 loops on a box: snapshots SVG
 `;
 
 exports[`duplicate self-loops nest (#2913) > LR: 2 loops on a decision: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"  ╱╲    
- ╱  ╲   
-< x  >─┐
- ╲  ╱  │
-  ╲╱   │
-   ▲   │
-   └───┘"
+"         
+  ┌───┐  
+  │   │  
+  │┌─┐│  
+  ││ ▼│  
+  │╱─╲▼  
+  ╱   ╲  
+<   x   >
+  ╲   ╱  
+   ╲─╱   "
 `;
 
 exports[`duplicate self-loops nest (#2913) > LR: 2 loops on a decision: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -606,13 +628,18 @@ exports[`duplicate self-loops nest (#2913) > LR: 2 loops on a decision: snapshot
 `;
 
 exports[`duplicate self-loops nest (#2913) > LR: 3 loops on a box: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌───┐  
-│   │  
-│ a ├─┐
-│   │ │
-└───┘ │
-  ▲   │
-  └───┘"
+"             
+ ┌─────────┐ 
+ │         │ 
+ │ ┌─────┐ │ 
+ │ │     │ │ 
+ │ │ ┌─┐ │ │ 
+ │ │ │ ▼ ▼ ▼ 
+┌┴─┴─┴──────┐
+│           │
+│     a     │
+│           │
+└───────────┘"
 `;
 
 exports[`duplicate self-loops nest (#2913) > LR: 3 loops on a box: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -675,19 +702,20 @@ exports[`duplicate self-loops nest (#2913) > LR: 3 loops on a box: snapshots SVG
 `;
 
 exports[`duplicate self-loops nest (#2913) > LR: 3 loops on a middle node, with its neighbours: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌───┐     ┌───┐           ┌───┐
-│   │     │   │           │   │
-│ a ├────►│ b ├──────────►│ c │
-│   │     │   ├────┐      │   │
-└─┬─┘     └───┘    │      └───┘
-  │         ▲      │        ▲  
-  │         │      │        │  
-  │         │      │        │  
-  │         └──────┘        │  
-  └─────────────────────────┘  
-                               
-                               
-                               "
+"                                 
+           ┌─────────┐           
+           │         │           
+           │ ┌─────┐ │           
+           │ │     │ │           
+           │ │ ┌─┐ │ │           
+           │ │ │ ▼ ▼ ▼           
+┌───┐     ┌┴─┴─┴──────┐     ┌───┐
+│   │     │           │     │   │
+│ a ├────►│     b     ├────►│ c │
+│   │     │           │     │   │
+└─┬─┘     └───────────┘     └───┘
+  │                           ▲  
+  └───────────────────────────┘  "
 `;
 
 exports[`duplicate self-loops nest (#2913) > LR: 3 loops on a middle node, with its neighbours: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -763,14 +791,16 @@ exports[`duplicate self-loops nest (#2913) > LR: 3 loops on a middle node, with 
 `;
 
 exports[`duplicate self-loops nest (#2913) > RL: 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"     ┌───┐
-     │   │
-  ┌──┤ a │
-  │  │   │
-  │  └───┘
-  │    ▲  
-  └────┘  
-    one   "
+"         
+ ┌─two─┐ 
+ │     │ 
+ │ one │ 
+ ▼ ▼ │ │ 
+┌────┴─┴┐
+│       │
+│   a   │
+│       │
+└───────┘"
 `;
 
 exports[`duplicate self-loops nest (#2913) > RL: 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -838,13 +868,16 @@ exports[`duplicate self-loops nest (#2913) > RL: 2 labelled loops: snapshots SVG
 `;
 
 exports[`duplicate self-loops nest (#2913) > RL: 2 loops on a box: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"  ┌───┐
-  │   │
-┌─┤ a │
-│ │   │
-│ └───┘
-│   ▲  
-└───┘  "
+"         
+ ┌─────┐ 
+ │     │ 
+ │ ┌─┐ │ 
+ ▼ ▼ │ │ 
+┌────┴─┴┐
+│       │
+│   a   │
+│       │
+└───────┘"
 `;
 
 exports[`duplicate self-loops nest (#2913) > RL: 2 loops on a box: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -904,13 +937,16 @@ exports[`duplicate self-loops nest (#2913) > RL: 2 loops on a box: snapshots SVG
 `;
 
 exports[`duplicate self-loops nest (#2913) > RL: 2 loops on a decision: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"    ╱╲  
-   ╱  ╲ 
-┌─< x  >
-│  ╲  ╱ 
-│   ╲╱  
-│   ▲   
-└───┘   "
+"         
+  ┌───┐  
+  │   │  
+  │┌─┐│  
+  │▼ ││  
+  ▼╱─╲│  
+  ╱   ╲  
+<   x   >
+  ╲   ╱  
+   ╲─╱   "
 `;
 
 exports[`duplicate self-loops nest (#2913) > RL: 2 loops on a decision: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -970,13 +1006,18 @@ exports[`duplicate self-loops nest (#2913) > RL: 2 loops on a decision: snapshot
 `;
 
 exports[`duplicate self-loops nest (#2913) > RL: 3 loops on a box: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"  ┌───┐
-  │   │
-┌─┤ a │
-│ │   │
-│ └───┘
-│   ▲  
-└───┘  "
+"             
+ ┌─────────┐ 
+ │         │ 
+ │ ┌─────┐ │ 
+ │ │     │ │ 
+ │ │ ┌─┐ │ │ 
+ ▼ ▼ ▼ │ │ │ 
+┌──────┴─┴─┴┐
+│           │
+│     a     │
+│           │
+└───────────┘"
 `;
 
 exports[`duplicate self-loops nest (#2913) > RL: 3 loops on a box: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -1039,19 +1080,20 @@ exports[`duplicate self-loops nest (#2913) > RL: 3 loops on a box: snapshots SVG
 `;
 
 exports[`duplicate self-loops nest (#2913) > RL: 3 loops on a middle node, with its neighbours: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌───┐           ┌───┐     ┌───┐
-│   │           │   │     │   │
-│ c │◄──────────┤ b │◄────┤ a │
-│   │      ┌────┤   │     │   │
-└───┘      │    └───┘     └─┬─┘
-  ▲        │      ▲         │  
-  │        │      │         │  
-  │        │      │         │  
-  │        └──────┘         │  
-  └─────────────────────────┘  
-                               
-                               
-                               "
+"                                 
+           ┌─────────┐           
+           │         │           
+           │ ┌─────┐ │           
+           │ │     │ │           
+           │ │ ┌─┐ │ │           
+           ▼ ▼ ▼ │ │ │           
+┌───┐     ┌──────┴─┴─┴┐     ┌───┐
+│   │     │           │     │   │
+│ c │◄────┤     b     │◄────┤ a │
+│   │     │           │     │   │
+└───┘     └───────────┘     └─┬─┘
+  ▲                           │  
+  └───────────────────────────┘  "
 `;
 
 exports[`duplicate self-loops nest (#2913) > RL: 3 loops on a middle node, with its neighbours: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -1127,13 +1169,15 @@ exports[`duplicate self-loops nest (#2913) > RL: 3 loops on a middle node, with 
 `;
 
 exports[`duplicate self-loops nest (#2913) > TD: 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌───┐         
-│   │         
-│ a │◄──┐     
-│   │   │ two 
-└─┬─┘   │     
-  │     │     
-  └─one─┘     "
+"              ┌───┐
+    ┌─────────┤   │
+    │         │   │
+    │     ┌───┤   │
+   two   one  │ a │
+    │     └──►│   │
+    │         │   │
+    └────────►│   │
+              └───┘"
 `;
 
 exports[`duplicate self-loops nest (#2913) > TD: 2 labelled loops: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -1200,13 +1244,15 @@ exports[`duplicate self-loops nest (#2913) > TD: 2 labelled loops: snapshots SVG
 `;
 
 exports[`duplicate self-loops nest (#2913) > TD: 2 loops on a box: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌───┐  
-│   │  
-│ a │◄┐
-│   │ │
-└─┬─┘ │
-  │   │
-  └───┘"
+"     ┌───┐
+ ┌───┤   │
+ │   │   │
+ │ ┌─┤   │
+ │ │ │ a │
+ │ └►│   │
+ │   │   │
+ └──►│   │
+     └───┘"
 `;
 
 exports[`duplicate self-loops nest (#2913) > TD: 2 loops on a box: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -1265,13 +1311,15 @@ exports[`duplicate self-loops nest (#2913) > TD: 2 loops on a box: snapshots SVG
 `;
 
 exports[`duplicate self-loops nest (#2913) > TD: 2 loops on a decision: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"  ╱╲    
- ╱  ╲   
-< x  >◄┐
- ╲  ╱  │
-  ╲╱   │
-   │   │
-   └───┘"
+"       ╱╲  
+       ╱╲  
+ ┌────╱  ╲ 
+ │ ┌──╱  ╲ 
+ │ │ < x  >
+ │ └─►╲  ╱ 
+ └───►╲  ╱ 
+       ╲╱  
+       ╲╱  "
 `;
 
 exports[`duplicate self-loops nest (#2913) > TD: 2 loops on a decision: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -1330,13 +1378,19 @@ exports[`duplicate self-loops nest (#2913) > TD: 2 loops on a decision: snapshot
 `;
 
 exports[`duplicate self-loops nest (#2913) > TD: 3 loops on a box: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌───┐  
-│   │  
-│ a │◄┐
-│   │ │
-└─┬─┘ │
-  │   │
-  └───┘"
+"       ┌───┐
+ ┌─────┤   │
+ │     │   │
+ │ ┌───┤   │
+ │ │   │   │
+ │ │ ┌─┤   │
+ │ │ │ │ a │
+ │ │ └►│   │
+ │ │   │   │
+ │ └──►│   │
+ │     │   │
+ └────►│   │
+       └───┘"
 `;
 
 exports[`duplicate self-loops nest (#2913) > TD: 3 loops on a box: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
@@ -1400,37 +1454,39 @@ exports[`duplicate self-loops nest (#2913) > TD: 3 loops on a box: snapshots SVG
 `;
 
 exports[`duplicate self-loops nest (#2913) > TD: 3 loops on a middle node, with its neighbours: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"┌───┐        
-│   │        
-│ a │        
-│   │        
-└─┬─┘        
-  │          
-  │          
-  ├──────┐   
-  │      │   
-  ▼      │   
-┌───┐    │   
-│   │    │   
-│ b │◄──┐│   
-│   │   ││   
-└─┬┬┘   ││   
-  ││    ││   
-  ││    ││   
-  ││    ││   
-  ││    ││   
-  │└────┘│   
-  ├──────┘   
-  │          
-  │          
-  │          
-  │          
-  ▼          
-┌───┐        
-│   │        
-│ c │        
-│   │        
-└───┘        "
+"       ┌───┐  
+       │   │  
+       │ a │  
+       │   │  
+       └─┬─┘  
+         │    
+         │    
+         ├───┐
+         │   │
+         ▼   │
+       ┌───┐ │
+ ┌─────┤   │ │
+ │     │   │ │
+ │ ┌───┤   │ │
+ │ │   │   │ │
+ │ │ ┌─┤   │ │
+ │ │ │ │ b │ │
+ │ │ └►│   │ │
+ │ │   │   │ │
+ │ └──►│   │ │
+ │     │   │ │
+ └────►│   │ │
+       └─┬─┘ │
+         │   │
+         │   │
+         ├───┘
+         │    
+         ▼    
+       ┌───┐  
+       │   │  
+       │ c │  
+       │   │  
+       └───┘  "
 `;
 
 exports[`duplicate self-loops nest (#2913) > TD: 3 loops on a middle node, with its neighbours: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `

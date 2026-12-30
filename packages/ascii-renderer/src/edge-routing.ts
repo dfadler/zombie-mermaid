@@ -41,6 +41,7 @@ import {
   getNodeSubgraph,
   gridToDrawingCoord,
   requireGridCoord,
+  getEffectiveDirection,
 } from './grid.ts'
 import { splitLines } from './multiline-utils.ts'
 import { displayWidth } from './display-width.ts'
@@ -1778,16 +1779,36 @@ export function isPlainLeftHook(edge: AsciiEdge): boolean {
   )
 }
 
-/** A self-loop ELK draws as a hook over the top face, out of it and back into it (#2888). */
-function hintedLoopFace(
+/**
+ * The face a self-loop hooks out of and back into: ELK's (#2888), or with no
+ * layout hints the one mermaid@12.3.0 uses, the left face in a vertical flow
+ * and the top face in a horizontal one (#3364).
+ */
+export function hintedLoopFace(
   graph: AsciiGraph,
   edge: AsciiEdge,
 ): AsciiFace | undefined {
-  const h = graph.edgeHints?.get(edge)
+  if (edge.from !== edge.to) return undefined
+  if (!graph.edgeHints) {
+    const lr = getEffectiveDirection(graph, edge.from) === 'LR'
+    // The hook lies in the grid line beside that face. The grid may stand
+    // another node in that line (a node centred between two neighbours is half
+    // a node off their rows): no room for a hook there, so the loop keeps the
+    // grid's own route.
+    const c = edge.from.gridCoord
+    if (!c) return undefined
+    const line = lr ? c.y - 1 : c.x - 1
+    const taken = graph.nodes.some((n) => {
+      const at = n.gridCoord
+      if (!at || n === edge.from) return false
+      const lo = lr ? at.y : at.x
+      return line >= lo && line <= lo + 2
+    })
+    return taken ? undefined : lr ? 'T' : 'L'
+  }
+  const h = graph.edgeHints.get(edge)
   // A diamond's apex is one cell, too narrow for a hook's two legs.
-  return edge.from === edge.to && h?.start.face === h?.end.face
-    ? h?.start.face
-    : undefined
+  return h?.start.face === h?.end.face ? h?.start.face : undefined
 }
 
 /**
@@ -1800,9 +1821,10 @@ export function loopNestOf(
 ): { index: number; count: number } {
   const face = hintedLoopFace(graph, edge)
   if (!face) return { index: 0, count: 1 }
+  // With no hints the loops nest in the order they were written.
   const span = (e: AsciiEdge): number => {
-    const h = graph.edgeHints!.get(e)!
-    return Math.abs(h.end.order - h.start.order)
+    const h = graph.edgeHints?.get(e)
+    return h ? Math.abs(h.end.order - h.start.order) : 0
   }
   const group = graph.edges
     .filter(
@@ -1821,7 +1843,9 @@ export function loopNestOf(
  * orientation, and RL and BT are flipped after drawing.
  */
 export function loopStartsLow(graph: AsciiGraph, edge: AsciiEdge): boolean {
-  const h = graph.edgeHints!.get(edge)!
+  const h = graph.edgeHints?.get(edge)
+  // No hints: mermaid's own order, out of the low cell and back into the next.
+  if (!h) return true
   const flipped =
     graph.parsed?.direction ===
     (h.start.face === 'T' || h.start.face === 'B' ? 'RL' : 'BT')
@@ -3130,10 +3154,7 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
     const nest = loopNestOf(graph, edge)
     edge.loopNest = nest.count > 1 ? nest : undefined
     // ELK's order puts the start on the left cell and the end on the right (the old shape: right to left).
-    const [a, b] =
-      !graph.edgeHints?.has(edge) || !loopStartsLow(graph, edge)
-        ? [2, 1]
-        : [1, 2]
+    const [a, b] = loopStartsLow(graph, edge) ? [1, 2] : [2, 1]
     edge.path = [
       { x: c.x + a, y: c.y },
       { x: c.x + a, y: c.y - 1 },

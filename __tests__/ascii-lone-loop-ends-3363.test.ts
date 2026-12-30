@@ -17,9 +17,8 @@
  *
  * A graph of one edge skipped port placement, so the hook kept its grid cells:
  * the node's middle row and its border row. The loop now gets its ends placed
- * like a loop beside a second edge already did. Without a provider a self-loop
- * is not a hook (#3364), and that drawing does not change here. SVG has no
- * analogue: it draws ELK's own points.
+ * like a loop beside a second edge already did. Without a provider the loop is
+ * the same hook since #3364. SVG has no analogue: it draws ELK's own points.
  * Not checked on GitHub / mermaid.live.
  */
 import { describe, expect, it } from 'vitest'
@@ -163,17 +162,12 @@ describe('a lone self-loop ends on its node’s face (#3363)', () => {
     expect(rows.find((r) => r.includes('left'))).toMatch(/^│ left │/)
   })
 
-  it('without a provider the loop keeps the grid’s own shape (#3364)', () => {
-    expect(draw(loop('TD'), false)).toEqual([
-      '┌───┐',
-      '│   │',
-      '│ a ├───┐',
-      '│   │   │',
-      '└─┬─┘   │',
-      '  │     │',
-      '  └─VES─┘',
-    ])
-  })
+  it.each(['TD', 'LR', 'RL', 'BT'])(
+    '%s: without a provider the loop is the same hook (#3364)',
+    (dir) => {
+      expect(draw(loop(dir), false)).toEqual(draw(loop(dir)))
+    },
+  )
 
   it.each(['TD', 'LR', 'RL', 'BT'])(
     '%s: snapshots SVG and ASCII (grid and ELK hints)',

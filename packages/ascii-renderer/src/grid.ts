@@ -44,6 +44,7 @@ import {
   isNodeOccupiedColumn,
   spreadCandidates,
   type SpreadCandidate,
+  hintedLoopFace,
 } from './edge-routing.ts'
 import { analyzeEdgeBundles, processBundles } from './edge-bundling.ts'
 import { createPathBudget } from './pathfinder.ts'
@@ -315,17 +316,11 @@ function onCrowdedFace(graph: AsciiGraph, edge: AsciiEdge): boolean {
  */
 function nestedLoops(graph: AsciiGraph, node: AsciiNode): number {
   const dir = getEffectiveDirection(graph, node)
-  if (!graph.edgeHints || (dir !== 'TD' && dir !== 'LR')) return 0
+  if (dir !== 'TD' && dir !== 'LR') return 0
   const face = dir === 'TD' ? 'L' : 'T'
-  const n = graph.edges.filter((e) => {
-    const h = graph.edgeHints!.get(e)
-    return (
-      e.from === node &&
-      e.to === node &&
-      h?.start.face === face &&
-      h.end.face === face
-    )
-  }).length
+  const n = graph.edges.filter(
+    (e) => e.from === node && hintedLoopFace(graph, e) === face,
+  ).length
   return n > 1 ? n : 0
 }
 
@@ -415,6 +410,30 @@ export function setColumnWidth(
           )
         : colWidths[idx]!
     graph.columnWidth.set(xCoord, Math.max(current, want))
+  }
+
+  // #3364: nested hooks beside a node that is not in the first column lie in
+  // the gap column to its left, which holds every leg, the outermost label
+  // (centred on its leg) and a blank cell before the node on that side. The
+  // first column has the margin column for this (`leftMargin`).
+  if (nest && !lr && gc.x > 0) {
+    const want =
+      nestGutter(graph, node, nest) +
+      Math.floor(widestLoopLabel(graph, node) / 2) +
+      1
+    graph.columnWidth.set(
+      gc.x - 1,
+      Math.max(graph.columnWidth.get(gc.x - 1) ?? 0, want),
+    )
+  }
+
+  // ... and nested hooks over a node that is not in the first row lie in the
+  // gap row above it: a row per run and one between each two.
+  if (nest && lr && gc.y > 0) {
+    graph.rowHeight.set(
+      gc.y - 1,
+      Math.max(graph.rowHeight.get(gc.y - 1) ?? 0, 2 * nest + 1),
+    )
   }
 
   const slantRows = diamondFaceRows(graph, node)

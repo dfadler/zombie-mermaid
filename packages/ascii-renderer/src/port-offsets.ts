@@ -1971,12 +1971,12 @@ function allocateFaces(
   // #2645: a dense pair's loop is a hook centred over the top face, as
   // Mermaid draws it (its cells were placed about the grid cell's corner).
   const slantStops = new Map<FaceEnd, number>()
-  for (const [f, by0] of placed) {
+  for (const f of placed.keys()) {
     const geo = portGeometry(graph, f.run)
-    const hint = graph.edgeHints?.get(f.edge)
-    if (geo && hint && (isDenseHook(f.edge) || isLeftHook(f.edge))) {
-      // ELK's loop: out of the cell its order puts first, back into the other,
-      // as close to the centre as the face allows (a 5-wide box has three cells).
+    if (geo && (isDenseHook(f.edge) || isLeftHook(f.edge))) {
+      // The loop's hook: out of the cell ELK's order puts first (the low one
+      // with no hints, #3364), back into the other, as close to the centre as
+      // the face allows (a 5-wide box has three cells).
       const left = loopStartsLow(graph, f.edge) ? -1 : 1
       const room = Math.floor((geo.hi - geo.lo) / 2)
       // #2913: nested duplicates take the cells two apart round the centre,
@@ -2005,13 +2005,6 @@ function allocateFaces(
         f,
         Math.round((geo.lo + geo.hi) / 2 - geo.centre) +
           (f.role === 'S' ? left : -left) * k,
-      )
-    } else if (geo && isDenseHook(f.edge)) {
-      placed.set(
-        f,
-        by0 +
-          Math.round((geo.lo + geo.hi) / 2 - geo.centre) +
-          (f.role === 'S' ? 2 : -2),
       )
     }
   }

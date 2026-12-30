@@ -164,13 +164,21 @@ describe('duplicate self-loops nest (#2913)', () => {
     )
   })
 
-  it('draws the same without ELK hints as before: one hook for duplicates', () => {
-    // No hints, no nesting: the grid-only path is unchanged.
-    const src = 'flowchart TD\n  n0["a"]\n  n0 --> n0\n  n0 --> n0'
-    expect(draw(src, false)).toBe(
-      draw('flowchart TD\n  n0["a"]\n  n0 --> n0', false),
-    )
-  })
+  it.each(CASES)(
+    '%s: the same nest without ELK hints (#3364)',
+    (_n, src, k) => {
+      const hook = (out: string): string[] =>
+        out
+          .split('\n')
+          .filter((l) => /[┌└┐┘]/.test(l) && /[►◄▲▼]|─[┤├]|[┤├]─/.test(l))
+          .map((l) => l.trim())
+      // One arrowhead per loop, on the same rows as with hints.
+      const bare = draw(src, false)
+      expect((bare.match(/[►◄▲▼]/g) ?? []).length).toBeGreaterThanOrEqual(k)
+      if (!/a --> b|d\{/.test(src))
+        expect(hook(bare)).toEqual(hook(draw(src, true)))
+    },
+  )
 
   it.each(CASES)(
     '%s: snapshots SVG and ASCII (grid and ELK hints)',
