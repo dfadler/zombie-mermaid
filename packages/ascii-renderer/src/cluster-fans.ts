@@ -26,8 +26,17 @@ import type {
   Direction,
   GridCoord,
 } from './types.ts'
-import { Left, Right, gridCoordDirection, requireGridCoord } from './types.ts'
+import {
+  Down,
+  Left,
+  Right,
+  Up,
+  gridCoordDirection,
+  requireGridCoord,
+} from './types.ts'
 import { insertGridTrack } from './cluster-boundary.ts'
+import { displayWidth } from './display-width.ts'
+import { splitLines } from './multiline-utils.ts'
 
 /** A bend this far along the flow is beside the target (mermaid draws a stroke past it as a drop). */
 const FAN_MIN_BEND = 0.55
@@ -92,6 +101,201 @@ export function fanExitRows(graph: AsciiGraph, node: AsciiNode): number {
 export function planClusterFans(graph: AsciiGraph): void {
   for (const edge of graph.edges) delete edge.clusterFan
   for (const fan of findClusterFans(graph)) planGroup(graph, fan)
+  planStairs(graph)
+}
+
+type Step = { at: number; rows: number }
+
+/**
+ * A sibling's steps as one-column moves (#3233). mermaid@12.3.0's are 5 to 50px
+ * between ports 16 to 26px apart; here the ports of both faces are two columns
+ * apart, so a sibling ends one column from its exit, on the side its route does.
+ * One step moves a column; a step out and back moves two columns one way where
+ * the route ends on that side; of two steps one way the larger is kept.
+ * `null`: a shape of three turns or more, which is not drawn as a stair.
+ */
+export function stairMoves(
+  steps: readonly Step[],
+): { at: number; dx: number }[] | null {
+  const net = Math.sign(steps.reduce((sum, s) => sum + s.rows, 0))
+  const kept: Step[] = []
+  for (const s of steps) {
+    const last = kept[kept.length - 1]
+    if (!last || Math.sign(last.rows) !== Math.sign(s.rows)) kept.push(s)
+    else if (Math.abs(s.rows) > Math.abs(last.rows)) kept[kept.length - 1] = s
+  }
+  if (kept.length > 2) return null
+  return kept.map((s) => {
+    const dir = Math.sign(s.rows)
+    return { at: s.at, dx: dir * (kept.length === 2 && dir === net ? 2 : 1) }
+  })
+}
+
+interface Stair {
+  edge: AsciiEdge
+  port: number
+  moves: { at: number; dx: number }[]
+  /** Another exit of the cluster: it turns once and runs to its own target, this way. */
+  away?: number
+}
+
+/**
+ * Whether two strokes of a fan would share a cell: each is drawn down from its
+ * port, across on the row of each move, and on down. Rows are the indices of
+ * the fan's step positions.
+ */
+export function stairsClash(stairs: readonly Stair[], ats: number[]): boolean {
+  const FAR = 1e6
+  type Seg = { owner: number; x0: number; x1: number; y0: number; y1: number }
+  const segs: Seg[] = []
+  stairs.forEach((s, owner) => {
+    let x = s.port
+    let y = -1
+    for (const m of s.moves) {
+      const row = ats.indexOf(m.at)
+      const to = s.away ? s.away * FAR : x + m.dx
+      segs.push({ owner, x0: x, x1: x, y0: y, y1: row })
+      segs.push({
+        owner,
+        x0: Math.min(x, to),
+        x1: Math.max(x, to),
+        y0: row,
+        y1: row,
+      })
+      x = to
+      y = row
+    }
+    if (!s.away) segs.push({ owner, x0: x, x1: x, y0: y, y1: FAR })
+  })
+  return segs.some((a, i) =>
+    segs.some(
+      (b, j) =>
+        i < j &&
+        a.owner !== b.owner &&
+        a.x0 <= b.x1 &&
+        b.x0 <= a.x1 &&
+        a.y0 <= b.y1 &&
+        b.y0 <= a.y1,
+    ),
+  )
+}
+
+/**
+ * Whether the siblings' labels, each centred on its stroke on the fan's label
+ * row (the stroke's column after its steps before the gap's middle), all keep a
+ * cell between them.
+ */
+export function labelsApart(stairs: readonly Stair[]): boolean {
+  const spans = stairs
+    .filter((s) => !s.away && s.edge.text.length > 0)
+    .map((s) => {
+      const at =
+        s.port + s.moves.filter((m) => m.at < 0.5).reduce((n, m) => n + m.dx, 0)
+      const width = displayWidth(s.edge.text)
+      const from = at - Math.floor(width / 2)
+      return [from, from + width - 1] as const
+    })
+    .sort((p, q) => p[0] - q[0])
+  return spans.every((span, i) => i === 0 || span[0] - spans[i - 1]![1] >= 2)
+}
+
+/**
+ * The cluster-exit fans of a top-to-bottom flow (#3233): three or more edges from
+ * one cluster to one target right below it. mermaid@12.3.0 gives every exit of the
+ * cluster its own port and steps each sibling across by a few px on a row it shares
+ * with the siblings ELK bends at the same height. Each is tagged `stair`, with its
+ * port and moves; port-offsets.ts draws them.
+ */
+function planStairs(graph: AsciiGraph): void {
+  const hints = graph.edgeHints
+  if (graph.config.graphDirection === 'LR' || !hints) return
+  const usable = (e: AsciiEdge): boolean =>
+    e.clusterSource !== undefined &&
+    !e.bundle &&
+    e.from !== e.to &&
+    hints.has(e)
+  const groups = new Map<string, AsciiEdge[]>()
+  for (const edge of graph.edges) {
+    if (!usable(edge)) continue
+    const key = `${edge.clusterSource!.name}|${edge.to.index}`
+    groups.set(key, [...(groups.get(key) ?? []), edge])
+  }
+  for (const group of groups.values()) {
+    if (group.length < FAN_MIN_SIBLINGS) continue
+    const { from, to, clusterSource } = group[0]!
+    const a = requireGridCoord(from)
+    const t = requireGridCoord(to)
+    const face = hints.get(group[0]!)!.start.face
+    const order = (e: AsciiEdge): number => hints.get(e)!.start.order
+    // Every stroke that leaves the cluster by this face has a port on it.
+    const exits = graph.edges
+      .filter(
+        (e) =>
+          usable(e) &&
+          e.clusterSource === clusterSource &&
+          e.from === from &&
+          hints.get(e)!.start.face === face,
+      )
+      .sort((p, q) => order(p) - order(q))
+    // The labels share one row, each on its own stroke: a label of one line only,
+    // and ports far enough apart for the widest with a cell between two.
+    if (group.some((e) => splitLines(e.text).length > 1)) continue
+    const plans: Omit<Stair, 'port'>[] = []
+    for (const edge of exits) {
+      const hint = hints.get(edge)!
+      if (edge.to === to) {
+        const moves = stairMoves(hint.steps ?? [])
+        if (moves) plans.push({ edge, moves })
+        continue
+      }
+      const o = requireGridCoord(edge.to)
+      if (o.y === t.y && o.x !== t.x && hint.bend !== undefined)
+        plans.push({
+          edge,
+          moves: [{ at: hint.bend, dx: 0 }],
+          away: Math.sign(o.x - t.x),
+        })
+    }
+    if (plans.length !== exits.length) continue
+    const place = (pitch: number): Stair[] =>
+      plans.map((plan, rank) => ({
+        ...plan,
+        port: Math.round(pitch * (rank - (plans.length - 1) / 2)),
+      }))
+    // A sibling's label sits where its stroke is after the steps beside the
+    // cluster, which can be a column or two nearer a neighbour's: the ports
+    // move apart until every two labels keep a cell between them.
+    const widest = Math.max(2, ...group.map((e) => displayWidth(e.text) + 1))
+    const stairs = [0, 1, 2, 3, 4]
+      .map((more) => place(widest + more))
+      .find(labelsApart)
+    if (!stairs) continue
+    const ats = [
+      ...new Set(stairs.flatMap((s) => s.moves.map((m) => m.at))),
+    ].sort((p, q) => p - q)
+    if (a.x !== t.x || t.y <= a.y || stairsClash(stairs, ats)) continue
+    // Both boxes hold every port: the stand-in and the target share their columns.
+    const reach = Math.max(
+      ...stairs.flatMap((s) => [
+        Math.abs(s.port),
+        s.away ? 0 : Math.abs(s.port + s.moves.reduce((n, m) => n + m.dx, 0)),
+      ]),
+    )
+    graph.columnWidth.set(
+      t.x + 1,
+      Math.max(graph.columnWidth.get(t.x + 1)!, 2 * reach + 1),
+    )
+    for (const { edge, port, moves } of stairs) {
+      edge.clusterFan = {
+        side: 'stair',
+        slot: 0,
+        count: 1,
+        bias: 0,
+        target: to,
+        stair: { port, moves, ats },
+      }
+    }
+  }
 }
 
 /**
@@ -307,6 +511,36 @@ export function buildClusterFanRoute(edge: AsciiEdge): ClusterFanRoute {
   const fan = edge.clusterFan!
   const a = requireGridCoord(edge.from)
   const t = requireGridCoord(edge.to)
+  if (fan.stair) {
+    // Every turn lies in the gap row above the target; port-offsets.ts gives
+    // each its drawn row and column (two path points per move).
+    const start = gridCoordDirection(a, Down)
+    const end = gridCoordDirection(t, Up)
+    const turn = (): GridCoord[] => [
+      { x: start.x, y: end.y - 1 },
+      { x: end.x, y: end.y - 1 },
+    ]
+    const early = fan.stair.moves.filter((m) => m.at < 0.5)
+    const late = fan.stair.moves.filter((m) => m.at >= 0.5)
+    // Another exit's label stays on its drop; a sibling's goes on one row
+    // between the steps beside the cluster and those beside the target, as
+    // mermaid's label band does: two points of the path hold that row.
+    const band = start.x === end.x ? turn() : []
+    const path = [
+      start,
+      ...early.flatMap(turn),
+      ...band,
+      ...late.flatMap(turn),
+      end,
+    ]
+    const at = band.length > 0 ? 2 * early.length + 1 : path.length - 2
+    return {
+      path,
+      startDir: Down,
+      endDir: Up,
+      labelSegment: [path[at]!, path[at + 1]!],
+    }
+  }
   const from = gridCoordDirection(a, Right)
   const to = gridCoordDirection(t, Left)
   // The fan target's rise column, whichever target this exit goes to.

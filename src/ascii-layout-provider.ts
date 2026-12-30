@@ -269,12 +269,7 @@ const attempt = (f: () => AsciiLayoutHints): AsciiLayoutHints | undefined => {
  * node sizes the other hints keep) puts the target there (#2886).
  */
 function hasClusterFan(graph: MermaidGraph): boolean {
-  if (
-    graph.stateDiagram ||
-    (graph.direction !== 'LR' && graph.direction !== 'RL')
-  ) {
-    return false
-  }
+  if (graph.stateDiagram) return false
   const clusters = new Set<string>()
   const collect = (sgs: MermaidGraph['subgraphs']): void => {
     for (const sg of sgs) {

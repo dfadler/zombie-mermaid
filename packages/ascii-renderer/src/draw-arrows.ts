@@ -1554,6 +1554,20 @@ function resolveLabelPlacementUncached(
       },
     ]
   }
+  // #3233: a top-to-bottom fan's sibling has its label on its own stroke, on the
+  // row the fan keeps between its two stacks of steps (mermaid's label band).
+  const stair = edge.clusterFan?.stair
+  if (stair && edge.path[0]!.x === edge.path[edge.path.length - 1]!.x) {
+    const at = 2 * stair.moves.filter((m) => m.at < 0.5).length + 1
+    const drawn = pathToDrawing(graph, edge)
+    return [
+      {
+        x: drawn[at]!.x - Math.floor(displayWidth(edge.text) / 2),
+        y: (drawn[at]!.y + drawn[at + 1]!.y) / 2,
+        text: edge.text,
+      },
+    ]
+  }
   // #3295: a wall-start exit with no row for its label has it beside the stroke.
   const sg = edge.clusterSource
   if (

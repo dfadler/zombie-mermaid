@@ -62,7 +62,8 @@ describe('cluster exit siblings take ELK’s faces (#2913)', () => {
       const heads = lines.find((l) => (l.match(/▼/g) ?? []).length >= n + 1)
       expect(heads).toBeDefined()
       expect((heads!.match(/▼/g) ?? []).length).toBe(n + 1)
-      expect(heads).toMatch(/^\s*▼+\s+▼\s*$/)
+      // T's arrowheads lie up to three columns apart or side by side (#3233), U's past a gap.
+      expect(heads).toMatch(/^\s*▼( {0,2}▼)*\s{3,}▼\s*$/)
       // The cluster's bottom wall is its own row, not a stroke's bend row.
       expect(lines.some((l) => /^\s*└[─┼┬]+┘\s*$/.test(l))).toBe(true)
     })
