@@ -185,6 +185,8 @@ ALLOWLIST=(
   # SVG + ASCII goldens for labelled cluster exits (#3295): an SVG and an
   # ASCII snapshot per case; reviewed via `git diff` (`vitest -u`).
   "__tests__/ascii-tight-labelled-exit-3295.test.ts"
+  # SVG + ASCII goldens for a cluster exit and the edge back in LR/RL (#3295).
+  "__tests__/ascii-cluster-pair-lr-3295.test.ts"
   # SVG + ASCII goldens for dashed class relations across namespace frames
   # (#2678): the repo rule is an SVG and an ASCII snapshot per case; reviewed
   # via `git diff` (`vitest -u`).

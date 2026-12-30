@@ -463,6 +463,16 @@
       "verdict": "each labelled cluster exit starts on the cluster's border with its label mid-stroke, line on both sides, as mermaid@12.3.0's points and label centres have it (S -->|x| C: [112,135] [112,239], label (112,187)); a pair's labels are side by side at one height with the edge declared first on the left, as in mermaid (exit at x 82, edge back at x 142); the SVG snapshots only pin this renderer's output"
     },
     {
+      "paths": [
+        "__tests__/__snapshots__/ascii-cluster-pair-lr-3295.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-cluster-pair-lr-3295.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "in LR and RL a cluster's exit and the edge back are both between the frame's flow-side wall and the partner's facing side, each ending on a border, the edge declared first the upper one, as mermaid@12.3.0's points have them (S --> C [212,56] to [252,69], C --> S [252,78] to [212,91]; declared the other way round C --> S is the upper); ours are two straight strokes two rows apart where mermaid's are Zs one row apart on the node and three on the wall, and each label is on its own stroke where mermaid bumps it out above or below; the SVG snapshots only pin this renderer's output"
+    },
+    {
       "paths": ["__tests__/__snapshots__/svg-terminal-jogs-3233.test.ts.snap"],
       "class": "b",
       "source": "this renderer's own output, accepted once when the test was written",

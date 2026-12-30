@@ -1,0 +1,1021 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: a label on the edge back only, LR > ascii-grid 1`] = `
+"┌───────┐
+│   S   │
+│       │
+│       │
+│ ┌───┐ │                     ┌───┐
+│ │   │ ├────────────────────►│   │
+│ │ a │ │                     │ C │
+│ │   │ │◄─a longer label─────┤   │
+│ └───┘ │                     └───┘
+│       │
+└───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: a label on the edge back only, LR > ascii-hints 1`] = `
+"┌───────┐
+│   S   │
+│       │
+│       │
+│ ┌───┐ │                     ┌───┐
+│ │   │ ├────────────────────►│   │
+│ │ a │ │                     │ C │
+│ │   │ │◄─a longer label─────┤   │
+│ └───┘ │                     └───┘
+│       │
+└───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: a label on the edge back only, LR > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 610.55 203" width="610.55" height="203" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zmgqtpsk-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zmgqtpsk-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<g class="subgraph" data-id="S" data-label="S">
+  <rect x="40" y="40" width="200" height="123" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="140" y="54" text-anchor="middle" font-size="12" font-weight="400" fill="var(--_text-sec)" dy="4.2">S</text>
+</g>
+<path class="edge" data-from="S" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 240 84.33 L 392.3 84.33 Q 398.55 84.33, 398.55 90.58 L 398.55 90.58 Q 398.55 96.83, 404.8 96.83 L 418.55 96.83" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmgqtpsk-arrowhead)" />
+<path class="edge" data-from="C" data-to="S" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="a longer label" d="M 418.55 106.17 L 404.8 106.17 Q 398.55 106.17, 398.55 112.42 L 398.55 112.42 Q 398.55 118.67, 392.3 118.67 L 240 118.67" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmgqtpsk-arrowhead)" />
+<g class="edge-label" data-from="C" data-to="S" data-label="a longer label">
+  <rect x="295.4" y="111.02" width="67.76" height="14.3" fill="var(--bg)" />
+  <text x="329.28" y="118.17" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">a longer label</text>
+</g>
+<g class="node" data-id="a" data-label="a" data-shape="rectangle">
+  <rect x="64" y="91" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="140" y="115" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">a</text>
+</g>
+<g class="node" data-id="C" data-label="C" data-shape="rectangle">
+  <rect x="418.55" y="77.5" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="494.55" y="101.5" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">C</text>
+</g>
+</svg>"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: a label on the edge back only, RL > ascii-grid 1`] = `
+"                          ┌───────┐
+                          │   S   │
+                          │       │
+                          │       │
+┌───┐                     │ ┌───┐ │
+│   │◄────────────────────┤ │   │ │
+│ C │                     │ │ a │ │
+│   ├─────a longer label─►│ │   │ │
+└───┘                     │ └───┘ │
+                          │       │
+                          └───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: a label on the edge back only, RL > ascii-hints 1`] = `
+"                          ┌───────┐
+                          │   S   │
+                          │       │
+                          │       │
+┌───┐                     │ ┌───┐ │
+│   │◄────────────────────┤ │   │ │
+│ C │                     │ │ a │ │
+│   ├─────a longer label─►│ │   │ │
+└───┘                     │ └───┘ │
+                          │       │
+                          └───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: a label on the edge back only, RL > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 610.55 203" width="610.55" height="203" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zmb33ve4-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zmb33ve4-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<g class="subgraph" data-id="S" data-label="S">
+  <rect x="370.55" y="40" width="200" height="123" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="470.55" y="54" text-anchor="middle" font-size="12" font-weight="400" fill="var(--_text-sec)" dy="4.2">S</text>
+</g>
+<path class="edge" data-from="S" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 370.55 84.33 L 218.25 84.33 Q 212 84.33, 212 90.58 L 212 90.58 Q 212 96.83, 205.75 96.83 L 192 96.83" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmb33ve4-arrowhead)" />
+<path class="edge" data-from="C" data-to="S" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="a longer label" d="M 192 106.17 L 205.75 106.17 Q 212 106.17, 212 112.42 L 212 112.42 Q 212 118.67, 218.25 118.67 L 370.55 118.67" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmb33ve4-arrowhead)" />
+<g class="edge-label" data-from="C" data-to="S" data-label="a longer label">
+  <rect x="247.4" y="111.02" width="67.76" height="14.3" fill="var(--bg)" />
+  <text x="281.28" y="118.17" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">a longer label</text>
+</g>
+<g class="node" data-id="a" data-label="a" data-shape="rectangle">
+  <rect x="394.55" y="91" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="470.55" y="115" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">a</text>
+</g>
+<g class="node" data-id="C" data-label="C" data-shape="rectangle">
+  <rect x="40" y="77.5" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="116" y="101.5" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">C</text>
+</g>
+</svg>"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: edge back first, LR > ascii-grid 1`] = `
+"┌───────┐
+│   S   │
+│       │
+│       │
+│ ┌───┐ │   ┌───┐
+│ │   │ │◄──┤   │
+│ │ a │ │   │ C │
+│ │   │ ├──►│   │
+│ └───┘ │   └───┘
+│       │
+└───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: edge back first, LR > ascii-hints 1`] = `
+"┌───────┐
+│   S   │
+│       │
+│       │
+│ ┌───┐ │   ┌───┐
+│ │   │ │◄──┤   │
+│ │ a │ │   │ C │
+│ │   │ ├──►│   │
+│ └───┘ │   └───┘
+│       │
+└───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: edge back first, LR > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 472 203" width="472" height="203" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zm1dbg6hq-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zm1dbg6hq-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<g class="subgraph" data-id="S" data-label="S">
+  <rect x="40" y="40" width="200" height="123" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="140" y="54" text-anchor="middle" font-size="12" font-weight="400" fill="var(--_text-sec)" dy="4.2">S</text>
+</g>
+<path class="edge" data-from="C" data-to="S" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 280 96.83 L 266.25 96.83 Q 260 96.83, 260 90.58 L 260 90.58 Q 260 84.33, 253.75 84.33 L 240 84.33" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1dbg6hq-arrowhead)" />
+<path class="edge" data-from="S" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 240 118.67 L 253.75 118.67 Q 260 118.67, 260 112.42 L 260 112.42 Q 260 106.17, 266.25 106.17 L 280 106.17" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1dbg6hq-arrowhead)" />
+<g class="node" data-id="a" data-label="a" data-shape="rectangle">
+  <rect x="64" y="91" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="140" y="115" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">a</text>
+</g>
+<g class="node" data-id="C" data-label="C" data-shape="rectangle">
+  <rect x="280" y="77.5" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="356" y="101.5" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">C</text>
+</g>
+</svg>"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: edge back first, RL > ascii-grid 1`] = `
+"        ┌───────┐
+        │   S   │
+        │       │
+        │       │
+┌───┐   │ ┌───┐ │
+│   ├──►│ │   │ │
+│ C │   │ │ a │ │
+│   │◄──┤ │   │ │
+└───┘   │ └───┘ │
+        │       │
+        └───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: edge back first, RL > ascii-hints 1`] = `
+"        ┌───────┐
+        │   S   │
+        │       │
+        │       │
+┌───┐   │ ┌───┐ │
+│   ├──►│ │   │ │
+│ C │   │ │ a │ │
+│   │◄──┤ │   │ │
+└───┘   │ └───┘ │
+        │       │
+        └───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: edge back first, RL > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 472 203" width="472" height="203" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zmx834rq-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zmx834rq-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<g class="subgraph" data-id="S" data-label="S">
+  <rect x="232" y="40" width="200" height="123" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="332" y="54" text-anchor="middle" font-size="12" font-weight="400" fill="var(--_text-sec)" dy="4.2">S</text>
+</g>
+<path class="edge" data-from="C" data-to="S" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 192 96.83 L 205.75 96.83 Q 212 96.83, 212 90.58 L 212 90.58 Q 212 84.33, 218.25 84.33 L 232 84.33" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmx834rq-arrowhead)" />
+<path class="edge" data-from="S" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 232 118.67 L 218.25 118.67 Q 212 118.67, 212 112.42 L 212 112.42 Q 212 106.17, 205.75 106.17 L 192 106.17" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmx834rq-arrowhead)" />
+<g class="node" data-id="a" data-label="a" data-shape="rectangle">
+  <rect x="256" y="91" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="332" y="115" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">a</text>
+</g>
+<g class="node" data-id="C" data-label="C" data-shape="rectangle">
+  <rect x="40" y="77.5" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="116" y="101.5" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">C</text>
+</g>
+</svg>"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: exit first, LR > ascii-grid 1`] = `
+"┌───────┐
+│   S   │
+│       │
+│       │
+│ ┌───┐ │   ┌───┐
+│ │   │ ├──►│   │
+│ │ a │ │   │ C │
+│ │   │ │◄──┤   │
+│ └───┘ │   └───┘
+│       │
+└───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: exit first, LR > ascii-hints 1`] = `
+"┌───────┐
+│   S   │
+│       │
+│       │
+│ ┌───┐ │   ┌───┐
+│ │   │ ├──►│   │
+│ │ a │ │   │ C │
+│ │   │ │◄──┤   │
+│ └───┘ │   └───┘
+│       │
+└───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: exit first, LR > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 472 203" width="472" height="203" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zm7jek4w-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zm7jek4w-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<g class="subgraph" data-id="S" data-label="S">
+  <rect x="40" y="40" width="200" height="123" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="140" y="54" text-anchor="middle" font-size="12" font-weight="400" fill="var(--_text-sec)" dy="4.2">S</text>
+</g>
+<path class="edge" data-from="S" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 240 84.33 L 253.75 84.33 Q 260 84.33, 260 90.58 L 260 90.58 Q 260 96.83, 266.25 96.83 L 280 96.83" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm7jek4w-arrowhead)" />
+<path class="edge" data-from="C" data-to="S" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 280 106.17 L 266.25 106.17 Q 260 106.17, 260 112.42 L 260 112.42 Q 260 118.67, 253.75 118.67 L 240 118.67" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm7jek4w-arrowhead)" />
+<g class="node" data-id="a" data-label="a" data-shape="rectangle">
+  <rect x="64" y="91" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="140" y="115" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">a</text>
+</g>
+<g class="node" data-id="C" data-label="C" data-shape="rectangle">
+  <rect x="280" y="77.5" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="356" y="101.5" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">C</text>
+</g>
+</svg>"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: exit first, RL > ascii-grid 1`] = `
+"        ┌───────┐
+        │   S   │
+        │       │
+        │       │
+┌───┐   │ ┌───┐ │
+│   │◄──┤ │   │ │
+│ C │   │ │ a │ │
+│   ├──►│ │   │ │
+└───┘   │ └───┘ │
+        │       │
+        └───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: exit first, RL > ascii-hints 1`] = `
+"        ┌───────┐
+        │   S   │
+        │       │
+        │       │
+┌───┐   │ ┌───┐ │
+│   │◄──┤ │   │ │
+│ C │   │ │ a │ │
+│   ├──►│ │   │ │
+└───┘   │ └───┘ │
+        │       │
+        └───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: exit first, RL > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 472 203" width="472" height="203" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zm1ckf0zu-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zm1ckf0zu-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<g class="subgraph" data-id="S" data-label="S">
+  <rect x="232" y="40" width="200" height="123" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="332" y="54" text-anchor="middle" font-size="12" font-weight="400" fill="var(--_text-sec)" dy="4.2">S</text>
+</g>
+<path class="edge" data-from="S" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 232 84.33 L 218.25 84.33 Q 212 84.33, 212 90.58 L 212 90.58 Q 212 96.83, 205.75 96.83 L 192 96.83" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1ckf0zu-arrowhead)" />
+<path class="edge" data-from="C" data-to="S" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 192 106.17 L 205.75 106.17 Q 212 106.17, 212 112.42 L 212 112.42 Q 212 118.67, 218.25 118.67 L 232 118.67" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1ckf0zu-arrowhead)" />
+<g class="node" data-id="a" data-label="a" data-shape="rectangle">
+  <rect x="256" y="91" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="332" y="115" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">a</text>
+</g>
+<g class="node" data-id="C" data-label="C" data-shape="rectangle">
+  <rect x="40" y="77.5" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="116" y="101.5" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">C</text>
+</g>
+</svg>"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: labelled, edge back first, LR > ascii-grid 1`] = `
+"┌───────┐
+│   S   │
+│       │
+│       │
+│ ┌───┐ │           ┌───┐
+│ │   │ │◄─back─────┤   │
+│ │ a │ │  edge     │ C │
+│ │   │ ├───one────►│   │
+│ └───┘ │   two     └───┘
+│       │
+└───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: labelled, edge back first, LR > ascii-hints 1`] = `
+"┌───────┐
+│   S   │
+│       │
+│       │
+│ ┌───┐ │           ┌───┐
+│ │   │ │◄─back─────┤   │
+│ │ a │ │  edge     │ C │
+│ │   │ ├───one────►│   │
+│ └───┘ │   two     └───┘
+│       │
+└───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: labelled, edge back first, LR > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 546.4 203" width="546.4" height="203" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zmt95kh3-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zmt95kh3-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<g class="subgraph" data-id="S" data-label="S">
+  <rect x="40" y="40" width="200" height="123" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="140" y="54" text-anchor="middle" font-size="12" font-weight="400" fill="var(--_text-sec)" dy="4.2">S</text>
+</g>
+<path class="edge" data-from="C" data-to="S" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="back
+edge" d="M 354.4 96.83 L 341.47 96.83 Q 334.4 96.83, 334.4 89.76 L 334.4 74.07 Q 334.4 67, 327.33 67 L 267.07 67 Q 260 67, 260 74.07 L 260 77.26 Q 260 84.33, 252.93 84.33 L 240 84.33" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmt95kh3-arrowhead)" />
+<path class="edge" data-from="S" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="one
+two" d="M 240 118.67 L 252.93 118.67 Q 260 118.67, 260 125.74 L 260 128.93 Q 260 136, 267.07 136 L 327.33 136 Q 334.4 136, 334.4 128.93 L 334.4 113.24 Q 334.4 106.17, 341.47 106.17 L 354.4 106.17" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmt95kh3-arrowhead)" />
+<g class="edge-label" data-from="C" data-to="S" data-label="back
+edge">
+  <rect x="285.37" y="52.2" width="23.65" height="28.6" fill="var(--bg)" />
+  <text x="297.2" y="66.5" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)"><tspan x="297.2" dy="-3.3">back</tspan><tspan x="297.2" dy="14.3">edge</tspan></text>
+</g>
+<g class="edge-label" data-from="S" data-to="C" data-label="one
+two">
+  <rect x="287.97" y="121.2" width="18.45" height="28.6" fill="var(--bg)" />
+  <text x="297.2" y="135.5" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)"><tspan x="297.2" dy="-3.3">one</tspan><tspan x="297.2" dy="14.3">two</tspan></text>
+</g>
+<g class="node" data-id="a" data-label="a" data-shape="rectangle">
+  <rect x="64" y="91" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="140" y="115" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">a</text>
+</g>
+<g class="node" data-id="C" data-label="C" data-shape="rectangle">
+  <rect x="354.4" y="77.5" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="430.4" y="101.5" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">C</text>
+</g>
+</svg>"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: labelled, edge back first, RL > ascii-grid 1`] = `
+"                ┌───────┐
+                │   S   │
+                │       │
+                │       │
+┌───┐           │ ┌───┐ │
+│   ├─────back─►│ │   │ │
+│ C │     edge  │ │ a │ │
+│   │◄────one───┤ │   │ │
+└───┘     two   │ └───┘ │
+                │       │
+                └───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: labelled, edge back first, RL > ascii-hints 1`] = `
+"                ┌───────┐
+                │   S   │
+                │       │
+                │       │
+┌───┐           │ ┌───┐ │
+│   ├─────back─►│ │   │ │
+│ C │     edge  │ │ a │ │
+│   │◄────one───┤ │   │ │
+└───┘     two   │ └───┘ │
+                │       │
+                └───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: labelled, edge back first, RL > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 546.4 203" width="546.4" height="203" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zm1d0mt9x-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zm1d0mt9x-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<g class="subgraph" data-id="S" data-label="S">
+  <rect x="306.4" y="40" width="200" height="123" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="406.4" y="54" text-anchor="middle" font-size="12" font-weight="400" fill="var(--_text-sec)" dy="4.2">S</text>
+</g>
+<path class="edge" data-from="C" data-to="S" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="back
+edge" d="M 192 96.83 L 204.93 96.83 Q 212 96.83, 212 89.76 L 212 74.07 Q 212 67, 219.07 67 L 279.33 67 Q 286.4 67, 286.4 74.07 L 286.4 77.26 Q 286.4 84.33, 293.47 84.33 L 306.4 84.33" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1d0mt9x-arrowhead)" />
+<path class="edge" data-from="S" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="one
+two" d="M 306.4 118.67 L 293.47 118.67 Q 286.4 118.67, 286.4 125.74 L 286.4 128.93 Q 286.4 136, 279.33 136 L 219.07 136 Q 212 136, 212 128.93 L 212 113.24 Q 212 106.17, 204.93 106.17 L 192 106.17" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1d0mt9x-arrowhead)" />
+<g class="edge-label" data-from="C" data-to="S" data-label="back
+edge">
+  <rect x="237.37" y="52.2" width="23.65" height="28.6" fill="var(--bg)" />
+  <text x="249.2" y="66.5" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)"><tspan x="249.2" dy="-3.3">back</tspan><tspan x="249.2" dy="14.3">edge</tspan></text>
+</g>
+<g class="edge-label" data-from="S" data-to="C" data-label="one
+two">
+  <rect x="239.97" y="121.2" width="18.45" height="28.6" fill="var(--bg)" />
+  <text x="249.2" y="135.5" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)"><tspan x="249.2" dy="-3.3">one</tspan><tspan x="249.2" dy="14.3">two</tspan></text>
+</g>
+<g class="node" data-id="a" data-label="a" data-shape="rectangle">
+  <rect x="330.4" y="91" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="406.4" y="115" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">a</text>
+</g>
+<g class="node" data-id="C" data-label="C" data-shape="rectangle">
+  <rect x="40" y="77.5" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="116" y="101.5" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">C</text>
+</g>
+</svg>"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: labelled, exit first, LR > ascii-grid 1`] = `
+"┌───────┐
+│   S   │
+│       │
+│       │
+│ ┌───┐ │           ┌───┐
+│ │   │ ├───one────►│   │
+│ │ a │ │   two     │ C │
+│ │   │ │◄─back─────┤   │
+│ └───┘ │  edge     └───┘
+│       │
+└───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: labelled, exit first, LR > ascii-hints 1`] = `
+"┌───────┐
+│   S   │
+│       │
+│       │
+│ ┌───┐ │           ┌───┐
+│ │   │ ├───one────►│   │
+│ │ a │ │   two     │ C │
+│ │   │ │◄─back─────┤   │
+│ └───┘ │  edge     └───┘
+│       │
+└───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: labelled, exit first, LR > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 546.4 203" width="546.4" height="203" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zmjfknej-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zmjfknej-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<g class="subgraph" data-id="S" data-label="S">
+  <rect x="40" y="40" width="200" height="123" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="140" y="54" text-anchor="middle" font-size="12" font-weight="400" fill="var(--_text-sec)" dy="4.2">S</text>
+</g>
+<path class="edge" data-from="S" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="one
+two" d="M 240 84.33 L 252.93 84.33 Q 260 84.33, 260 77.26 L 260 74.07 Q 260 67, 267.07 67 L 327.33 67 Q 334.4 67, 334.4 74.07 L 334.4 89.76 Q 334.4 96.83, 341.47 96.83 L 354.4 96.83" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmjfknej-arrowhead)" />
+<path class="edge" data-from="C" data-to="S" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="back
+edge" d="M 354.4 106.17 L 341.47 106.17 Q 334.4 106.17, 334.4 113.24 L 334.4 128.93 Q 334.4 136, 327.33 136 L 267.07 136 Q 260 136, 260 128.93 L 260 125.74 Q 260 118.67, 252.93 118.67 L 240 118.67" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmjfknej-arrowhead)" />
+<g class="edge-label" data-from="S" data-to="C" data-label="one
+two">
+  <rect x="287.97" y="52.2" width="18.45" height="28.6" fill="var(--bg)" />
+  <text x="297.2" y="66.5" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)"><tspan x="297.2" dy="-3.3">one</tspan><tspan x="297.2" dy="14.3">two</tspan></text>
+</g>
+<g class="edge-label" data-from="C" data-to="S" data-label="back
+edge">
+  <rect x="285.37" y="121.2" width="23.65" height="28.6" fill="var(--bg)" />
+  <text x="297.2" y="135.5" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)"><tspan x="297.2" dy="-3.3">back</tspan><tspan x="297.2" dy="14.3">edge</tspan></text>
+</g>
+<g class="node" data-id="a" data-label="a" data-shape="rectangle">
+  <rect x="64" y="91" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="140" y="115" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">a</text>
+</g>
+<g class="node" data-id="C" data-label="C" data-shape="rectangle">
+  <rect x="354.4" y="77.5" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="430.4" y="101.5" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">C</text>
+</g>
+</svg>"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: labelled, exit first, RL > ascii-grid 1`] = `
+"                ┌───────┐
+                │   S   │
+                │       │
+                │       │
+┌───┐           │ ┌───┐ │
+│   │◄────one───┤ │   │ │
+│ C │     two   │ │ a │ │
+│   ├─────back─►│ │   │ │
+└───┘     edge  │ └───┘ │
+                │       │
+                └───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: labelled, exit first, RL > ascii-hints 1`] = `
+"                ┌───────┐
+                │   S   │
+                │       │
+                │       │
+┌───┐           │ ┌───┐ │
+│   │◄────one───┤ │   │ │
+│ C │     two   │ │ a │ │
+│   ├─────back─►│ │   │ │
+└───┘     edge  │ └───┘ │
+                │       │
+                └───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: labelled, exit first, RL > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 546.4 203" width="546.4" height="203" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zm1vjbpvn-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zm1vjbpvn-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<g class="subgraph" data-id="S" data-label="S">
+  <rect x="306.4" y="40" width="200" height="123" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="406.4" y="54" text-anchor="middle" font-size="12" font-weight="400" fill="var(--_text-sec)" dy="4.2">S</text>
+</g>
+<path class="edge" data-from="S" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="one
+two" d="M 306.4 84.33 L 293.47 84.33 Q 286.4 84.33, 286.4 77.26 L 286.4 74.07 Q 286.4 67, 279.33 67 L 219.07 67 Q 212 67, 212 74.07 L 212 89.76 Q 212 96.83, 204.93 96.83 L 192 96.83" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1vjbpvn-arrowhead)" />
+<path class="edge" data-from="C" data-to="S" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="back
+edge" d="M 192 106.17 L 204.93 106.17 Q 212 106.17, 212 113.24 L 212 128.93 Q 212 136, 219.07 136 L 279.33 136 Q 286.4 136, 286.4 128.93 L 286.4 125.74 Q 286.4 118.67, 293.47 118.67 L 306.4 118.67" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1vjbpvn-arrowhead)" />
+<g class="edge-label" data-from="S" data-to="C" data-label="one
+two">
+  <rect x="239.97" y="52.2" width="18.45" height="28.6" fill="var(--bg)" />
+  <text x="249.2" y="66.5" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)"><tspan x="249.2" dy="-3.3">one</tspan><tspan x="249.2" dy="14.3">two</tspan></text>
+</g>
+<g class="edge-label" data-from="C" data-to="S" data-label="back
+edge">
+  <rect x="237.37" y="121.2" width="23.65" height="28.6" fill="var(--bg)" />
+  <text x="249.2" y="135.5" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)"><tspan x="249.2" dy="-3.3">back</tspan><tspan x="249.2" dy="14.3">edge</tspan></text>
+</g>
+<g class="node" data-id="a" data-label="a" data-shape="rectangle">
+  <rect x="330.4" y="91" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="406.4" y="115" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">a</text>
+</g>
+<g class="node" data-id="C" data-label="C" data-shape="rectangle">
+  <rect x="40" y="77.5" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="116" y="101.5" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">C</text>
+</g>
+</svg>"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: one-character labels, LR > ascii-grid 1`] = `
+"┌───────┐
+│   S   │
+│       │
+│       │
+│ ┌───┐ │        ┌───┐
+│ │   │ ├──x────►│   │
+│ │ a │ │        │ C │
+│ │   │ │◄─y─────┤   │
+│ └───┘ │        └───┘
+│       │
+└───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: one-character labels, LR > ascii-hints 1`] = `
+"┌───────┐
+│   S   │
+│       │
+│       │
+│ ┌───┐ │        ┌───┐
+│ │   │ ├──x────►│   │
+│ │ a │ │        │ C │
+│ │   │ │◄─y─────┤   │
+│ └───┘ │        └───┘
+│       │
+└───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: one-character labels, LR > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520.02 203" width="520.02" height="203" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zm1v8b1p2-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zm1v8b1p2-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<g class="subgraph" data-id="S" data-label="S">
+  <rect x="40" y="40" width="200" height="123" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="140" y="54" text-anchor="middle" font-size="12" font-weight="400" fill="var(--_text-sec)" dy="4.2">S</text>
+</g>
+<path class="edge" data-from="S" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="x" d="M 240 84.33 L 301.77 84.33 Q 308.02 84.33, 308.02 90.58 L 308.02 90.58 Q 308.02 96.83, 314.27 96.83 L 328.02 96.83" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1v8b1p2-arrowhead)" />
+<path class="edge" data-from="C" data-to="S" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="y" d="M 328.02 106.17 L 314.27 106.17 Q 308.02 106.17, 308.02 112.42 L 308.02 112.42 Q 308.02 118.67, 301.77 118.67 L 240 118.67" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1v8b1p2-arrowhead)" />
+<g class="edge-label" data-from="S" data-to="C" data-label="x">
+  <rect x="281.25" y="77.18" width="5.51" height="14.3" fill="var(--bg)" />
+  <text x="284.01" y="84.33" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">x</text>
+</g>
+<g class="edge-label" data-from="C" data-to="S" data-label="y">
+  <rect x="281.3" y="111.52" width="5.42" height="14.3" fill="var(--bg)" />
+  <text x="284.01" y="118.67" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">y</text>
+</g>
+<g class="node" data-id="a" data-label="a" data-shape="rectangle">
+  <rect x="64" y="91" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="140" y="115" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">a</text>
+</g>
+<g class="node" data-id="C" data-label="C" data-shape="rectangle">
+  <rect x="328.02" y="77.5" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="404.02" y="101.5" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">C</text>
+</g>
+</svg>"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: one-character labels, RL > ascii-grid 1`] = `
+"             ┌───────┐
+             │   S   │
+             │       │
+             │       │
+┌───┐        │ ┌───┐ │
+│   │◄────x──┤ │   │ │
+│ C │        │ │ a │ │
+│   ├─────y─►│ │   │ │
+└───┘        │ └───┘ │
+             │       │
+             └───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: one-character labels, RL > ascii-hints 1`] = `
+"             ┌───────┐
+             │   S   │
+             │       │
+             │       │
+┌───┐        │ ┌───┐ │
+│   │◄────x──┤ │   │ │
+│ C │        │ │ a │ │
+│   ├─────y─►│ │   │ │
+└───┘        │ └───┘ │
+             │       │
+             └───────┘"
+`;
+
+exports[`a cluster exit and the edge back run between the facing sides in a horizontal flow (#3295) > snapshots SVG and ASCII: one-character labels, RL > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520.02 203" width="520.02" height="203" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zmkkfqi4-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zmkkfqi4-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<g class="subgraph" data-id="S" data-label="S">
+  <rect x="280.02" y="40" width="200" height="123" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="380.02" y="54" text-anchor="middle" font-size="12" font-weight="400" fill="var(--_text-sec)" dy="4.2">S</text>
+</g>
+<path class="edge" data-from="S" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="x" d="M 280.02 84.33 L 218.25 84.33 Q 212 84.33, 212 90.58 L 212 90.58 Q 212 96.83, 205.75 96.83 L 192 96.83" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmkkfqi4-arrowhead)" />
+<path class="edge" data-from="C" data-to="S" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="y" d="M 192 106.17 L 205.75 106.17 Q 212 106.17, 212 112.42 L 212 112.42 Q 212 118.67, 218.25 118.67 L 280.02 118.67" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmkkfqi4-arrowhead)" />
+<g class="edge-label" data-from="S" data-to="C" data-label="x">
+  <rect x="233.25" y="77.18" width="5.51" height="14.3" fill="var(--bg)" />
+  <text x="236.01" y="84.33" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">x</text>
+</g>
+<g class="edge-label" data-from="C" data-to="S" data-label="y">
+  <rect x="233.3" y="111.52" width="5.42" height="14.3" fill="var(--bg)" />
+  <text x="236.01" y="118.67" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">y</text>
+</g>
+<g class="node" data-id="a" data-label="a" data-shape="rectangle">
+  <rect x="304.02" y="91" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="380.02" y="115" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">a</text>
+</g>
+<g class="node" data-id="C" data-label="C" data-shape="rectangle">
+  <rect x="40" y="77.5" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="116" y="101.5" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">C</text>
+</g>
+</svg>"
+`;

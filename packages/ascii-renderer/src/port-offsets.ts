@@ -816,6 +816,36 @@ function computePortShifts(graph: AsciiGraph): Map<AsciiEdge, PortShift> {
       if (end && e) {
         result.set(edge, { start: 0, end, endRun: shiftedRun(e) })
       }
+      // #3295: a cluster's exit and the edge back from its target, two
+      // straight strokes between the frame's wall and the facing side in a
+      // horizontal flow (`clusterPairFaces`, edge-routing.ts): each takes a
+      // row of its own, the edge declared first the upper one, as
+      // mermaid@12.3.0 orders them.
+      const frame = edge.clusterSource ?? edge.clusterTarget
+      const twin = graph.edges.find(
+        (o) =>
+          o.from === edge.to &&
+          o.to === edge.from &&
+          frame !== undefined &&
+          (edge.clusterSource ? o.clusterTarget : o.clusterSource) === frame,
+      )
+      if (
+        twin &&
+        s?.axis === 'h' &&
+        e &&
+        edge.path.length === 2 &&
+        twin.path.length === 2 &&
+        twin.path[0]!.y === edge.path[0]!.y
+      ) {
+        const by =
+          graph.edges.indexOf(edge) < graph.edges.indexOf(twin) ? -1 : 1
+        result.set(edge, {
+          start: by,
+          end: by,
+          startRun: shiftedRun(s),
+          endRun: shiftedRun(e),
+        })
+      }
       continue
     }
     const r = runsOf(edge)
