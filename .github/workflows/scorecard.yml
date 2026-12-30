@@ -21,6 +21,11 @@ on:
 permissions:
   contents: read
 
+# One scoring run at a time; never cancel one mid-publish.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
   analysis:
     name: Scorecard analysis

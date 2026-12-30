@@ -3955,6 +3955,33 @@ export function bendsInGap(graph: AsciiGraph, edge: AsciiEdge): boolean {
 }
 
 /**
+ * #3345: a hinted edge out of a decision, drawn as a Z in a horizontal flow.
+ * Each such edge leaves a slant port of its own (`planJogRows`,
+ * port-offsets.ts, draws its vertical at ELK's bend, where ELK's route has
+ * one), so its label goes on a run of its own edge, as
+ * mermaid@12.3.0 has it on the run between the edge's two turns: the run out
+ * of the decision when the vertical is beside the target, the run into the
+ * target when it is beside the decision. Not into a decision: the edges ELK
+ * spreads over its slants still end on one port cell there, and their labels
+ * would meet on the shared last run.
+ */
+function decisionZ(graph: AsciiGraph, edge: AsciiEdge): boolean {
+  const p = edge.path
+  return (
+    graph.config.graphDirection === 'LR' &&
+    graph.edgeHints?.has(edge) === true &&
+    edge.from.shape === 'diamond' &&
+    edge.to.shape !== 'diamond' &&
+    !edge.clusterSource &&
+    !edge.clusterTarget &&
+    p.length === 4 &&
+    p[0]!.y === p[1]!.y &&
+    p[1]!.x === p[2]!.x &&
+    p[2]!.y === p[3]!.y
+  )
+}
+
+/**
  * Find the best line segment in an edge's path to place a label on.
  * Prefers vertical segments for TD/BT graphs and horizontal for LR/RL to avoid
  * label collisions when multiple edges share initial segments.
@@ -3991,7 +4018,10 @@ export function determineLabelLine(
     !(
       edge.labelLine.length === 0 &&
       (hintedZLane(graph, edge) || edge.faceLane)
-    )
+    ) &&
+    // Nor a lane of a pair out of a decision: the lane route's label segment is
+    // the corner both lanes share on the grid, on neither drawn stroke (#3345).
+    !decisionZ(graph, edge)
   )
     return
   // Likewise a cluster-exit edge: determinePath placed its label directly
@@ -4183,12 +4213,18 @@ export function determineLabelLine(
   // A Z in a horizontal flow: ELK's bend says which end its vertical sits
   // beside (`AsciiEdgeHint.bend`), and the label goes on the long run on the
   // other side, as mermaid puts it, not beside a stroke on the vertical.
-  const bend = graph.edgeHints?.get(edge)?.bend
+  const fromDecision = decisionZ(graph, edge)
+  // Where ELK's own route has no turn (the grid's Z is the grid's), mermaid's
+  // label is near the decision: the run out of it, as for a bend beside the
+  // target.
+  const bend =
+    graph.edgeHints?.get(edge)?.bend ?? (fromDecision ? 1 : undefined)
   if (
     bend !== undefined &&
-    // A diamond's slant leaves no room beside its tip for a label.
-    edge.from.shape !== 'diamond' &&
-    edge.to.shape !== 'diamond' &&
+    // A diamond's slant leaves no room beside its tip for a label; a Z out of
+    // a decision starts on a slant port of its own (#3345).
+    (fromDecision ||
+      (edge.from.shape !== 'diamond' && edge.to.shape !== 'diamond')) &&
     !edge.clusterSource &&
     !edge.clusterTarget &&
     graph.config.graphDirection === 'LR' &&
@@ -4212,6 +4248,27 @@ export function determineLabelLine(
     const short =
       bend >= 0.5 && run(far, points[0]!) < run(near, points[pathLen - 1]!)
     if (!short) {
+      // #3345: the run into the target is the share of the gap column past
+      // the vertical, drawn at ELK's bend. Widen the column so that share
+      // holds the label, a stroke cell each side and the arrowhead (the
+      // width `applyLabelLine` gives a Z between plain nodes, #3317).
+      if (
+        fromDecision &&
+        far === segments[2] &&
+        Math.abs(points[3]!.x - points[0]!.x) === 2
+      ) {
+        const gap = points[1]!.x
+        const plain = lenLabel + 2
+        graph.columnWidth.set(
+          gap,
+          Math.max(
+            // The vertical's own width: the gap column's, as measured above.
+            segments[1]!.width,
+            plain + 2,
+            Math.ceil((plain + 1.5) / (1 - bend)) - 1,
+          ),
+        )
+      }
       applyLabelLine(graph, edge, far.line, lenLabel)
       return
     }

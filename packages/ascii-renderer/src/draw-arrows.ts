@@ -1973,7 +1973,14 @@ function clearOfSiblingStrokes(
     // (Assumes the run is drawn left to right, start at the left.)
     const lo = Math.min(line[0]!.x, line[1]!.x) + 1 + +edge.hasArrowStart
     const hi = Math.max(line[0]!.x, line[1]!.x) - 1 - +edge.hasArrowEnd
-    for (const dy of [0, -1, 1]) {
+    // On the run itself, a stroke cell is kept between the label and each end
+    // first (mermaid shows line on both sides of a label).
+    for (const [dy, inset] of [
+      [0, 1],
+      [0, 0],
+      [-1, 0],
+      [1, 0],
+    ] as const) {
       for (const clearance of [1, 0]) {
         for (let d = 0; d <= hi - lo; d++) {
           for (const dx of d === 0 ? [0] : [-d, d]) {
@@ -1983,7 +1990,7 @@ function clearOfSiblingStrokes(
               y: p.y + dy,
             }))
             const first = Math.min(...moved.map((m) => m.x))
-            if (first < lo || first + width - 1 > hi) continue
+            if (first < lo + inset || first + width - 1 > hi - inset) continue
             if (besideFree(graph, edge, moved, labelAware, clearance))
               return moved
           }

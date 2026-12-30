@@ -21,6 +21,11 @@ permissions:
   contents: read
   actions: read # gh run list for the last successful pages.yml run
 
+# Keyed by schedule so the two crons (different jobs) never queue behind each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.schedule }}
+  cancel-in-progress: false
+
 jobs:
   check:
     runs-on: ubuntu-latest

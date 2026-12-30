@@ -131,10 +131,11 @@ describe('a decision’s hinted edge keeps its first route (#3345)', () => {
     expect(box[0]).toMatch(/┌─{4}┐$/)
     // mermaid@12.3.0: `Fp` turns at x 269 of 171 to 289, beside `F1`; `38`
     // the same beside `l2`.
-    expect(box[1]).toMatch(/ {4}└►│ {4}│$/)
-    expect(rows.find((r) => r.includes('Fp'))).toMatch(/╱━+┐ {4}│ Fp$/)
-    expect(rows.find((r) => r.includes('l2'))).toMatch(/┆ {6}│ l2 │$/)
-    expect(boxRows(rows, 'l2').at(-2)).toMatch(/┆ {4}┌─┤ {4}│$/)
+    expect(box[1]).toMatch(/ {3}└►│ {4}│$/)
+    // #3345: its label is on the run out of the decision, not beside the turn.
+    expect(rows.find((r) => r.includes('Fp'))).toMatch(/╱─+Fp─+┐$/)
+    expect(rows.find((r) => r.includes('l2'))).toMatch(/┆ {5}│ l2 │$/)
+    expect(boxRows(rows, 'l2').at(-2)).toMatch(/┆ {3}┌─┤ {4}│$/)
     expect(rows.join('\n')).not.toMatch(/[▲▼]/)
   })
 

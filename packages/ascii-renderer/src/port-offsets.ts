@@ -1624,6 +1624,19 @@ function spreadClusterFanRuns(
         ]
       : []
   })
+  const rowsApart = (a: GridCoord, b: GridCoord): number =>
+    gridToDrawingCoord(graph, a).y - gridToDrawingCoord(graph, b).y
+  // A middle sibling mermaid bumps out and back by the same rows arrives on the
+  // row it left: the fan's exits all move by the rows its drawn ends are apart (#3310).
+  const level = new Map<AsciiNode, number>()
+  for (const e of graph.edges) {
+    const fan = e.clusterFan
+    if (fan?.bump === undefined) continue
+    const ends = { start: 0, end: 0, ...result.get(e) }
+    const rows = rowsApart(e.path[5]!, e.path[0]!) + ends.end - ends.start
+    // The wall has a spare row or two beyond its ports, no more.
+    if (Math.abs(rows) <= FAN_PITCH) level.set(fan.target, rows)
+  }
   for (const e of graph.edges) {
     const fan = e.clusterFan
     if (!fan) continue
@@ -1641,7 +1654,7 @@ function spreadClusterFanRuns(
       continue
     }
     // The fan's exits all move with the middle sibling's two-row stair (#3310).
-    const lift = fan.lift ?? 0
+    const lift = fan.lift ?? level.get(fan.target) ?? 0
     if (fan.jog?.two) {
       const step = -Math.sign(lift)
       const width = graph.columnWidth.get(e.path[3]!.x)!
@@ -1692,8 +1705,6 @@ function spreadClusterFanRuns(
     // Negative for the outermost slot.
     const o = FAN_PITCH * (fan.slot - (fan.count - 1) / 2) + fan.bias
     // A bump's run lies `bump` drawn rows from its exit, wherever its grid row is.
-    const rowsApart = (a: GridCoord, b: GridCoord): number =>
-      gridToDrawingCoord(graph, a).y - gridToDrawingCoord(graph, b).y
     const run =
       fan.bump !== undefined
         ? rowsApart(e.path[0]!, e.path[2]!) +
