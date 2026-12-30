@@ -112,7 +112,8 @@ describe('with a layout provider, a decision’s labels sit on a run of their ow
     const out = render(lanes('LR', 5), true)
     expect(out).toMatch(/┌┄+VWVWV┄+►│/)
     expect(out).toMatch(/└━+ZqZqZ━+►│/)
-    expect(out).toMatch(/╲─+38383/)
+    // A stroke cell between the label and the corner too, not `38383┘`.
+    expect(out).toMatch(/╲─+38383─+┘/)
     expect(out).toMatch(/╱─+FpFpF─+┐/)
     expect(out).toMatchSnapshot('ascii')
     expect(renderMermaidSVG(lanes('LR', 5))).toMatchSnapshot('svg')

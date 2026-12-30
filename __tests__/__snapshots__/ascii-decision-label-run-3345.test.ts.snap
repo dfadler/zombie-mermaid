@@ -221,7 +221,7 @@ exports[`with a layout provider, a decision’s labels sit on a run of their own
   ╱╲      ┆      │ └────┘
   ╱╲      ┆      │       
  ╱  ╲┄┄┄┄┄┘      │       
- ╱  ╲───────38383┘       
+ ╱  ╲─38383──────┘       
 < 3D >                   
 <    >                   
  ╲  ╱─FpFpF──────┐       
