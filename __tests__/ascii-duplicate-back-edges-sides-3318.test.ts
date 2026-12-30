@@ -117,6 +117,31 @@ describe('duplicate back edges go round opposite sides of the node between them 
     expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
   })
 
+  it('two nodes under the target: each label on its own long vertical', () => {
+    // mermaid@12.3.0: `Aa` at (21, 232) left of `X` (146, 232), `A` at (459, 232).
+    const src = `flowchart TD
+  n1 --> n0
+  n2 -->|Aa| n0
+  n1 --> n2
+  n0 --> X
+  n0 --> n3
+  n3 -->|0| n2
+  X --> n0
+  n2 -->|A| n0
+`
+    const out = render(src, true)
+    const node = box(out, 'X')
+    const [a, aa] = [at(out, 'A'), at(out, 'Aa')]
+    expect(aa.x).toBeLessThan(node.left)
+    expect(a.x).toBeGreaterThan(node.right)
+    for (const label of [a, aa]) {
+      expect(label.y).toBeGreaterThanOrEqual(node.top)
+      expect(label.y).toBeLessThanOrEqual(node.bottom)
+    }
+    expect(out).toMatchSnapshot('ascii')
+    expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
+  })
+
   it('a node in the far column: both keep the hinted route', () => {
     const src = `flowchart TD
   n2 -->|Aa| n0

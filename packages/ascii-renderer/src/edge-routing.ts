@@ -2606,29 +2606,28 @@ function farSideBackRoute(
 }
 
 /**
- * The vertical beside the node a far-side back route (`farSideBackRoute`) goes
- * round: that route's own far column, or, for its sibling on the near side, the
- * sibling's first run over the same rows. Undefined for any other edge.
+ * Where the label of an edge of a pair round a node goes (`farSideBackRoute`):
+ * the edge's longest vertical run, which is the one past that node. For the
+ * far-side route that is its far column; its sibling leaves the same top face,
+ * so it has one too. Undefined for an edge of any other group.
  */
 function besideNodeRun(
   graph: AsciiGraph,
   edge: AsciiEdge,
 ): [GridCoord, GridCoord] | undefined {
-  const far = graph.edges.find(
-    (o) => o.farSideBack && o.from === edge.from && o.to === edge.to,
+  if (
+    !graph.edges.some(
+      (o) => o.farSideBack && o.from === edge.from && o.to === edge.to,
+    )
   )
-  if (!far) return undefined
-  if (edge === far) return [far.path[2]!, far.path[3]!]
-  // A first leg that ends on the far route's upper row is a vertical over the
-  // same rows (a path is axis-aligned and starts on the source's row).
-  const [top, bottom] = [far.path[3]!.y, far.path[2]!.y]
-  const [p, q] = edge.path
-  return q!.y === top
-    ? [
-        { x: p!.x, y: bottom },
-        { x: p!.x, y: top },
-      ]
-    : undefined
+    return undefined
+  const runs = edge.path
+    .slice(1)
+    .map((q, i): [GridCoord, GridCoord] => [edge.path[i]!, q])
+    .filter(([p, q]) => p.x === q.x)
+  return runs.reduce((a, b) =>
+    Math.abs(b[0].y - b[1].y) > Math.abs(a[0].y - a[1].y) ? b : a,
+  )
 }
 
 /**
