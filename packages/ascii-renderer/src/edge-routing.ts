@@ -2073,6 +2073,19 @@ function faceLaneCandidates(graph: AsciiGraph): FaceLaneCandidate[] {
       : [f.x, f.y, t.x, t.y]
     if (fc !== tc || fm === tm) continue
     const sign = tm > fm ? 1 : -1
+    // #3269: ELK routes it between the facing flow faces of a decision and the
+    // node its column strokes run to, where every stroke has a cell of its own.
+    const hf =
+      columnStrokeNode(graph, edge.from) === edge.to ||
+      columnStrokeNode(graph, edge.to) === edge.from
+        ? hintedFaces(graph, edge)
+        : undefined
+    if (
+      hf &&
+      dirEquals(hf[0], sign === 1 ? Down : Up) &&
+      dirEquals(hf[1], sign === 1 ? Up : Down)
+    )
+      continue
     // Neighbouring levels are 4 grid units apart (3 for the node, 1 gutter).
     if (Math.abs(tm - fm) <= 4) {
       if (sign === 1) continue
@@ -2644,10 +2657,21 @@ function dropBesideTarget(
  * `planJogRows` (port-offsets.ts) gives each its own bend row or column.
  */
 function hintedZLane(graph: AsciiGraph, edge: AsciiEdge): boolean {
-  const cross = graph.config.graphDirection === 'LR' ? 'y' : 'x'
+  const lr = graph.config.graphDirection === 'LR'
+  const cross = lr ? 'y' : 'x'
+  if (edge.parallelLane === undefined || edge.clusterSource) return false
+  // #3269: out of the flow face of a decision with column strokes every stroke
+  // has a cell of its own (`spreadDiamondFaces`, port-offsets.ts), so a
+  // duplicate takes the first one's route, straight or bent, on its own cells.
+  const hf = hintedFaces(graph, edge)
+  if (
+    edge.to.shape !== 'diamond' &&
+    columnStrokeNode(graph, edge.from) !== undefined &&
+    hf !== undefined &&
+    dirEquals(hf[0], Down)
+  )
+    return true
   return (
-    edge.parallelLane !== undefined &&
-    !edge.clusterSource &&
     // A diamond's side faces are slants: the Z's ports there are not drawn yet.
     edge.from.shape !== 'diamond' &&
     edge.to.shape !== 'diamond' &&
@@ -3035,6 +3059,116 @@ function clusterPairFaces(
 }
 
 export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
+  routePath(graph, edge)
+  const z = decisionColumnZ(graph, edge)
+  edge.cellZ = z !== undefined
+  if (z) edge.path = z
+}
+
+/**
+ * #3269: the node a crowded decision's column strokes run to, in a hinted
+ * vertical flow: the node in the decision's grid column, two or more layers
+ * below it, with two or more edges between the two (either way). ELK has those
+ * edges side by side along the decision's lower half (no other end between
+ * them), and nothing else on the node's facing face: each stroke then has a
+ * cell of its own at both ends. Undefined when `d` is no such decision.
+ */
+export function columnStrokeNode(
+  graph: AsciiGraph,
+  d: AsciiNode,
+): AsciiNode | undefined {
+  const a = d.gridCoord
+  const hints = graph.edgeHints
+  const at = graph.edges.filter(
+    (e) => e.from !== e.to && (e.from === d || e.to === d),
+  )
+  if (
+    graph.config.graphDirection === 'LR' ||
+    !hints ||
+    d.shape !== 'diamond' ||
+    !a ||
+    at.length < 4
+  )
+    return undefined
+  // ELK's ends along the lower half: down the left slant, the bottom face, up
+  // the right slant.
+  const along = (e: AsciiEdge): number | undefined => {
+    const h = hints.get(e)
+    const end = e.from === d ? h?.start : h?.end
+    return end?.face === 'L'
+      ? end.order - 1000
+      : end?.face === 'R'
+        ? 1000 - end.order
+        : end?.face === 'B'
+          ? end.order
+          : undefined
+  }
+  const lower = at
+    .filter((e) => along(e) !== undefined)
+    .sort((x, y) => along(x)! - along(y)!)
+  // The lower half holds a cell each for five strokes at most
+  // (`spreadDiamondFaces`, port-offsets.ts): a fuller one keeps the grid's
+  // own drawing.
+  if (lower.length > 5) return undefined
+  return graph.nodes.find((n) => {
+    const between = at.filter((o) => o.from === n || o.to === n)
+    const first = lower.findIndex((e) => between.includes(e))
+    return (
+      n.shape !== 'diamond' &&
+      n.gridCoord?.x === a.x &&
+      // Neighbouring layers are 4 grid units apart.
+      n.gridCoord.y - a.y > 4 &&
+      between.length >= 2 &&
+      first >= 0 &&
+      between.every((o) => lower.indexOf(o) - first < between.length) &&
+      between.every((o) => lower.includes(o)) &&
+      // Each of them bends under the decision in ELK's route (`bend` runs from
+      // the edge's own start). One mermaid bends above the node keeps its long
+      // leg under the decision, a cell from its neighbours, with no room for
+      // their labels: such a decision keeps the grid's own drawing.
+      between.every((o) => {
+        const bend = hints.get(o)?.bend
+        return bend === undefined || (o.from === d ? bend <= 0.5 : bend >= 0.5)
+      }) &&
+      !graph.edges.some(
+        (o) =>
+          !between.includes(o) &&
+          ((o.to === n && hints.get(o)?.end.face === 'T') ||
+            (o.from === n && hints.get(o)?.start.face === 'T')),
+      )
+    )
+  })
+}
+
+/**
+ * #3269: a stroke between the lower half of a crowded decision and the node in
+ * its column, where two or more strokes run between the two. mermaid@12.3.0
+ * draws each as a Z: its ends are further apart on the node's face than on the
+ * decision's slants (a label fits beside the middle one), and each bends in the
+ * gap under the decision, on a row of its own. The grid has both ends in one
+ * column, so the Z's two corners share one grid cell: `spreadCellZs`
+ * (port-offsets.ts) draws them apart, each end on its own face cell. Returns
+ * the four-point route, or undefined for any other edge.
+ */
+function decisionColumnZ(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+): GridCoord[] | undefined {
+  const p = edge.path
+  const [d, other] =
+    edge.from.shape === 'diamond' ? [edge.from, edge.to] : [edge.to, edge.from]
+  if (
+    p.length < 2 ||
+    p.some((c) => c.x !== p[0]!.x) ||
+    columnStrokeNode(graph, d) !== other
+  )
+    return undefined
+  // The gap row under the decision's block.
+  const bend = { x: p[0]!.x, y: requireGridCoord(d).y + 3 }
+  return [p[0]!, bend, { ...bend }, p[p.length - 1]!]
+}
+
+function routePath(graph: AsciiGraph, edge: AsciiEdge): void {
   exhaustedLaneEdges.delete(edge)
   edge.hintedFaces = false
   edge.farSideBack = false
@@ -4129,6 +4263,16 @@ export function determineLabelLine(
   }
 
   const lenLabel = displayWidth(edge.text)
+
+  // #3269: a Z out of or into a crowded decision's lower half, its corners in
+  // one grid cell: the label goes beside the long leg at the node's face, as
+  // mermaid@12.3.0 has it on the stroke past the bend.
+  if (edge.cellZ) {
+    const at = edge.from.shape === 'diamond' ? 2 : 0
+    const [a, b] = edge.path.slice(at, at + 2)
+    applyLabelLine(graph, edge, [a!, b!], lenLabel)
+    return
+  }
 
   // A riser beside the target (#3231) is one row: the label rides the long run.
   if (edge.denseRiser) {

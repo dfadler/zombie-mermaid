@@ -45,6 +45,7 @@ import {
   spreadCandidates,
   type SpreadCandidate,
   hintedLoopFace,
+  columnStrokeNode,
 } from './edge-routing.ts'
 import { analyzeEdgeBundles, processBundles } from './edge-bundling.ts'
 import { createPathBudget } from './pathfinder.ts'
@@ -3677,6 +3678,19 @@ export function createMapping(graph: AsciiGraph): void {
   // already holds (#1347).
   const labelContext = createLabelContext(graph)
   for (const edge of graph.edges) determineLabelLine(graph, edge, labelContext)
+
+  // #3269: a decision with column strokes gives each stroke of its lower half
+  // a cell of its own (`spreadDiamondFaces`, port-offsets.ts). A vertex two
+  // cells wide cannot hold four strokes, so a decision of even width grows by
+  // a cell: an odd width has a flat cell between the slants. Done here, once
+  // the labels have widened the columns they need.
+  for (const node of graph.nodes) {
+    if (columnStrokeNode(graph, node) === undefined) continue
+    const gc = requireGridCoord(node)
+    const width = (x: number): number => graph.columnWidth.get(x)!
+    if ((width(gc.x) + width(gc.x + 1) + width(gc.x + 2)) % 2 === 0)
+      graph.columnWidth.set(gc.x + 1, width(gc.x + 1) + 1)
+  }
 
   // Convert grid coords → drawing coords and generate box drawings
   for (const node of graph.nodes) {

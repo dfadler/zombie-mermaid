@@ -53,7 +53,7 @@ import { gridToDrawingCoord } from './grid.ts'
 import { clusterFlowGroup, clusterLaneEndShift } from './cluster-boundary.ts'
 import { exitGutter } from './types.ts'
 import { splitLines } from './multiline-utils.ts'
-import { drawLine, horizontalStroke } from './draw-lines.ts'
+import { drawLine, horizontalStroke, verticalStroke } from './draw-lines.ts'
 
 /**
  * Draw a complete arrow (edge) between two nodes.
@@ -180,7 +180,15 @@ export function drawArrow(
 
   const cornersCanvas = invisible
     ? blankLayer(graph.canvas)
-    : drawCorners(graph, edge.path, drop, shifts)
+    : drawCorners(
+        graph,
+        edge.path,
+        drop,
+        shifts,
+        // #3269: a Z between a decision and the node in its column whose two
+        // ends are drawn in one column is a straight stroke, in its own style.
+        edge.cellZ ? edge.style : undefined,
+      )
 
   return [
     pathCanvas,
@@ -1008,6 +1016,8 @@ function drawCorners(
   path: GridCoord[],
   drop?: EntryDrop,
   shifts?: DrawingCoord[],
+  /** The style a collinear vertical point is drawn in; the plain stroke without. */
+  straight?: AsciiEdgeStyle,
 ): Canvas {
   const canvas = copyCanvas(graph.canvas)
   // An entry drop (clusterEntryDrop) is already a drawn polyline.
@@ -1099,6 +1109,9 @@ function drawCorners(
       corner = '+'
     }
 
+    const vertical = dirEquals(prevDir, Up) || dirEquals(prevDir, Down)
+    if (straight && vertical && dirEquals(prevDir, nextDir))
+      corner = verticalStroke(straight, graph.config.useAscii)
     write(canvas, dc.x, dc.y, corner)
   }
 
