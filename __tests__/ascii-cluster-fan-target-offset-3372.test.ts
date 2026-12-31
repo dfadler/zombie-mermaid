@@ -204,6 +204,30 @@ describe("a top-to-bottom fan's target: the limits of #3382 lifted (#3372)", () 
     })
   }
 
+  it('a target inside two frames: the steps lie above the outer one', () => {
+    const lines = draw(
+      cluster(
+        'TD',
+        `  subgraph X [Outer]\n    subgraph Y [Inner]\n      T\n    end\n  end\n  Start --> S\n${siblings(5)}\n  S -->|other| U`,
+      ),
+    )
+    const { heads } = target(lines, 'TD')
+    expect(heads).toHaveLength(5)
+    // The first wall the strokes cross is the outer frame's, in their arrowheads' columns.
+    const wall = lines.find((l) => (l.match(/┼/g) ?? []).length === 5)!
+    expect([...wall].flatMap((c, x) => (c === '┼' ? [x] : []))).toEqual(heads)
+    expect(lines.indexOf(wall)).toBeLessThan(
+      lines.findIndex((l) => l.includes('Outer')),
+    )
+  })
+
+  it('a framed node below the target keeps its cell', () => {
+    const lines = draw(
+      `${five('TD')}\n  subgraph Y [Below]\n    V\n  end\n  T --> V`,
+    )
+    expect(boxOf(lines, 'V')[0]).toBeGreaterThan(boxOf(lines, 'T')[0])
+  })
+
   it('a target with a self-loop is centred and its hook moves with it', () => {
     const lines = draw(
       cluster('TD', `${siblings(3)}\n  S --> U\n  T --> U\n  T --> T`),

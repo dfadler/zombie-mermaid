@@ -1763,10 +1763,10 @@ function stairShift(
   const wall = edge.clusterSource!.maxY
   // The arrowhead's row, with a stem above it; for a target inside frames, the
   // outermost frame's top wall, so every step lies in the gap above it (#3372).
-  let frame = graph.subgraphs.find((sg) => sg.nodes.includes(edge.to))
-  while (frame?.parent && !frame.parent.nodes.includes(edge.from))
-    frame = frame.parent
-  const tip = Math.min(base[last]!.y, frame?.minY ?? Infinity) - 1
+  const frames = graph.subgraphs.filter(
+    (sg) => sg.nodes.includes(edge.to) && !sg.nodes.includes(edge.from),
+  )
+  const tip = Math.min(base[last]!.y, ...frames.map((sg) => sg.minY)) - 1
   const early = ats.filter((at) => at < 0.5).length
   const late = ats.length - early
   const rowOf = (at: number): number => {

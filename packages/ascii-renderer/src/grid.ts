@@ -3474,10 +3474,8 @@ export function createMapping(graph: AsciiGraph): void {
   for (const edge of graph.edges)
     if (
       edge.clusterFan?.stair?.far &&
-      graph.bundles.some(
-        (b) =>
-          b.sharedNode === edge.to ||
-          b.edges.some((e) => e.to === edge.to || e.from === edge.to),
+      graph.bundles.some((b) =>
+        b.edges.some((e) => e.to === edge.to || e.from === edge.to),
       )
     )
       delete edge.clusterFan

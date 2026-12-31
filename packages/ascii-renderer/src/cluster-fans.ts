@@ -194,20 +194,19 @@ function followOffsets(graph: AsciiGraph, hints?: AsciiLayoutHints): void {
   if (!hints) return
   for (const target of graph.nodes.filter((n) => n.drawOffset)) {
     const t = requireGridCoord(target)
-    const line = hints.nodes.get(target.name)?.cross
+    // Every node has a hint here (the grid places by them, or plans no fan).
+    const line = hints.nodes.get(target.name)!.cross
     // Top to bottom, so a chain follows link by link.
     const below = [...graph.nodes].sort(
-      (p, q) => (p.gridCoord?.y ?? 0) - (q.gridCoord?.y ?? 0),
+      (p, q) => requireGridCoord(p).y - requireGridCoord(q).y,
     )
     for (const node of below) {
-      const c = node.gridCoord
-      const cross = hints.nodes.get(node.name)?.cross
-      if (!c || c.x !== t.x || c.y <= t.y || node.drawOffset !== undefined)
-        continue
+      const c = requireGridCoord(node)
+      const cross = hints.nodes.get(node.name)!.cross
+      if (c.x !== t.x || c.y <= t.y || node.drawOffset !== undefined) continue
       // On the target's line in the layout, or joined to it by an edge the grid
       // draws straight down this column (a moved end would bend it).
-      const aligned =
-        line !== undefined && cross !== undefined && Math.abs(cross - line) < 4
+      const aligned = Math.abs(cross - line) < 4
       const joined = graph.edges.some(
         (e) =>
           e.to === node && e.from.drawOffset && e.from.gridCoord!.x === c.x,
@@ -221,27 +220,20 @@ function followOffsets(graph: AsciiGraph, hints?: AsciiLayoutHints): void {
 }
 
 /**
- * Canvas room for the boxes drawn off their cells: a track at the left edge
- * where one (or the hook of its self-loop, three cells out) would pass it, and
- * width past the last column on the right.
+ * Canvas room for the boxes drawn off their cells to the left: a track at the
+ * left edge where one (or the hook of its self-loop, three cells out) would
+ * pass it. On the right the canvas grows with what is drawn.
  */
 function reserveOffsetRoom(graph: AsciiGraph): void {
-  const width = (x: number): number => graph.columnWidth.get(x) ?? 0
-  const columns = [...graph.columnWidth.keys()]
   let left = 0
   for (const node of graph.nodes) {
     const by = node.drawOffset
     if (!by) continue
     const c = requireGridCoord(node)
-    const before = columns
-      .filter((x) => x < c.x)
-      .reduce((sum, x) => sum + width(x), 0)
+    let before = 0
+    for (const [x, w] of graph.columnWidth) if (x < c.x) before += w
     const looped = graph.edges.some((e) => e.from === node && e.to === node)
     left = Math.max(left, (looped ? 3 : 0) - by - before)
-    const after = columns
-      .filter((x) => x > c.x + 2)
-      .reduce((sum, x) => sum + width(x), 0)
-    if (by > after) graph.columnWidth.set(c.x + 3, width(c.x + 3) + by - after)
   }
   if (left > 0) insertGridTrack(graph, 'x', 0, left)
 }
