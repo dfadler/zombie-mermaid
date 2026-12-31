@@ -360,6 +360,42 @@ function nestGutter(graph: AsciiGraph, node: AsciiNode, nest: number): number {
 }
 
 /**
+ * #3318: in a hinted vertical flow, a plain node's top or bottom face that
+ * holds a bundled end (a fan-out's trunk) and three or more other ends ELK
+ * orders along it. The trunk stays on the face's middle cell and the others
+ * take cells of their own beside it, two apart (`allocateFaces`,
+ * port-offsets.ts): as mermaid@12.3.0 spreads the ports of a face, none shared.
+ * The box grows until its face holds them on either side of the middle.
+ */
+function growBundledFaces(graph: AsciiGraph): void {
+  const hints = graph.edgeHints
+  if (!hints || graph.config.graphDirection === 'LR') return
+  for (const node of graph.nodes) {
+    const gc = node.gridCoord
+    if (!gc || node.shape === 'diamond') continue
+    for (const face of ['T', 'B'] as const) {
+      const ends = graph.edges.filter((e) => {
+        const h = hints.get(e)
+        return (
+          e.from !== e.to &&
+          ((e.from === node && h?.start.face === face) ||
+            (e.to === node && h?.end.face === face))
+        )
+      })
+      if (ends.length < 4 || ends.filter((e) => e.bundle).length !== 1) continue
+      const side =
+        (graph.columnWidth.get(gc.x) ?? 0) +
+        (graph.columnWidth.get(gc.x + 2) ?? 0)
+      const want = 4 * (ends.length - 1) + 5 - side
+      graph.columnWidth.set(
+        gc.x + 1,
+        Math.max(graph.columnWidth.get(gc.x + 1) ?? 0, want),
+      )
+    }
+  }
+}
+
+/**
  * Set column widths and row heights for a node's 3x3 grid block.
  * Each node occupies 3 columns (border, content, border) and 3 rows.
  * Uses shape-aware dimensions to properly size non-rectangular shapes.
@@ -3468,6 +3504,7 @@ export function createMapping(graph: AsciiGraph): void {
   // Analyze edges for bundling (parallel links like A & B --> C)
   // This groups edges that share sources or targets for cleaner visualization
   graph.bundles = analyzeEdgeBundles(graph)
+  growBundledFaces(graph)
   // A bundle's trunk and branches are drawn from grid cells (draw-bundles.ts),
   // so a node on one keeps its grid cell.
   // ponytail: no drawn offset for a bundled node; honour it in draw-bundles.ts to lift this.

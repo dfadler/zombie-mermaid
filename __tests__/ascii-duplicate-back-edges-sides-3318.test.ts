@@ -95,13 +95,34 @@ describe('duplicate back edges go round opposite sides of the node between them 
       )
       // The far-side route bends beside its source, past the run of `0`
       // (mermaid@12.3.0: `A` at y 346, `0` at y 326, the source's face at 366),
-      // so `0` no longer crosses it: one `┼` is left, `0` over the stem of `Aa`.
-      const run = rows.findIndex((r) => /^ [└┌]─+[┤├]/.test(r))
+      // so `0` no longer crosses it.
+      const run = rows.findIndex((r) =>
+        (dir === 'TD' ? /^ └─+┐/ : /^ ┌─+┘/).test(r),
+      )
       const zero = at(out, '0').y
       expect(run).toBeGreaterThan(-1)
       expect(Math.sign(run - zero)).toBe(dir === 'TD' ? 1 : -1)
       expect(Math.abs(run - zero)).toBeGreaterThan(1)
-      expect(out.match(/┼/g)).toHaveLength(1)
+      // Four ends on the source's face, each on a cell of its own, in
+      // mermaid@12.3.0's order (x 139, 170, 200, 231): `A` leaving, `0`
+      // arriving, `Aa` leaving, the fan-out's `n1 --> n2` arriving. The box
+      // grew to hold them two cells apart, so `0` no longer crosses the stem of
+      // `Aa` either: no `┼` is left.
+      const edge = rows.findIndex((r) =>
+        (dir === 'TD' ? /╭.*┴.*┴.*╮/ : /╰.*┬.*┬.*╯/).test(r),
+      )
+      const border = rows[edge]!
+      const before = rows[dir === 'TD' ? edge - 1 : edge + 1]!
+      const ends = [...before].flatMap((c, x) => (c === ' ' ? [] : [x]))
+      expect(ends).toHaveLength(4)
+      expect(ends.map((x, i) => x - ends[0]! - 2 * i)).toEqual([0, 0, 0, 0])
+      expect(ends.map((x) => before[x])).toEqual(
+        dir === 'TD' ? ['│', '▼', '│', '▼'] : ['│', '▲', '│', '▲'],
+      )
+      expect(ends.map((x) => border[x])).toEqual(
+        dir === 'TD' ? ['┴', '─', '┴', '─'] : ['┬', '─', '┬', '─'],
+      )
+      expect(out).not.toContain('┼')
       expect(out).toMatchSnapshot('ascii')
       expect(renderMermaidSVG(seed45(dir))).toMatchSnapshot('svg')
     })
@@ -128,7 +149,7 @@ describe('duplicate back edges go round opposite sides of the node between them 
     expect(at(out, 'Aa').x).toBeLessThan(node.left)
     expect(at(out, 'A').x).toBeGreaterThan(node.right)
     // mermaid@12.3.0: the far-side run at y 340, under the run of `0` at 320.
-    const far = out.split('\n').findIndex((r) => /├─+┘ *$/.test(r))
+    const far = out.split('\n').findIndex((r) => /┌─+┘ *$/.test(r))
     expect(far).toBeGreaterThan(at(out, '0').y + 1)
     expect(out).toMatchSnapshot('ascii')
     expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
@@ -155,10 +176,13 @@ describe('duplicate back edges go round opposite sides of the node between them 
       expect(label.y).toBeGreaterThanOrEqual(node.top)
       expect(label.y).toBeLessThanOrEqual(node.bottom)
     }
-    // mermaid@12.3.0: the far-side run at y 360, under the run of `0` at 340.
+    // mermaid@12.3.0: the far-side run at y 360, under the run of `A` at 340.
+    // (`0` is a straight stroke here now it has a cell of its own on the face.)
     const rows = out.split('\n')
-    const far = rows.findIndex((r) => /^ +└─+┤/.test(r))
-    expect(far).toBeGreaterThan(at(out, '0').y + 1)
+    const far = rows.findIndex((r) => /^ +└─+┐/.test(r))
+    const near = rows.findIndex((r) => /└─+┬/.test(r))
+    expect(near).toBeGreaterThan(-1)
+    expect(far).toBeGreaterThan(near)
     expect(out).toMatchSnapshot('ascii')
     expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
   })

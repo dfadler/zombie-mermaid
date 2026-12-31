@@ -1,0 +1,643 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the ends of a face take ELK order round a bundled end (#3318) > a trunk and one other end: nothing to order > ascii 1`] = `
+"      ┌─────┐              
+      │     │              
+      │  P  │              
+      │     │              
+      └┬─┬──┘              
+       │ │ ▲               
+       │ │ │               
+       │ │ └───back───────┐
+   ┌───┘ │                │
+   │     └─────────┐      │
+   │               │      │
+   ▼               │      │
+┌─────┐            │      │
+│     │            │      │
+│  Q  │            │      │
+│     │            │      │
+└─────┘            │      │
+                   │      │
+                   │      │
+        ┌──────────┘      │
+        │                 │
+        │ ┌───────────────┘
+        │ │                
+        ▼ │                
+      ┌───┴─┐              
+      │     │              
+      │  T  │              
+      │     │              
+      └─────┘              "
+`;
+
+exports[`the ends of a face take ELK order round a bundled end (#3318) > a trunk and one other end: nothing to order > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 353 304" width="353" height="304" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zm6ji3op-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zm6ji3op-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<path class="edge" data-from="P" data-to="Q" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 176 88 L 176 100.93 Q 176 108, 168.93 108 L 123.07 108 Q 116 108, 116 115.07 L 116 128" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm6ji3op-arrowhead)" />
+<path class="edge" data-from="P" data-to="T" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 209 88 L 209 216" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm6ji3op-arrowhead)" />
+<path class="edge" data-from="T" data-to="P" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="back" d="M 253 216 L 253 113.5 Q 253 108, 247.5 108 L 247.5 108 Q 242 108, 242 102.5 L 242 88" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm6ji3op-arrowhead)" />
+<g class="edge-label" data-from="T" data-to="P" data-label="back">
+  <rect x="241.55" y="144.85" width="22.9" height="14.3" fill="var(--bg)" />
+  <text x="253" y="152" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">back</text>
+</g>
+<g class="node" data-id="P" data-label="P" data-shape="rectangle">
+  <rect x="133" y="40" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="209" y="64" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">P</text>
+</g>
+<g class="node" data-id="Q" data-label="Q" data-shape="rectangle">
+  <rect x="40" y="128" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="116" y="152" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">Q</text>
+</g>
+<g class="node" data-id="T" data-label="T" data-shape="rectangle">
+  <rect x="155" y="216" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="231" y="240" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">T</text>
+</g>
+</svg>"
+`;
+
+exports[`the ends of a face take ELK order round a bundled end (#3318) > four ends on a decision: its slants keep their own placement > ascii 1`] = `
+"        ╭──────╮    
+        │      │    
+        │ 728  │    
+        │      │    
+        ╰───┬──╯    
+            │       
+            │       
+    ┌───────┤       
+    │       │       
+    ▼       │       
+┌───────┐   │       
+│       │   │       
+│ 992Qm │   │       
+│       │   │       
+└─┬─────┘   │       
+  │ ▲ ▲     │       
+  │ │ │     │       
+  │ └─┴─────┼─────┐ 
+  │         │     │ 
+  ▼         │     │ 
+┌───────┐   │     │ 
+│       │   │     │ 
+│  1J48 │   │    Aa 
+│       │   │     │ 
+└───┬───┘   │     │ 
+    │       │     │ 
+    │       │     │ 
+    ├───0──┬┼─────┘ 
+    │      ││       
+    │      │▼       
+    │      ╱╲       
+    │     ╱  ╲      
+    │   < zRy  >    
+    │     ╲  ╱      
+    │      ╲╱       
+    │       │       
+    └───A───┘       "
+`;
+
+exports[`the ends of a face take ELK order round a bundled end (#3318) > four ends on a decision: its slants keep their own placement > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390.36 608" width="390.36" height="608" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zmx0eiol-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zmx0eiol-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="A" d="M 166.74 440.2 L 166.74 381.07 Q 166.74 374, 159.67 374 L 52.07 374 Q 45 374, 45 366.93 L 45 209.07 Q 45 202, 52.07 202 L 125.37 202 Q 132.44 202, 132.44 194.93 L 132.44 182" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmx0eiol-arrowhead)" />
+<path class="edge" data-from="n1" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 221.67 94 L 221.67 106.93 Q 221.67 114, 214.6 114 L 172.51 114 Q 165.44 114, 165.44 121.07 L 165.44 134" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmx0eiol-arrowhead)" />
+<path class="edge" data-from="n1" data-to="n2" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 265 94 L 265 106.93 Q 265 114, 272.08 114 L 313.19 114 Q 320.26 114, 320.26 121.07 L 320.26 366.93 Q 320.26 374, 313.19 374 L 266.21 374 Q 259.14 374, 259.14 381.07 L 259.14 440.2" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmx0eiol-arrowhead)" />
+<path class="edge" data-from="n0" data-to="n3" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 165.44 182 L 165.44 222" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmx0eiol-arrowhead)" />
+<path class="edge" data-from="n3" data-to="n2" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="0" d="M 165.44 270 L 165.44 346.93 Q 165.44 354, 172.51 354 L 190.47 354 Q 197.54 354, 197.54 361.07 L 197.54 409.4" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmx0eiol-arrowhead)" />
+<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="Aa" d="M 228.34 409.4 L 228.34 361.07 Q 228.34 354, 235.41 354 L 283.37 354 Q 290.44 354, 290.44 346.93 L 290.44 209.07 Q 290.44 202, 283.37 202 L 205.51 202 Q 198.44 202, 198.44 194.93 L 198.44 182" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmx0eiol-arrowhead)" />
+<g class="edge-label" data-from="n2" data-to="n0" data-label="A">
+  <rect x="41.47" y="238.85" width="6.49" height="14.3" fill="var(--bg)" />
+  <text x="44.72" y="246" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">A</text>
+</g>
+<g class="edge-label" data-from="n3" data-to="n2" data-label="0">
+  <rect x="162.25" y="314.85" width="5.77" height="14.3" fill="var(--bg)" />
+  <text x="165.13" y="322" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">0</text>
+</g>
+<g class="edge-label" data-from="n2" data-to="n0" data-label="Aa">
+  <rect x="284.23" y="238.85" width="12.27" height="14.3" fill="var(--bg)" />
+  <text x="290.36" y="246" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">Aa</text>
+</g>
+<g class="node" data-id="n0" data-label="992Qm" data-shape="rectangle">
+  <rect x="89.44" y="134" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="165.44" y="158" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">992Qm</text>
+</g>
+<g class="node" data-id="n1" data-label="728" data-shape="rounded">
+  <rect x="168.34" y="40" width="150" height="54" rx="6" ry="6" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="243.34" y="67" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">728</text>
+</g>
+<g class="node" data-id="n2" data-label="zRy" data-shape="diamond">
+  <polygon points="212.94,394 299.94,481 212.94,568 125.94,481" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="212.94" y="481" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">zRy</text>
+</g>
+<g class="node" data-id="n3" data-label="1J48" data-shape="rectangle">
+  <rect x="89.44" y="222" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="165.44" y="246" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">1J48</text>
+</g>
+</svg>"
+`;
+
+exports[`the ends of a face take ELK order round a bundled end (#3318) > four ends, LR: a horizontal flow keeps its own placement > ascii 1`] = `
+"            ┌───────┐       ┌──────┐                
+            │       │       │      │                
+            │ 992Qm ├──────►│ 1J48 │                
+         ┌─►│       │◄─A──┐ │      ├─0──┐           
+         │  │       │◄┐   │ │      │    │           
+╭─────╮  │  └───────┘ │   │ └──────┘    │   ╭──────╮
+│     │  │            │   └─────────────┼───(      )
+│     ├──┘            │                 └──►(      )
+│ 728 │               └─────────Aa──────────( zRy  )
+│     ├────────────────────────────────────►(      )
+│     │                                     (      )
+╰─────╯                                     ╰──────╯"
+`;
+
+exports[`the ends of a face take ELK order round a bundled end (#3318) > four ends, LR: a horizontal flow keeps its own placement > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 894.39 286" width="894.39" height="286" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zmjcwwzf-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zmjcwwzf-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="A" d="M 682.39 157.3 L 669.46 157.3 Q 662.39 157.3, 662.39 150.23 L 662.39 59.57 Q 662.39 52.5, 655.32 52.5 L 409.07 52.5 Q 402 52.5, 402 59.57 L 402 114.93 Q 402 122, 394.93 122 L 382 122" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmjcwwzf-arrowhead)" />
+<path class="edge" data-from="n1" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 190 177.83 L 202.93 177.83 Q 210 177.83, 210 170.76 L 210 136.07 Q 210 129, 217.07 129 L 230 129" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmjcwwzf-arrowhead)" />
+<path class="edge" data-from="n1" data-to="n2" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 190 189.17 L 202.93 189.17 Q 210 189.17, 210 196.24 L 210 230.93 Q 210 238, 217.07 238 L 655.32 238 Q 662.39 238, 662.39 230.93 L 662.39 181.17 Q 662.39 174.1, 669.46 174.1 L 682.39 174.1" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmjcwwzf-arrowhead)" />
+<path class="edge" data-from="n0" data-to="n3" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 382 129 L 422 129" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmjcwwzf-arrowhead)" />
+<path class="edge" data-from="n3" data-to="n2" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="0" d="M 574 129 L 635.32 129 Q 642.39 129, 642.39 136.07 L 642.39 155.83 Q 642.39 162.9, 649.46 162.9 L 682.39 162.9" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmjcwwzf-arrowhead)" />
+<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="Aa" d="M 682.39 168.5 L 649.46 168.5 Q 642.39 168.5, 642.39 175.57 L 642.39 198.43 Q 642.39 205.5, 635.32 205.5 L 409.07 205.5 Q 402 205.5, 402 198.43 L 402 143.07 Q 402 136, 394.93 136 L 382 136" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmjcwwzf-arrowhead)" />
+<g class="edge-label" data-from="n2" data-to="n0" data-label="A">
+  <rect x="494.76" y="44.85" width="6.49" height="14.3" fill="var(--bg)" />
+  <text x="498" y="52" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">A</text>
+</g>
+<g class="edge-label" data-from="n3" data-to="n2" data-label="0">
+  <rect x="615.31" y="121.35" width="5.77" height="14.3" fill="var(--bg)" />
+  <text x="618.2" y="128.5" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">0</text>
+</g>
+<g class="edge-label" data-from="n2" data-to="n0" data-label="Aa">
+  <rect x="491.87" y="197.85" width="12.27" height="14.3" fill="var(--bg)" />
+  <text x="498" y="205" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">Aa</text>
+</g>
+<g class="node" data-id="n0" data-label="992Qm" data-shape="rectangle">
+  <rect x="230" y="105" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="306" y="129" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">992Qm</text>
+</g>
+<g class="node" data-id="n1" data-label="728" data-shape="rounded">
+  <rect x="40" y="156.5" width="150" height="54" rx="6" ry="6" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="115" y="183.5" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">728</text>
+</g>
+<g class="node" data-id="n2" data-label="zRy" data-shape="stadium">
+  <rect x="682.39" y="141.7" width="172" height="48" rx="24" ry="24" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="768.39" y="165.7" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">zRy</text>
+</g>
+<g class="node" data-id="n3" data-label="1J48" data-shape="rectangle">
+  <rect x="422" y="105" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="498" y="129" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">1J48</text>
+</g>
+</svg>"
+`;
+
+exports[`the ends of a face take ELK order round a bundled end (#3318) > four ends, TD without a layout provider: the grid keeps its own placement > ascii 1`] = `
+"╭───────╮                  
+│       │                  
+│  728  │                  
+│       │                  
+╰───┬───╯                  
+    │                      
+    │                      
+    ├─────────────┐        
+    │             │        
+    ▼             │        
+┌───────┐         │        
+│       │◄────────┼──────┐ 
+│ 992Qm │         │      │ 
+│       │◄──A───┐ │      │ 
+└───┬───┘       │ │      │ 
+    │           │ │      │ 
+    │           │ │      │ 
+    │           │ │      │ 
+    │           │ │      │ 
+    ▼           │ │      │ 
+┌───────┐       │ │      │ 
+│       │       │ │     Aa 
+│  1J48 │       │ │      │ 
+│       │       │ │      │ 
+└───┬───┘       │ │      │ 
+    │           │ │      │ 
+    │           │ │      │ 
+    │           │ │      │ 
+    │           │ │      │ 
+    │           │ ▼      │ 
+    │          ╭┴─────╮  │ 
+    │          (      )  │ 
+    └────0────►( zRy  )──┘ 
+               (      )    
+               ╰──────╯    "
+`;
+
+exports[`the ends of a face take ELK order round a bundled end (#3318) > four ends, TD: a cell each, two apart, in mermaid order, the box grown > ascii 1`] = `
+"            ╭──────────────╮
+            │              │
+            │     728      │
+            │              │
+            ╰──────┬───────╯
+                   │        
+                   │        
+       ┌───────────┤        
+       │           │        
+       ▼           │        
+   ┌───────┐       │        
+   │       │       │        
+   │ 992Qm │       │        
+   │       │       │        
+   └───┬───┘       │        
+     ▲ │ ▲         │        
+     │ │ └───────┐ │        
+     │ │         │ │        
+ ┌───┘ │         │ │        
+ │     ▼         │ │        
+ │ ┌───────┐     │ │        
+ │ │       │     │ │        
+ │ │  1J48 │     │ │        
+ A │       │    Aa │        
+ │ └───┬───┘     │ │        
+ │     │         │ │        
+ │     └───0───┐ │ │        
+ │             │ │ │        
+ └───────────┐ │ │ │        
+             │ ▼ │ ▼        
+            ╭┴───┴─────────╮
+            (              )
+            (     zRy      )
+            (              )
+            ╰──────────────╯"
+`;
+
+exports[`the ends of a face take ELK order round a bundled end (#3318) > four ends, TD: a cell each, two apart, in mermaid order, the box grown > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390.36 482" width="390.36" height="482" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zm1qfwt55-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zm1qfwt55-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="A" d="M 167.34 394 L 167.34 381.07 Q 167.34 374, 160.27 374 L 52.07 374 Q 45 374, 45 366.93 L 45 209.07 Q 45 202, 52.07 202 L 125.37 202 Q 132.44 202, 132.44 194.93 L 132.44 182" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1qfwt55-arrowhead)" />
+<path class="edge" data-from="n1" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 221.47 94 L 221.47 106.93 Q 221.47 114, 214.4 114 L 172.51 114 Q 165.44 114, 165.44 121.07 L 165.44 134" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1qfwt55-arrowhead)" />
+<path class="edge" data-from="n1" data-to="n2" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 264.8 94 L 264.8 106.93 Q 264.8 114, 271.88 114 L 312.99 114 Q 320.06 114, 320.06 121.07 L 320.06 366.93 Q 320.06 374, 312.99 374 L 265.61 374 Q 258.54 374, 258.54 381.07 L 258.54 394" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1qfwt55-arrowhead)" />
+<path class="edge" data-from="n0" data-to="n3" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 165.44 182 L 165.44 222" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1qfwt55-arrowhead)" />
+<path class="edge" data-from="n3" data-to="n2" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="0" d="M 165.44 270 L 165.44 346.93 Q 165.44 354, 172.51 354 L 190.67 354 Q 197.74 354, 197.74 361.07 L 197.74 394" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1qfwt55-arrowhead)" />
+<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="Aa" d="M 228.14 394 L 228.14 361.07 Q 228.14 354, 235.21 354 L 283.37 354 Q 290.44 354, 290.44 346.93 L 290.44 209.07 Q 290.44 202, 283.37 202 L 205.51 202 Q 198.44 202, 198.44 194.93 L 198.44 182" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm1qfwt55-arrowhead)" />
+<g class="edge-label" data-from="n2" data-to="n0" data-label="A">
+  <rect x="41.47" y="238.85" width="6.49" height="14.3" fill="var(--bg)" />
+  <text x="44.72" y="246" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">A</text>
+</g>
+<g class="edge-label" data-from="n3" data-to="n2" data-label="0">
+  <rect x="162.25" y="314.85" width="5.77" height="14.3" fill="var(--bg)" />
+  <text x="165.13" y="322" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">0</text>
+</g>
+<g class="edge-label" data-from="n2" data-to="n0" data-label="Aa">
+  <rect x="284.23" y="238.85" width="12.27" height="14.3" fill="var(--bg)" />
+  <text x="290.36" y="246" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">Aa</text>
+</g>
+<g class="node" data-id="n0" data-label="992Qm" data-shape="rectangle">
+  <rect x="89.44" y="134" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="165.44" y="158" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">992Qm</text>
+</g>
+<g class="node" data-id="n1" data-label="728" data-shape="rounded">
+  <rect x="168.14" y="40" width="150" height="54" rx="6" ry="6" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="243.14" y="67" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">728</text>
+</g>
+<g class="node" data-id="n2" data-label="zRy" data-shape="stadium">
+  <rect x="126.94" y="394" width="172" height="48" rx="24" ry="24" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="212.94" y="418" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">zRy</text>
+</g>
+<g class="node" data-id="n3" data-label="1J48" data-shape="rectangle">
+  <rect x="89.44" y="222" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="165.44" y="246" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">1J48</text>
+</g>
+</svg>"
+`;
+
+exports[`the ends of a face take ELK order round a bundled end (#3318) > three ends: ordered round the trunk, the box as wide as its label > ascii 1`] = `
+"        ╭────────╮      
+        │        │      
+        │  728   │      
+        │        │      
+        ╰──┬─┬───╯      
+           │ │          
+           │ │          
+           │ └─────┐    
+           │       │    
+           ▼       │    
+        ┌────────┐ │    
+        │        │ │    
+        │ 992Qm  │ │    
+        │        │ │    
+        └──┬─────┘ │    
+           │ ▲     │    
+           │ │     │    
+    ┌──────┘ └─────┼──┐ 
+    │              │  │ 
+    ▼              │  │ 
+┌──────┐           │  │ 
+│      │           │  │ 
+│ 1J48 │           │  │ 
+│      │           │ Aa 
+└───┬──┘           │  │ 
+    │              │  │ 
+    │              │  │ 
+    │         ┌────┘  │ 
+    │         │       │ 
+    │       ┌─┼───────┘ 
+    └──0──┐ │ │         
+          ▼ │ ▼         
+        ╭───┴────╮      
+        (        )      
+        (  zRy   )      
+        (        )      
+        ╰────────╯      "
+`;
+
+exports[`the ends of a face take ELK order round a bundled end (#3318) > three ends: ordered round the trunk, the box as wide as its label > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 341.5 462" width="341.5" height="462" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zmnghm2v-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zmnghm2v-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<path class="edge" data-from="n1" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 204.83 94 L 204.83 106.93 Q 204.83 114, 197.76 114 L 185.57 114 Q 178.5 114, 178.5 121.07 L 178.5 134" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmnghm2v-arrowhead)" />
+<path class="edge" data-from="n1" data-to="n2" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 248.17 94 L 248.17 106.93 Q 248.17 114, 255.24 114 L 285.35 114 Q 292.42 114, 292.42 121.07 L 292.42 346.93 Q 292.42 354, 285.35 354 L 260.57 354 Q 253.5 354, 253.5 361.07 L 253.5 374" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmnghm2v-arrowhead)" />
+<path class="edge" data-from="n0" data-to="n3" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 156.5 182 L 156.5 194.93 Q 156.5 202, 149.43 202 L 123.07 202 Q 116 202, 116 209.07 L 116 222" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmnghm2v-arrowhead)" />
+<path class="edge" data-from="n3" data-to="n2" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="0" d="M 116 270 L 116 346.93 Q 116 354, 123.07 354 L 170.43 354 Q 177.5 354, 177.5 361.07 L 177.5 374" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmnghm2v-arrowhead)" />
+<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="Aa" d="M 215.5 374 L 215.5 361.07 Q 215.5 354, 222.57 354 L 233.93 354 Q 241 354, 241 346.93 L 241 209.07 Q 241 202, 233.93 202 L 207.57 202 Q 200.5 202, 200.5 194.93 L 200.5 182" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmnghm2v-arrowhead)" />
+<g class="edge-label" data-from="n3" data-to="n2" data-label="0">
+  <rect x="112.81" y="314.85" width="5.77" height="14.3" fill="var(--bg)" />
+  <text x="115.7" y="322" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">0</text>
+</g>
+<g class="edge-label" data-from="n2" data-to="n0" data-label="Aa">
+  <rect x="234.79" y="238.85" width="12.27" height="14.3" fill="var(--bg)" />
+  <text x="240.92" y="246" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">Aa</text>
+</g>
+<g class="node" data-id="n0" data-label="992Qm" data-shape="rectangle">
+  <rect x="102.5" y="134" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="178.5" y="158" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">992Qm</text>
+</g>
+<g class="node" data-id="n1" data-label="728" data-shape="rounded">
+  <rect x="151.5" y="40" width="150" height="54" rx="6" ry="6" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="226.5" y="67" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">728</text>
+</g>
+<g class="node" data-id="n2" data-label="zRy" data-shape="stadium">
+  <rect x="129.5" y="374" width="172" height="48" rx="24" ry="24" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="215.5" y="398" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">zRy</text>
+</g>
+<g class="node" data-id="n3" data-label="1J48" data-shape="rectangle">
+  <rect x="40" y="222" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="116" y="246" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">1J48</text>
+</g>
+</svg>"
+`;
+
+exports[`the ends of a face take ELK order round a bundled end (#3318) > two trunks on one face: both stay as routed > ascii 1`] = `
+"      ┌───┐              
+      │   │              
+      │ R │              
+      │   │              
+      └─┬─┘              
+        │                
+        │                
+   ┌────┴────────┐       
+   │             │       
+   ▼             ▼       
+┌─────┐   ┌────────────┐ 
+│     │   │            │ 
+│  S  │   │     T      │ 
+│     │   │            │ 
+└─────┘   └───────┬────┘ 
+                ▲ │      
+                │ │      
+                │ │      
+                │ │ back 
+                │ ▼      
+          ┌─────┴──────┐ 
+          │            │ 
+          │     P      │ 
+          │            │ 
+          └──────┬─────┘ 
+                 │       
+                 │       
+                 │       
+                 │       
+                 ▼       
+          ┌────────────┐ 
+          │            │ 
+          │     Q      │ 
+          │            │ 
+          └────────────┘ "
+`;
+
+exports[`the ends of a face take ELK order round a bundled end (#3318) > two trunks on one face: both stay as routed > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 429.66 456" width="429.66" height="456" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zmb27ll1-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zmb27ll1-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<path class="edge" data-from="P" data-to="Q" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 308 328 L 308 368" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmb27ll1-arrowhead)" />
+<path class="edge" data-from="P" data-to="T" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 286 280 L 286 176" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmb27ll1-arrowhead)" />
+<path class="edge" data-from="R" data-to="S" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 190 88 L 190 100.93 Q 190 108, 182.93 108 L 123.07 108 Q 116 108, 116 115.07 L 116 128" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmb27ll1-arrowhead)" />
+<path class="edge" data-from="R" data-to="T" data-style="solid" data-arrow-start="false" data-arrow-end="true" d="M 234 88 L 234 100.93 Q 234 108, 241.07 108 L 300.93 108 Q 308 108, 308 115.07 L 308 128" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmb27ll1-arrowhead)" />
+<path class="edge" data-from="T" data-to="P" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="back" d="M 330 176 L 330 280" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmb27ll1-arrowhead)" />
+<g class="edge-label" data-from="T" data-to="P" data-label="back">
+  <rect x="318.21" y="220.85" width="22.9" height="14.3" fill="var(--bg)" />
+  <text x="329.66" y="228" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">back</text>
+</g>
+<g class="node" data-id="P" data-label="P" data-shape="rectangle">
+  <rect x="232" y="280" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="308" y="304" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">P</text>
+</g>
+<g class="node" data-id="Q" data-label="Q" data-shape="rectangle">
+  <rect x="232" y="368" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="308" y="392" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">Q</text>
+</g>
+<g class="node" data-id="T" data-label="T" data-shape="rectangle">
+  <rect x="232" y="128" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="308" y="152" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">T</text>
+</g>
+<g class="node" data-id="R" data-label="R" data-shape="rectangle">
+  <rect x="136" y="40" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="212" y="64" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">R</text>
+</g>
+<g class="node" data-id="S" data-label="S" data-shape="rectangle">
+  <rect x="40" y="128" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="116" y="152" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">S</text>
+</g>
+</svg>"
+`;
