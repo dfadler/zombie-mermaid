@@ -9,10 +9,16 @@
  * keeps each render apart, because a fix that is right on its sample has moved
  * 20 to 70 generated renders at a time and left some of them worse.
  */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import fc from 'fast-check'
 import { flowchartArb } from './flowchart-arb.ts'
-import type { Counts, RealCounts } from './ascii-topology.ts'
-import type { Layout } from './oracle-layout.ts'
+import {
+  measureRealBends,
+  type Counts,
+  type RealCounts,
+} from './ascii-topology.ts'
+import { oracleLayout, startRealMermaid, type Layout } from './oracle-layout.ts'
 
 /**
  * The classes of a score, most severe first:
@@ -130,3 +136,109 @@ export const slim = (l: Layout): Layout => ({
     pts: e.pts.map(([x, y]) => [round(x), round(y)] as [number, number]),
   })),
 })
+
+const readJson = <T>(file: string): T =>
+  JSON.parse(readFileSync(file, 'utf8')) as T
+
+/**
+ * The CLI of `scripts/ascii-corpus.ts`; returns the exit code. 0: no render is
+ * farther. 1: a render is farther, unmatched or could not be scored. 2: the
+ * cache or the baseline is missing.
+ */
+export async function runCorpus(
+  argv: string[],
+  /** Test seams: the real session and its layouts, and where lines go. */
+  deps: {
+    start?: typeof startRealMermaid
+    oracle?: typeof oracleLayout
+    log?: (line: string) => void
+  } = {},
+): Promise<number> {
+  const log = deps.log ?? console.log
+  const arg = (name: string, fallback: string): string => {
+    const i = argv.indexOf(name)
+    return i < 0 ? fallback : (argv[i + 1] ?? fallback)
+  }
+  const [lo, hi] = arg('--seeds', '1-60').split('-').map(Number)
+  const seeds = Array.from({ length: hi! - lo! + 1 }, (_, i) => lo! + i)
+  const list = corpus(seeds, Number(arg('--runs', '30')))
+  const dir = arg('--dir', 'scripts/corpus')
+  const layoutsFile = join(dir, 'mermaid-layouts.json')
+  const baselineFile = join(dir, 'baseline.json')
+  mkdirSync(dir, { recursive: true })
+
+  if (argv.includes('--refresh-mermaid')) {
+    const session = await (deps.start ?? startRealMermaid)()
+    const fresh: Record<string, Layout> = {}
+    for (const [i, e] of list.entries())
+      fresh[e.key] = slim(
+        await (deps.oracle ?? oracleLayout)(session, e.source, `c${i}`),
+      )
+    await session.close()
+    writeFileSync(layoutsFile, JSON.stringify(fresh))
+    log(`mermaid layouts: ${list.length} written to ${layoutsFile}`)
+  }
+  if (!existsSync(layoutsFile)) {
+    log(`${layoutsFile} is missing: run with --refresh-mermaid first`)
+    return 2
+  }
+  const layouts = readJson<Record<string, Layout>>(layoutsFile)
+  const scores: Record<string, Score> = {}
+  const failed: string[] = []
+  for (const e of list) {
+    const layout = layouts[e.key]
+    if (!layout) {
+      failed.push(`${e.key}: no cached mermaid layout (run --refresh-mermaid)`)
+      continue
+    }
+    try {
+      scores[e.key] = scoreOf(
+        // No browser: the cached layout stands in for the session's.
+        await measureRealBends(
+          e.source,
+          undefined as never,
+          e.key,
+          [],
+          async () => layout,
+        ),
+      )
+    } catch (err) {
+      failed.push(`${e.key}: ${String(err).slice(0, 100)}`)
+    }
+  }
+  const all = Object.values(scores)
+  const totals = CLASSES.map(
+    (name, i) =>
+      `${name} ${all.reduce((n, s) => n + s[i]!, 0)} in ${all.filter((s) => s[i]! > 0).length}`,
+  )
+  log(
+    `${all.length} renders scored. Misses and renders with one, per class: ${totals.join('; ')}`,
+  )
+  for (const f of failed) log(`NOT SCORED ${f}`)
+
+  if (argv.includes('--update')) {
+    writeFileSync(baselineFile, `${JSON.stringify(scores)}\n`)
+    log(`baseline written to ${baselineFile}`)
+    return failed.length ? 1 : 0
+  }
+  if (!existsSync(baselineFile)) {
+    log(`${baselineFile} is missing: run with --update to create it`)
+    return 2
+  }
+  const verdicts = compareScores(
+    readJson<Record<string, Score>>(baselineFile),
+    scores,
+  )
+  for (const l of verdicts.closer) log(`closer  ${l}`)
+  for (const l of verdicts.farther) log(`FARTHER ${l}`)
+  for (const k of verdicts.unmatched) log(`UNMATCHED ${k}`)
+  log(
+    `closer ${verdicts.closer.length}, farther ${verdicts.farther.length}, unmatched ${verdicts.unmatched.length}, not scored ${failed.length}` +
+      (verdicts.closer.length && !verdicts.farther.length
+        ? ' (run with --update to record the closer renders)'
+        : ''),
+  )
+  return verdicts.farther.length || verdicts.unmatched.length || failed.length
+    ? 1
+    : 0
+}

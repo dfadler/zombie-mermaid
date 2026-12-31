@@ -1,9 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, describe, expect, it } from 'vitest'
 import {
   CLASSES,
   compareScores,
   corpus,
   farther,
+  runCorpus,
   scoreOf,
   slim,
 } from '../scripts/lib/ascii-corpus.ts'
@@ -161,5 +165,111 @@ describe('slim', () => {
     expect(scoreOf(await run(slim(layout) as never))).toEqual(
       scoreOf(await run(layout)),
     )
+  })
+})
+
+describe('runCorpus', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'corpus-'))
+  afterAll(() => rmSync(dir, { recursive: true, force: true }))
+  const base = ['--dir', dir, '--seeds', '8-8', '--runs', '8']
+  const run = async (...flags: string[]) => {
+    const lines: string[] = []
+    const code = await runCorpus([...base, ...flags], {
+      start: async () => ({ close: async () => {} }) as never,
+      // No nodes and no routes: only what the drawing alone shows is scored.
+      oracle: (async () => ({ dir: 'TD', nodes: [], edges: [] })) as never,
+      log: (l) => lines.push(l),
+    })
+    return { code, lines }
+  }
+  const baseline = join(dir, 'baseline.json')
+  const edit = (f: (b: Record<string, number[]>) => void) => {
+    const b = JSON.parse(readFileSync(baseline, 'utf8')) as Record<
+      string,
+      number[]
+    >
+    f(b)
+    writeFileSync(baseline, JSON.stringify(b))
+  }
+
+  it('stops with 2 when the layouts or the baseline are missing', async () => {
+    const none = await run()
+    expect(none.code).toBe(2)
+    expect(none.lines.at(-1)).toContain('run with --refresh-mermaid first')
+    const noBase = await run('--refresh-mermaid')
+    expect(noBase.code).toBe(2)
+    expect(noBase.lines[0]).toContain('mermaid layouts: 16 written')
+    expect(noBase.lines.at(-1)).toContain('run with --update')
+  })
+
+  it('writes a baseline, then passes against it with no browser', async () => {
+    const made = await run('--update')
+    expect(made.code).toBe(0)
+    expect(made.lines[0]).toMatch(
+      /^16 renders scored\. .*lost \d+ in \d+; stacked /,
+    )
+    expect(
+      Object.keys(JSON.parse(readFileSync(baseline, 'utf8'))),
+    ).toHaveLength(16)
+    const again = await runCorpus(base, {
+      start: async () => {
+        throw new Error('no browser is started')
+      },
+      log: () => {},
+    })
+    expect(again).toBe(0)
+  })
+
+  it('fails with the render named when one is farther, and offers --update when some are only closer', async () => {
+    // The baseline says the first render had one more stacked run: it is closer now.
+    edit((b) => {
+      b['8:0:TD']![1]! += 1
+    })
+    const closer = await run()
+    expect(closer.code).toBe(0)
+    expect(
+      closer.lines.some((l) => /^closer {2}8:0:TD: stacked \d+->\d+$/.test(l)),
+    ).toBe(true)
+    expect(closer.lines.at(-1)).toContain('closer 1, farther 0')
+    expect(closer.lines.at(-1)).toContain('--update')
+    // The baseline says another render had one stacked run fewer: it is farther now.
+    await run('--update')
+    edit((b) => {
+      b['8:6:TD'] = b['8:6:TD']!.map((n, i) => (i === 1 ? n - 1 : n))
+    })
+    const farther = await run()
+    expect(farther.code).toBe(1)
+    expect(
+      farther.lines.some((l) => /^FARTHER 8:6:TD: stacked -?\d+->\d+/.test(l)),
+    ).toBe(true)
+    expect(farther.lines.at(-1)).not.toContain('--update')
+  })
+
+  it('fails on a render the baseline does not have, and on one with no cached layout', async () => {
+    await run('--update')
+    edit((b) => {
+      delete b['8:0:TD']
+    })
+    const unmatched = await run()
+    expect(unmatched.code).toBe(1)
+    expect(unmatched.lines).toContain('UNMATCHED 8:0:TD')
+    await run('--update')
+    const layouts = join(dir, 'mermaid-layouts.json')
+    const l = JSON.parse(readFileSync(layouts, 'utf8')) as Record<
+      string,
+      object
+    >
+    delete l['8:1:LR']
+    l['8:2:TD'] = { dir: 'TD' }
+    writeFileSync(layouts, JSON.stringify(l))
+    const unscored = await run()
+    expect(unscored.code).toBe(1)
+    expect(unscored.lines).toContain(
+      'NOT SCORED 8:1:LR: no cached mermaid layout (run --refresh-mermaid)',
+    )
+    expect(
+      unscored.lines.some((l) => l.startsWith('NOT SCORED 8:2:TD: ')),
+    ).toBe(true)
+    expect((await run('--update')).code).toBe(1)
   })
 })

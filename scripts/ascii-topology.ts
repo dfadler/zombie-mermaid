@@ -3,9 +3,8 @@
  * ELK layout, over the gallery flowchart/state/ER samples plus the fork-fixes
  * entries (#2645). The numbers gate each ASCII placement PR (Q3).
  *
- * `bend sides (real)` and the lines after it are scored against mermaid@12.3.0
- * itself (needs Chromium, #3234): straight or bent, faces, port order, path
- * crossings, stacked runs and edge labels.
+ * `bend sides (real)` and the lines after it (shape, faces, ports, crossings,
+ * stacked runs, labels) are scored against mermaid@12.3.0 (needs Chromium, #3234).
  * Usage: tsx scripts/ascii-topology.ts [--verbose] [--misses (list face misses)] [--bend-misses (list bend-side misses, hint and real)] [--no-hints] [--dir TD|LR|RL|BT]
  */
 import { allForkFixes } from '../demo/fork-fixes-data.ts'
