@@ -3475,8 +3475,15 @@ export function createMapping(graph: AsciiGraph): void {
     for (const node of [
       bundle.sharedNode,
       ...bundle.edges.flatMap((e) => [e.from, e.to]),
-    ])
+    ]) {
+      if (node.drawOffset === undefined) continue
       delete node.drawOffset
+      // An exit planned to drop beside this node's moved box (#3373) has no
+      // room beside it now: it is routed like any other edge.
+      for (const edge of graph.edges)
+        if (edge.clusterFan?.stair?.far && edge.clusterFan.target === node)
+          delete edge.clusterFan
+    }
 
   // Route bundled edges through junction points
   processBundles(graph)
