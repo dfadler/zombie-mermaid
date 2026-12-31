@@ -17,6 +17,11 @@
 import { describe, expect, it } from 'vitest'
 import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
 import { renderMermaidASCII } from '../packages/ascii-renderer/src/index.ts'
+import { offsetWithin } from '../packages/ascii-renderer/src/cluster-fans.ts'
+import type {
+  AsciiGraph,
+  AsciiNode,
+} from '../packages/ascii-renderer/src/types.ts'
 import { samples } from '../samples/samples-data.ts'
 import { asciiLayoutProvider } from '../src/ascii-layout-provider.ts'
 
@@ -102,20 +107,129 @@ describe("a top-to-bottom fan's target is centred on its entries (#3372)", () =>
     expect(below[middle(box)]).toBe('│')
   })
 
-  it('a target whose own exits are bundled keeps its grid cell: the trunk meets its middle', () => {
-    const lines = draw(
-      sample('Five Cluster Exit', 'TD') + '\n  T --> V\n  T --> W',
-    )
-    const { box } = target(lines, 'TD')
-    const bottom = lines.find(
-      (l, i) => /│ +T +│/.test(lines[i - 2] ?? '') && l.includes('┬'),
-    )!
-    expect(bottom.indexOf('┬')).toBe(middle(box))
-  })
   it("a label on the target's own exit stays on its stroke", () => {
     const lines = draw(sample('Five Cluster Exit', 'TD') + '\n  T -->|x| V')
     const row = lines.findIndex((l) => /^ *x *$/.test(l))
     expect(row).toBeGreaterThan(0)
     expect(lines[row - 1]![lines[row]!.indexOf('x')]).toBe('│')
+  })
+})
+
+// The limits #3382 left on #3372, lifted. Real positions (mermaid@12.3.0, x of
+// `a` and of `T`): seven siblings and two other exits 132 and 88; Five with
+// `T --> V` and `T --> W` 201 and 184; Five into a framed `T` 129 and 112; Five
+// with `T --> V` has `V` at `T`'s x (88).
+describe("a top-to-bottom fan's target: the limits of #3382 lifted (#3372)", () => {
+  const cluster = (dir: string, edges: string): string =>
+    `flowchart ${dir}\n  subgraph S [Cluster]\n    a\n  end\n${edges}`
+  const siblings = (n: number): string =>
+    Array.from({ length: n }, (_, i) => `  S -->|${i + 1}| T`).join('\n')
+  const five = (dir: string): string => sample('Five Cluster Exit', dir)
+  const boxOf = (lines: string[], name: string): [number, number] => {
+    const re = new RegExp(`│ +${name} +│`)
+    const row = lines.find((l) => re.test(l))!
+    const from = row.search(re)
+    return [from, from + row.match(re)![0].length - 1]
+  }
+
+  for (const dir of ['TD', 'BT'] as const) {
+    it(`${dir}: more than two columns: the box is centred and the canvas has room for it`, () => {
+      const lines = draw(
+        cluster(dir, `${siblings(7)}\n  S -->|o1| U\n  S -->|o2| V`),
+      )
+      const { box, heads } = target(lines, dir)
+      expect(heads).toHaveLength(7)
+      // Main: one column off, held at the canvas edge.
+      expect(Math.abs(middle(box) - middle(heads))).toBeLessThanOrEqual(0.5)
+      expect(box[0]).toBeGreaterThanOrEqual(0)
+    })
+
+    it(`${dir}: a target whose own exits share a trunk is centred, the trunk on its middle`, () => {
+      const lines = draw(`${five(dir)}\n  T --> V\n  T --> W`)
+      const { box, heads } = target(lines, dir)
+      // Main: a column and a half off (the bundle kept it on its grid cell).
+      expect(Math.abs(middle(box) - middle(heads))).toBeLessThanOrEqual(0.5)
+      const tee = dir === 'TD' ? '┬' : '┴'
+      const border = lines.find(
+        (l) =>
+          l.includes(tee) &&
+          /[└┌]─+[┬┴]─+[┘┐]/.test(l) &&
+          l.search(/[└┌]/) === box[0],
+      )!
+      expect(border.indexOf(tee)).toBe(middle(box))
+      // The junction under it, in the same column.
+      const junction = dir === 'TD' ? '┴' : '┬'
+      expect(lines.some((l) => l[middle(box)] === junction)).toBe(true)
+    })
+
+    it(`${dir}: a target inside a frame: the fan is planned, its steps above the frame`, () => {
+      const lines = draw(
+        cluster(
+          dir,
+          `  subgraph X [Box]\n    T\n  end\n  Start --> S\n${siblings(5)}\n  S -->|other| U`,
+        ),
+      )
+      // Six ports on the cluster's wall; main shared one stub.
+      expect(
+        Math.max(...lines.map((l) => (l.match(/[┬┴]/g) ?? []).length)),
+      ).toBe(6)
+      expect(lines.join('')).not.toMatch(/[├┤]/)
+      // No step is drawn on the frame's title row.
+      expect(lines.find((l) => l.includes('Box'))).toMatch(
+        /^│[ │]*Box[ │]*│ *$/,
+      )
+      const { box, heads } = target(lines, dir)
+      expect(heads).toHaveLength(5)
+      expect(Math.abs(middle(box) - middle(heads))).toBeLessThanOrEqual(0.5)
+      // Each stroke crosses the frame's wall in its arrowhead's column: its
+      // last step lies outside the frame.
+      const wall = lines.find((l) => (l.match(/┼/g) ?? []).length === 5)!
+      expect([...wall].flatMap((c, x) => (c === '┼' ? [x] : []))).toEqual(heads)
+    })
+
+    it(`${dir}: the node straight below the target moves with it`, () => {
+      const lines = draw(`${five(dir)}\n  T --> V`)
+      // Real: `V` at `T`'s x. Main: `V` two columns right of `T`.
+      expect(boxOf(lines, 'V')).toEqual(boxOf(lines, 'T'))
+      const at = middle(boxOf(lines, 'T'))
+      expect(lines.some((l) => l[at] === (dir === 'TD' ? '▼' : '▲'))).toBe(true)
+    })
+
+    it(`${dir}: a node joined straight below an offset target follows it though the layout has it elsewhere`, () => {
+      // Real: `V` 22 px left of `T`; the grid has them in one column.
+      const lines = draw(
+        cluster(dir, `${siblings(3)}\n  S --> U\n  T --> U\n  T --> V`),
+      )
+      expect(boxOf(lines, 'V')).toEqual(boxOf(lines, 'T'))
+    })
+  }
+
+  it('a target with a self-loop is centred and its hook moves with it', () => {
+    const lines = draw(
+      cluster('TD', `${siblings(3)}\n  S --> U\n  T --> U\n  T --> T`),
+    )
+    const { box, heads } = target(lines, 'TD')
+    expect(Math.abs(middle(box) - middle(heads))).toBeLessThanOrEqual(0.5)
+    const text = lines.join('\n')
+    expect(text).toMatch(/┌─+┤ +│/)
+    expect(text).toMatch(/└─+►│/)
+    // The hook starts on the canvas: room was added at the left edge.
+    expect(lines.every((l) => !/^[─►]/.test(l))).toBe(true)
+  })
+
+  it('offsetWithin: two cells from the nearest node in its rows, unlimited without one', () => {
+    const node = (name: string, x: number, y: number): AsciiNode =>
+      ({ name, gridCoord: { x, y } }) as AsciiNode
+    const t = node('T', 4, 4)
+    const graph = {
+      nodes: [t, node('L', 0, 4), node('Above', 0, 0)],
+      // The gap column between `L` and `T` is five cells.
+      columnWidth: new Map([[3, 5]]),
+    } as unknown as AsciiGraph
+    expect(offsetWithin(graph, t, -6)).toBe(-3)
+    expect(offsetWithin(graph, t, -2)).toBe(-2)
+    // Nothing on the right, and `Above` is not in its rows.
+    expect(offsetWithin(graph, t, 6)).toBe(6)
+    expect(offsetWithin(graph, t, 0)).toBe(0)
   })
 })

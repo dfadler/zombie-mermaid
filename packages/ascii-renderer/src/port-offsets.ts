@@ -1761,8 +1761,12 @@ function stairShift(
   }
   const last = base.length - 1
   const wall = edge.clusterSource!.maxY
-  // The arrowhead's row, with a stem above it.
-  const tip = base[last]!.y - 1
+  // The arrowhead's row, with a stem above it; for a target inside frames, the
+  // outermost frame's top wall, so every step lies in the gap above it (#3372).
+  let frame = graph.subgraphs.find((sg) => sg.nodes.includes(edge.to))
+  while (frame?.parent && !frame.parent.nodes.includes(edge.from))
+    frame = frame.parent
+  const tip = Math.min(base[last]!.y, frame?.minY ?? Infinity) - 1
   const early = ats.filter((at) => at < 0.5).length
   const late = ats.length - early
   const rowOf = (at: number): number => {
@@ -2845,10 +2849,11 @@ export function edgePointShifts(
  * The points of `edge`'s path that lie in the column of its end at a node drawn
  * off its grid cell (`AsciiNode.drawOffset`, #3372), each with that offset: a
  * run along the flow moves whole, a run across it gets longer or shorter. A
- * fan's own entries are drawn at its ports and stay.
+ * self-loop moves whole with its node. A fan's own entries are drawn at its
+ * ports and stay. A point in the column of both ends moves with the source.
  */
-function nodeOffsets(edge: AsciiEdge): [number, number][] {
-  const out: [number, number][] = []
+function nodeOffsets(edge: AsciiEdge): Map<number, number> {
+  const out = new Map<number, number>()
   const last = edge.path.length - 1
   for (const [node, end, step] of [
     [edge.from, 0, 1],
@@ -2859,10 +2864,12 @@ function nodeOffsets(edge: AsciiEdge): [number, number][] {
       continue
     for (
       let i = end;
-      i >= 0 && i <= last && edge.path[i]!.x === edge.path[end]!.x;
+      i >= 0 &&
+      i <= last &&
+      (edge.from === edge.to || edge.path[i]!.x === edge.path[end]!.x);
       i += step
     )
-      out.push([i, by])
+      if (!out.has(i)) out.set(i, by)
   }
   return out
 }
@@ -2895,7 +2902,7 @@ export function labelLineToDrawing(
   const base = lineToDrawing(graph, edge.labelLine)
   const shift = portShifts(graph).get(edge) ?? { start: 0, end: 0 }
   // A label follows its stroke where the node at its end is drawn off its cell (#3372).
-  const moved = new Map(nodeOffsets(edge))
+  const moved = nodeOffsets(edge)
   const path = edge.path
   return base.map((dc, i) => {
     const g = edge.labelLine[i]!

@@ -35,7 +35,6 @@ import {
   requireGridCoord,
 } from './types.ts'
 import { insertGridTrack } from './cluster-boundary.ts'
-import { getNodeSubgraph } from './grid.ts'
 import type { AsciiLayoutHints, AsciiNodeHint } from './layout-hints.ts'
 import { displayWidth } from './display-width.ts'
 import { splitLines } from './multiline-utils.ts'
@@ -145,13 +144,106 @@ export function fanTargetRows(
 }
 
 /** Tag the cluster-exit fans of `graph` and insert the tracks they run on. Call before any edge is routed. */
-export function planClusterFans(graph: AsciiGraph): void {
+export function planClusterFans(
+  graph: AsciiGraph,
+  hints?: AsciiLayoutHints,
+): void {
   for (const edge of graph.edges) delete edge.clusterFan
   for (const node of graph.nodes) delete node.drawOffset
   const fans = findClusterFans(graph)
   for (const fan of fans) if (!fan.slant) planGroup(graph, fan)
   planSlants(graph, fans)
   planStairs(graph)
+  followOffsets(graph, hints)
+  reserveOffsetRoom(graph)
+}
+
+/**
+ * How far `node`'s box may be drawn off its grid cell towards `want` columns:
+ * it keeps two cells from the nearest node that shares its rows on that side.
+ * ponytail: nodes only. A stroke routed later in the gutter the box moves into
+ * is not seen; route-aware room would need this after routing.
+ */
+export function offsetWithin(
+  graph: AsciiGraph,
+  node: AsciiNode,
+  want: number,
+): number {
+  const c = requireGridCoord(node)
+  const side = Math.sign(want)
+  let room = Math.abs(want)
+  for (const other of graph.nodes) {
+    const o = other.gridCoord
+    if (!o || other === node || o.y + 2 < c.y || o.y > c.y + 2) continue
+    if (Math.sign(o.x - c.x) !== side) continue
+    const [from, to] = side > 0 ? [c.x + 3, o.x - 1] : [o.x + 3, c.x - 1]
+    let gap = 0
+    for (let x = from; x <= to; x++) gap += graph.columnWidth.get(x)!
+    room = Math.min(room, Math.max(0, gap - 2))
+  }
+  return side * room
+}
+
+/**
+ * A node straight below a fan's moved target, which the layout centres on the
+ * same line (mermaid@12.3.0 keeps `T --> V` straight), is drawn off its cell by
+ * as much, and so on down its column (#3372).
+ * ponytail: plain nodes only; a node inside a frame keeps its cell.
+ */
+function followOffsets(graph: AsciiGraph, hints?: AsciiLayoutHints): void {
+  if (!hints) return
+  for (const target of graph.nodes.filter((n) => n.drawOffset)) {
+    const t = requireGridCoord(target)
+    const line = hints.nodes.get(target.name)?.cross
+    // Top to bottom, so a chain follows link by link.
+    const below = [...graph.nodes].sort(
+      (p, q) => (p.gridCoord?.y ?? 0) - (q.gridCoord?.y ?? 0),
+    )
+    for (const node of below) {
+      const c = node.gridCoord
+      const cross = hints.nodes.get(node.name)?.cross
+      if (!c || c.x !== t.x || c.y <= t.y || node.drawOffset !== undefined)
+        continue
+      // On the target's line in the layout, or joined to it by an edge the grid
+      // draws straight down this column (a moved end would bend it).
+      const aligned =
+        line !== undefined && cross !== undefined && Math.abs(cross - line) < 4
+      const joined = graph.edges.some(
+        (e) =>
+          e.to === node && e.from.drawOffset && e.from.gridCoord!.x === c.x,
+      )
+      if (!aligned && !joined) continue
+      if (graph.subgraphs.some((sg) => sg.nodes.includes(node))) continue
+      const by = offsetWithin(graph, node, target.drawOffset!)
+      if (by === target.drawOffset) node.drawOffset = by
+    }
+  }
+}
+
+/**
+ * Canvas room for the boxes drawn off their cells: a track at the left edge
+ * where one (or the hook of its self-loop, three cells out) would pass it, and
+ * width past the last column on the right.
+ */
+function reserveOffsetRoom(graph: AsciiGraph): void {
+  const width = (x: number): number => graph.columnWidth.get(x) ?? 0
+  const columns = [...graph.columnWidth.keys()]
+  let left = 0
+  for (const node of graph.nodes) {
+    const by = node.drawOffset
+    if (!by) continue
+    const c = requireGridCoord(node)
+    const before = columns
+      .filter((x) => x < c.x)
+      .reduce((sum, x) => sum + width(x), 0)
+    const looped = graph.edges.some((e) => e.from === node && e.to === node)
+    left = Math.max(left, (looped ? 3 : 0) - by - before)
+    const after = columns
+      .filter((x) => x > c.x + 2)
+      .reduce((sum, x) => sum + width(x), 0)
+    if (by > after) graph.columnWidth.set(c.x + 3, width(c.x + 3) + by - after)
+  }
+  if (left > 0) insertGridTrack(graph, 'x', 0, left)
 }
 
 /**
@@ -353,7 +445,9 @@ function planStairs(graph: AsciiGraph): void {
         continue
       }
       const o = requireGridCoord(edge.to)
-      if (o.y === t.y && o.x !== t.x && hint.bend !== undefined)
+      // In the target's layer: on its row, or above it where a frame's title
+      // room pushes the target down (#3372).
+      if (o.y > a.y + 2 && o.y <= t.y && o.x !== t.x && hint.bend !== undefined)
         plans.push({
           edge,
           moves: [{ at: hint.bend, dx: 0 }],
@@ -406,19 +500,13 @@ function planStairs(graph: AsciiGraph): void {
     const ats = atsOf(stairs)
     if (a.x !== t.x || t.y <= a.y || stairsClash(stairs, ats)) continue
     // The target is centred on its entries, as mermaid@12.3.0 has it, not under
-    // the cluster (#3372): its box is drawn that many columns off its grid cell.
-    // A self-loop's hook is drawn from grid cells and would not follow the box.
-    // ponytail: two columns at most, the frame's own padding either side of the
-    // stand-in, so the box stays on the canvas; more needs room reserved for it.
+    // the cluster (#3372): its box is drawn that many columns off its grid cell,
+    // as far as the nodes beside it allow (`offsetWithin`).
     const entries = stairs
       .filter((s) => !s.away && !s.far)
       .map((s) => s.port + s.moves.reduce((n, m) => n + m.dx, 0))
     const middle = Math.round((Math.min(...entries) + Math.max(...entries)) / 2)
-    const looped = graph.edges.some((e) => e.from === to && e.to === to)
-    const offset =
-      middle !== 0 && !looped && !getNodeSubgraph(graph, to)
-        ? Math.sign(middle) * Math.min(2, Math.abs(middle))
-        : 0
+    const offset = offsetWithin(graph, to, middle)
     // An exit that drops beside the target leaves by the wall cell past the
     // member's box, and the target's box must lie a cell clear of it: it does
     // where the box is drawn off to the left. Its drop is drawn in the columns

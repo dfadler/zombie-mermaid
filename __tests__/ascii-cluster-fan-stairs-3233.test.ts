@@ -40,7 +40,8 @@ const draw = (src: string, hints = true): string[] => {
 
 /** The drawn rows from the cluster's bottom wall to the arrowheads. */
 const fanRows = (lines: string[]): string[] => {
-  const wall = lines.findIndex((l) => l.startsWith('└') && l.includes('┬'))
+  // The cluster's wall: the one line with several ports.
+  const wall = lines.findIndex((l) => (l.match(/┬/g) ?? []).length > 1)
   const tips = lines.findIndex((l, i) => i > wall && l.includes('▼'))
   return lines.slice(wall, tips + 1).map((l) => l.trimEnd())
 }

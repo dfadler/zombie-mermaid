@@ -395,6 +395,40 @@ describe('cluster exit siblings go round the target (#2886)', () => {
       )
     })
   }
+  // #3372: the target centred on its entries past two columns, on a bundle, in a
+  // frame, and with the node below it (ascii-cluster-fan-target-offset-3372).
+  const head = '  subgraph S [Cluster]\n    a\n  end\n'
+  const one = (n: number): string =>
+    Array.from({ length: n }, (_, i) => `  S -->|${i + 1}| T`).join('\n')
+  for (const dir of ['TD', 'BT'] as const) {
+    for (const [name, body] of [
+      [
+        'seven siblings and two other exits',
+        `${one(7)}\n  S -->|o1| U\n  S -->|o2| V`,
+      ],
+      [
+        'a bundled target',
+        `  Start --> S\n${one(5)}\n  S -->|other| U\n  T --> V\n  T --> W`,
+      ],
+      [
+        'a framed target',
+        `  subgraph X [Box]\n    T\n  end\n  Start --> S\n${one(5)}\n  S -->|other| U`,
+      ],
+      [
+        'a node below the target',
+        `  Start --> S\n${one(5)}\n  S -->|other| U\n  T --> V`,
+      ],
+    ] as const) {
+      it(`a fan's target, ${name}, ${dir}: snapshots SVG and ASCII, with and without a provider (#3372)`, () => {
+        const src = `flowchart ${dir}\n${head}${body}`
+        expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
+        expect(draw(src)).toMatchSnapshot('ascii-hints')
+        expect(renderMermaidASCII(src, { colorMode: 'none' })).toMatchSnapshot(
+          'ascii-bare',
+        )
+      })
+    }
+  }
   // #3310 case 2 (#3238's numbers): two siblings between the round ones, the unlabelled third
   // (real jogs of 7 and 5 px, no hint) and the fourth (a 26 px dip, real bend 0.24). The fourth
   // is drawn as a bump round the target like a lone middle one; the third has no bend hint, and
