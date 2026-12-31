@@ -180,6 +180,51 @@ describe('strokes between a crowded decision and the node in its column (#3269)'
     expect(renderMermaidSVG(shortLabels)).toMatchSnapshot('svg')
   })
 
+  it('ASCII-only output: the straight dotted stroke stays dotted', () => {
+    registerAsciiLayout(asciiLayoutProvider)
+    let out: string
+    try {
+      out = renderMermaidASCII(evenWidth, { colorMode: 'none', useAscii: true })
+    } finally {
+      registerAsciiLayout(undefined)
+    }
+    const rows = out.split('\n')
+    const y = rows.findIndex((r) => /:\^‖/.test(r))
+    expect(y).toBeGreaterThan(-1)
+    const x = rows[y]!.search(/:\^‖/)
+    const arrow = rows.findIndex((r, k) => k > y && r[x] === 'v')
+    for (let k = y; k < arrow; k++) expect(rows[k]![x], `row ${k}`).toBe(':')
+  })
+
+  it('another edge into the node: its face is not the strokes alone, the grid keeps its drawing', () => {
+    // `OkfK --> C` ends on `C`'s top face beside the three strokes.
+    const src = `${sample('TD')}    n2 --> n1\n`
+    const out = render(src, true)
+    expect(out).not.toContain('│╲┬╱│')
+    expect(out).toMatchSnapshot('ascii')
+    expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
+  })
+
+  it('a provider that hints only some of the decision edges: no order to follow, no throw', () => {
+    registerAsciiLayout({
+      graph: (g) => {
+        const hints = asciiLayoutProvider.graph!(g)!
+        // Index 1 is the second `n0 --> n2`.
+        return { ...hints, edges: hints.edges.filter((e) => e.index !== 1) }
+      },
+    })
+    let out: string
+    try {
+      out = renderMermaidASCII(sample('TD'), { colorMode: 'none' })
+    } finally {
+      registerAsciiLayout(undefined)
+    }
+    // Every node is still drawn, and the back edge keeps its label.
+    for (const text of ['gSQ21Q', 'OkfK', 'Q552S', '000A'])
+      expect(out).toContain(text)
+    expect(out).toMatchSnapshot('ascii')
+  })
+
   it('a stroke mermaid bends above the node: the decision keeps the grid drawing', () => {
     const out = render(bendsAboveNode, true)
     // Not grown, and its strokes are not given cells of the node's face.

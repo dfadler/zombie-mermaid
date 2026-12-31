@@ -533,23 +533,25 @@ function spreadDiamondFaces(
       continue
     // #3269: in a vertical flow ELK's order along the lower half: its ends on
     // the left slant going down, the bottom face's, the right slant's going up.
-    const along = (u: Use): number | undefined => {
-      const h = graph.edgeHints?.get(u.edge)
-      const e = u.role === 'start' ? h?.start : h?.end
-      if (!e) return undefined
+    // Only for a decision with column strokes, each of whose strokes is hinted.
+    const hints = graph.edgeHints
+    const hinted =
+      hints !== undefined &&
+      columnStrokeNode(graph, uses[0]!.run.node) !== undefined &&
+      uses.every((u) => hints.has(u.edge))
+    const along = (u: Use): number => {
+      const h = hints!.get(u.edge)!
+      const e = u.role === 'start' ? h.start : h.end
       return e.face === 'L'
         ? e.order - 1000
         : e.face === 'R'
           ? 1000 - e.order
           : e.order
     }
-    const hinted =
-      columnStrokeNode(graph, uses[0]!.run.node) !== undefined &&
-      uses.every((u) => along(u) !== undefined)
     uses
       .sort(
         (a, b) =>
-          (hinted ? along(a)! - along(b)! : 0) ||
+          (hinted ? along(a) - along(b) : 0) ||
           a.y - b.y ||
           (a.role === b.role
             ? graph.edges.indexOf(a.edge) - graph.edges.indexOf(b.edge)
@@ -1113,8 +1115,7 @@ function spreadCellZs(
     )
     // A label is centred on its stroke (an even one a cell to the left):
     // between two strokes lie the part of each one's label on that side and a
-    // blank cell. No further apart than the face holds: then every stroke two
-    // cells apart.
+    // blank cell.
     // A short label can be drawn left of its stroke instead (draw-arrows.ts):
     // it takes its whole width there.
     const left = (e: AsciiEdge): number => {
@@ -1124,13 +1125,15 @@ function spreadCellZs(
     const right = (e: AsciiEdge): number =>
       Math.max(0, Math.ceil(maxLineWidth(e.text) / 2) - 1)
     const steps = es.slice(1).map((e, i) => right(es[i]!) + left(e) + 2)
-    const span = steps.reduce((a, b) => a + b, 0)
-    const fits = span <= 2 * room
+    // No step wider than its share of the face, nor narrower than two cells.
+    const share = Math.max(2, Math.floor((2 * room) / steps.length))
     const at = [0]
-    for (const step of steps) at.push(at[at.length - 1]! + (fits ? step : 2))
+    for (const step of steps)
+      at.push(at[at.length - 1]! + Math.min(step, share))
     const middle = Math.round(at[at.length - 1]! / 2)
     const faceOf = new Map(es.map((e, i) => [e, at[i]! - middle]))
-    const size = graph.rowHeight.get(gap.y) ?? 0
+    // The gap under a placed decision has a height.
+    const size = graph.rowHeight.get(gap.y)!
     const first = base.y - Math.floor(size / 2)
     // The bends other edges already have in this gap: row and columns.
     const placed = graph.edges
@@ -1150,9 +1153,10 @@ function spreadCellZs(
         }
       })
     const step = (e: AsciiEdge): number => faceOf.get(e)! - cellOf(e)!
+    // A stroke whose two cells are in one column has no run: it comes last.
     const order = [
       ...es.filter((e) => step(e) > 0).reverse(),
-      ...es.filter((e) => step(e) < 0),
+      ...es.filter((e) => step(e) <= 0),
     ]
     const rows = new Map<AsciiEdge, number>()
     for (const e of order) {
@@ -1169,7 +1173,7 @@ function spreadCellZs(
     for (const e of es) {
       const sh = result.get(e)!
       const [cell, face] = [cellOf(e)!, faceOf.get(e)!]
-      const by = (rows.get(e) ?? base.y) - base.y
+      const by = rows.get(e)! - base.y
       const zero = { x: 0, y: 0 }
       result.set(e, {
         ...sh,
