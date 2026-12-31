@@ -127,3 +127,53 @@ describe('another exit to a node a layer past the target has its own port (#3373
     }
   })
 })
+
+describe('the far exit keeps clear of what is drawn beside the target (review of #3384)', () => {
+  const draw = (edges: string): string[] =>
+    withHints(() =>
+      renderMermaidASCII(
+        `flowchart TD\n  subgraph S [Cluster]\n    a\n  end\n${edges}`,
+        { colorMode: 'none' },
+      ).split('\n'),
+    )
+  const SIBLINGS = '  S -->|1| T\n  S -->|2| T\n  S -->|3| T\n  S --> U\n'
+
+  it('a fan that is not planned keeps its boxes as narrow as before', () => {
+    // The entries' middle is the cluster's, so the far exit is not planned.
+    const lines = draw(`${SIBLINGS}  T --> V\n  T --> W\n  V --> U`)
+    expect(lines.find((l) => /│ +T +│/.test(l))!.match(/│ +T +│/)![0]).toBe(
+      '│  T  │',
+    )
+  })
+
+  it('a target wider than its ports: the port is past the box as drawn', () => {
+    const lines = draw(
+      `${SIBLINGS.replace('| T\n', '| T[Long target label]\n')}  T --> U`,
+    )
+    // The box whole, and a cell or more before the stroke.
+    expect(lines.some((l) => /│ Long target label │ +│/.test(l))).toBe(true)
+  })
+
+  it('a target that loses its offset to a bundle gives the exit back to ordinary routing', () => {
+    const lines = draw(`${SIBLINGS}  T --> U\n  T --> V`)
+    // No stroke against the target's wall.
+    expect(lines.join('\n')).not.toMatch(/││/)
+    expect(lines.some((l) => /│ +T +│ {2,}│/.test(l))).toBe(true)
+  })
+
+  it('another node where the drop would be drawn keeps the former drawing', () => {
+    const lines = draw(`${SIBLINGS}  T --> U\n  X --> T`)
+    const row = lines.findIndex((l) => l.includes('│ X │'))
+    expect(row).toBeGreaterThan(0)
+    // Its box is whole: nothing runs through its borders.
+    const at = lines[row]!.indexOf('│ X │')
+    expect(lines[row - 2]!.slice(at, at + 5)).toBe('┌───┐')
+    expect(lines[row + 2]!.slice(at, at + 5)).toMatch(/└─[─┬]─┘/)
+  })
+
+  it('a target with a self-loop is not drawn off its cell: the hook is whole', () => {
+    const text = draw(`${SIBLINGS}  T --> U\n  T --> T`).join('\n')
+    expect(text).toMatch(/└►│/)
+    expect(text).not.toMatch(/[+]/)
+  })
+})

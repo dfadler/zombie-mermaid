@@ -2884,8 +2884,9 @@ export function labelLineToDrawing(
   edge: AsciiEdge,
 ): DrawingCoord[] {
   const base = lineToDrawing(graph, edge.labelLine)
-  const shift = portShifts(graph).get(edge)
-  if (!shift) return base
+  const shift = portShifts(graph).get(edge) ?? { start: 0, end: 0 }
+  // A label follows its stroke where the node at its end is drawn off its cell (#3372).
+  const moved = new Map(nodeOffsets(edge))
   const path = edge.path
   return base.map((dc, i) => {
     const g = edge.labelLine[i]!
@@ -2931,7 +2932,10 @@ export function labelLineToDrawing(
     const own = path.indexOf(g)
     const j = own >= 0 ? own : path.findIndex((q) => q.x === g.x && q.y === g.y)
     const extra = j >= 0 ? shift.points?.[j] : undefined
-    return { x: x + (extra?.x ?? 0), y: y + (extra?.y ?? 0) }
+    return {
+      x: x + (extra?.x ?? 0) + (moved.get(j) ?? 0),
+      y: y + (extra?.y ?? 0),
+    }
   })
 }
 
