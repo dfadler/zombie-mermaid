@@ -226,11 +226,34 @@ describe("a top-to-bottom fan's target: the limits of #3382 lifted (#3372)", () 
     )
   })
 
-  it('a framed node below the target keeps its cell', () => {
+  it('a framed node below the target moves with it, and its frame with the node', () => {
     const lines = draw(
       `${five('TD')}\n  subgraph Y [Below]\n    V\n  end\n  T --> V`,
     )
-    expect(boxOf(lines, 'V')[0]).toBeGreaterThan(boxOf(lines, 'T')[0])
+    // Real: `V` at `T`'s x (112). Main: `V` two columns right of `T`.
+    expect(boxOf(lines, 'V')).toEqual(boxOf(lines, 'T'))
+    // The frame keeps its two cells either side of its member.
+    const [from, to] = boxOf(lines, 'V')
+    const row = lines.find((l) => /│ +V +│/.test(l))!
+    expect(row[from - 2]).toBe('│')
+    expect(row[to + 2]).toBe('│')
+  })
+
+  it('a box is not moved onto a stroke routed beside it, nor against it', () => {
+    // Seven siblings and two other exits move `T` three columns left; the back
+    // edge `T --> Start` runs down the gutter on that side.
+    const lines = draw(
+      cluster(
+        'TD',
+        `  Start --> S\n${siblings(7)}\n  S -->|o1| U\n  S -->|o2| V\n  T --> Start`,
+      ),
+    )
+    const row = lines.find((l) => /│ +T +│/.test(l))!
+    // Main: `││`, the box against the stroke.
+    expect(row).toMatch(/│ │ +T +│/)
+    expect(row).not.toMatch(/││/)
+    const { heads } = target(lines, 'TD')
+    expect(heads).toHaveLength(7)
   })
 
   it('a target with a self-loop is centred and its hook moves with it', () => {
@@ -310,7 +333,7 @@ V --> T`
     expect(offsetWithin(graph, t, -6)).toBe(-0)
   })
 
-  it("followOffsets: only a node on the target's line or joined to it, and only as far as the target", () => {
+  it("followOffsets: only a node on the target's line or joined to it, as far as the nodes beside it allow", () => {
     const node = (name: string, x: number, y: number): AsciiNode =>
       ({ name, gridCoord: { x, y } }) as AsciiNode
     const t = { ...node('T', 4, 4), drawOffset: -4 }
@@ -333,7 +356,7 @@ V --> T`
         ['On', hint(88)],
         // 40 px off the target's line, and no edge joins it.
         ['Off', hint(128)],
-        // On the line, but a node beside it leaves room for three cells only.
+        // On the line; a node beside it leaves room for three cells.
         ['Held', hint(88)],
         ['Beside', hint(0)],
       ]),
@@ -342,7 +365,8 @@ V --> T`
     followOffsets(graph, hints)
     expect(on.drawOffset).toBe(-4)
     expect(off.drawOffset).toBeUndefined()
-    expect(held.drawOffset).toBeUndefined()
+    // As far as the node beside it allows: three of the four cells.
+    expect(held.drawOffset).toBe(-3)
     // No hints: nothing follows.
     followOffsets({ ...graph, nodes: [t, node('On2', 4, 8)] } as AsciiGraph)
   })
