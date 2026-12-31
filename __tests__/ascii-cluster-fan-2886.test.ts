@@ -418,6 +418,14 @@ describe('cluster exit siblings go round the target (#2886)', () => {
         'a node below the target',
         `  Start --> S\n${one(5)}\n  S -->|other| U\n  T --> V`,
       ],
+      [
+        'a framed node below the target',
+        `  Start --> S\n${one(5)}\n  S -->|other| U\n  subgraph Y [Below]\n    V\n  end\n  T --> V`,
+      ],
+      [
+        'a stroke beside the target',
+        `  Start --> S\n${one(7)}\n  S -->|o1| U\n  S -->|o2| V\n  T --> Start`,
+      ],
     ] as const) {
       it(`a fan's target, ${name}, ${dir}: snapshots SVG and ASCII, with and without a provider (#3372)`, () => {
         const src = `flowchart ${dir}\n${head}${body}`
