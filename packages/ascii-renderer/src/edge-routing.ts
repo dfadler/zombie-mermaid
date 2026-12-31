@@ -281,7 +281,7 @@ const PARALLEL_LANE_STEP = 2
 const MAX_LANE_OFFSET_SEARCH = 200
 
 /** Whether `cell` falls inside `node`'s own reserved 3x3 block. */
-function isCellInNodeBlock(node: AsciiNode, cell: GridCoord): boolean {
+export function isCellInNodeBlock(node: AsciiNode, cell: GridCoord): boolean {
   const gc = node.gridCoord
   if (!gc) return false
   return (
@@ -1871,6 +1871,62 @@ export function isPlainTopHook(edge: AsciiEdge): boolean {
 }
 
 /**
+ * #3364, without a layout: whether the grid line beside `node`'s loop face (the
+ * column to its left, or `lr` the row above it) is part of another node's box:
+ * a node centred between two neighbours is half a node off their rows.
+ */
+export function loopLineTaken(
+  graph: AsciiGraph,
+  node: AsciiNode,
+  lr: boolean,
+): boolean {
+  if (graph.edgeHints) return false
+  const axis = lr ? 'y' : 'x'
+  const c = requireGridCoord(node)[axis]
+  return graph.nodes.some((n) => {
+    const before = c - requireGridCoord(n)[axis]
+    return before >= 1 && before <= 3
+  })
+}
+
+/**
+ * #3364: whether a hook beside a taken line has only empty space past it: no
+ * node in the node's own rows (columns) on that side. Its legs and labels then
+ * run out there and the canvas grows to hold them; widening the line would
+ * widen the other node's box. Not in a graph with subgraphs, whose frame walls
+ * may stand there.
+ */
+export function hookRunsOut(
+  graph: AsciiGraph,
+  node: AsciiNode,
+  lr: boolean,
+): boolean {
+  if (graph.subgraphs.length > 0 || !loopLineTaken(graph, node, lr))
+    return false
+  const c = requireGridCoord(node)
+  return !graph.nodes.some((n) => {
+    const at = requireGridCoord(n)
+    return lr
+      ? at.y < c.y && Math.abs(at.x - c.x) <= 2
+      : at.x < c.x && Math.abs(at.y - c.y) <= 2
+  })
+}
+
+/**
+ * Whether labelled nested hooks beside `node` would have to widen a column
+ * another node's box spans by a label and two legs per hook, and that box with
+ * it: a node stands in the node's rows, so they cannot run out past it.
+ */
+function widensNeighbour(graph: AsciiGraph, node: AsciiNode): boolean {
+  const loops = graph.edges.filter((e) => e.from === node && e.to === node)
+  return (
+    loops.length > 1 &&
+    loops.some((e) => e.text !== '') &&
+    !hookRunsOut(graph, node, false)
+  )
+}
+
+/**
  * The face a self-loop hooks out of and back into: ELK's (#2888), or with no
  * layout hints the one mermaid@12.3.0 uses, the left face in a vertical flow
  * and the top face in a horizontal one (#3364).
@@ -1882,18 +1938,16 @@ export function hintedLoopFace(
   if (edge.from !== edge.to) return undefined
   if (!graph.edgeHints) {
     const lr = getEffectiveDirection(graph, edge.from) === 'LR'
-    // The hook lies in the grid line beside that face. The grid may stand
-    // another node in that line (a node centred between two neighbours is half
-    // a node off their rows): no room for a hook there, so the loop keeps the
-    // grid's own route.
-    const c = requireGridCoord(edge.from)
-    const line = lr ? c.y - 1 : c.x - 1
-    const taken = graph.nodes.some((n) => {
-      const at = requireGridCoord(n)
-      const lo = lr ? at.y : at.x
-      return n !== edge.from && line >= lo && line <= lo + 2
-    })
-    return taken ? undefined : lr ? 'T' : 'L'
+    // The hook lies in the two cells of the grid line beside that face that
+    // the node's own content spans. Another node's box may include that line
+    // (a node centred between two neighbours is half a node off their rows),
+    // half a layer away.
+    const off =
+      loopLineTaken(graph, edge.from, lr) &&
+      // An edge can only be routed through the hook's cells.
+      (graph.hookOff?.has(edge.from.name) ||
+        (!lr && widensNeighbour(graph, edge.from)))
+    return off ? undefined : lr ? 'T' : 'L'
   }
   const h = graph.edgeHints.get(edge)
   // A diamond's apex is one cell, too narrow for a hook's two legs.
@@ -4917,7 +4971,17 @@ function applyLabelLine(
   const spilled =
     (horizontal ? gapStretch(graph, edge, line, lenLabel) : undefined) ??
     layerStretch(graph, edge, line, lenLabel, true)
-  if (!wideEnough && !spilled) {
+  // #3364: a left hook's label with nothing but empty space to its left is
+  // drawn out into it (the canvas grows), so the gap column, which another
+  // node's box may span, keeps its width.
+  const runsOut =
+    edge.from === edge.to &&
+    dirEquals(edge.startDir, Left) &&
+    dirEquals(edge.endDir, Left) &&
+    splitLines(edge.text).length === 1 &&
+    minX > 0 &&
+    hookRunsOut(graph, edge.from, false)
+  if (!wideEnough && !spilled && !runsOut) {
     const current = graph.columnWidth.get(middleX) ?? 0
     graph.columnWidth.set(middleX, Math.max(current, need, pairWidth))
   }
