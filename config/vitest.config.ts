@@ -119,6 +119,9 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
+      // Write lcov.info even when a test fails, so one flaky test does not leave
+      // `coverage:diff` with nothing to read (#3367). The run still exits 1.
+      reportOnFailure: true,
       // packages/*/src is the same library source, carved out of src/ by
       // zombie-mermaid#625 — it has to stay in the denominator or the
       // thresholds below would measure a strictly smaller file set than
