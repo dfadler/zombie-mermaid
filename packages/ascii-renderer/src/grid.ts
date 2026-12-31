@@ -386,6 +386,9 @@ function growBundledFaces(graph: AsciiGraph): void {
         )
       })
       if (ends.length < 4 || ends.filter((e) => e.bundle).length !== 1) continue
+      // `hintedFaces` (port-offsets.ts) leaves a face with an invisible end on
+      // the grid's own placement: the wider box would go unused.
+      if (ends.some((e) => e.style === 'invisible')) continue
       const want = 4 * (ends.length - 1) + 5 - width(gc.x) - width(gc.x + 2)
       graph.columnWidth.set(gc.x + 1, Math.max(width(gc.x + 1), want))
     }

@@ -700,7 +700,7 @@
       "source": "this renderer's own output, accepted once when the test was written",
       "owner": "__tests__/ascii-ends-round-bundled-end-3318.test.ts",
       "mermaid": "12.3.0",
-      "verdict": "mermaid 12.3.0 gives each end of a node face a port of its own: on the four-end TD sample `A`, `0`, `Aa` and the fan-out's trunk at x 139, 170, 200, 231, and on the three-end sample `0`, `Aa` and the trunk at x 150, 188, 225; the provider TD ASCII snapshots have the same ends in the same order, checked by the test, with the trunk on the face's middle cell where mermaid centres the group; the LR, decision, two-trunk, one-other-end and no-provider ASCII snapshots and the SVG snapshots pin this renderer's output only"
+      "verdict": "mermaid 12.3.0 gives each end of a node face a port of its own: on the four-end TD sample `A`, `0`, `Aa` and the fan-out's trunk at x 139, 170, 200, 231, and on the three-end sample `0`, `Aa` and the trunk at x 150, 188, 225; the provider TD ASCII snapshots have the same ends in the same order, checked by the test, with the trunk on the face's middle cell where mermaid centres the group; the LR, decision, invisible-end, two-trunk, one-other-end and no-provider ASCII snapshots and the SVG snapshots pin this renderer's output only"
     },
     {
       "paths": [

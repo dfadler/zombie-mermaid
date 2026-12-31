@@ -136,6 +136,15 @@ describe('the ends of a face take ELK order round a bundled end (#3318)', () => 
     expect(renderMermaidSVG(three)).toMatchSnapshot('svg')
   })
 
+  it('four ends, one of them invisible: the face is not ordered, so the box is not grown', () => {
+    // `hintedFaces` keeps a face with an invisible end on the grid's placement.
+    const src = four('TD').replace('n2 -->|A| n0', 'n2 ~~~ n0')
+    const out = render(src, true)
+    expect(out).toContain('( zRy  )')
+    expect(out).toMatchSnapshot('ascii')
+    expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
+  })
+
   it('two trunks on one face: both stay as routed', () => {
     const out = render(twoTrunks, true)
     expect(out).toMatchSnapshot('ascii')
