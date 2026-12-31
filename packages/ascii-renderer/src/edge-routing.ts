@@ -1598,6 +1598,85 @@ function hintedBump(
     : undefined
 }
 
+/**
+ * #3362: `hintedBump` for a vertical flow. mermaid@12.3.0 takes the labelled
+ * edge sideways and back: `[174,60] [174,80] [216,80] [216,168] [174,168]
+ * [174,188]`, the label on the run. A step row is 24 px; the run lies on the
+ * ends' border column up to two (216 is inside a node ending at 224) and on the
+ * gap column past it up to four. The path in grid cells, or undefined.
+ */
+function hintedSideBump(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+): GridCoord[] | undefined {
+  const steps = graph.edgeHints?.get(edge)?.steps ?? []
+  const [out, back] = steps
+  const a = requireGridCoord(edge.from)
+  const c = requireGridCoord(edge.to)
+  if (
+    edge.text.length === 0 ||
+    steps.length !== 2 ||
+    Math.abs(out!.rows) > 4 ||
+    out!.rows + back!.rows !== 0 ||
+    (edge.clusterSource ?? edge.clusterTarget) ||
+    a.x !== c.x ||
+    // Neighbours have one gap row: no room for the run between two corners.
+    c.y - a.y <= 4 ||
+    edge.from.shape === 'diamond' ||
+    edge.to.shape === 'diamond' ||
+    // A same-pair group is spread over lanes of its own.
+    graph.edges.some(
+      (o) => o !== edge && o.from === edge.from && o.to === edge.to,
+    ) ||
+    // A frame beside the run that does not hold both ends: its width comes from
+    // its title, so its wall may stand across the run.
+    graph.subgraphs.some(
+      (g) =>
+        !(g.nodes.includes(edge.from) && g.nodes.includes(edge.to)) &&
+        g.nodes.some((n) => {
+          const y = requireGridCoord(n).y
+          return y > a.y && y < c.y
+        }),
+    )
+  ) {
+    return undefined
+  }
+  const side = Math.sign(out!.rows)
+  // Columns off the ends' middle one: the border, or the gap column past it.
+  const off = (rows: number): number => (Math.abs(rows) > 2 ? 2 : 1)
+  // An edge that bumps into the gap from or into one of these nodes would cross
+  // this one's corner on the border column (as in `hintedBump`).
+  const outer = graph.edges.some((o) => {
+    const first = graph.edgeHints!.get(o)?.steps?.[0]?.rows ?? 0
+    return (
+      o !== edge &&
+      (o.from === edge.from || o.to === edge.to) &&
+      first * side > 0 &&
+      off(first) > off(out!.rows)
+    )
+  })
+  const col = a.x + 1 + side * off(out!.rows)
+  if (outer || col < 0) return undefined
+  const x = a.x + 1
+  const path = [
+    { x, y: a.y + 2 },
+    { x, y: a.y + 3 },
+    { x: col, y: a.y + 3 },
+    { x: col, y: c.y - 1 },
+    { x, y: c.y - 1 },
+    { x, y: c.y },
+  ]
+  return interiorCellsClearOfNodes(graph, pathCells(path), [edge.from, edge.to])
+    ? path
+    : undefined
+}
+
+/** Whether `edge` was routed as `path`, undefined for no such route. */
+const isPath = (edge: AsciiEdge, path: GridCoord[] | undefined): boolean =>
+  path?.every(
+    (p, i) => p.x === edge.path[i]?.x && p.y === edge.path[i]?.y,
+  ) === true
+
 /** Whether a node sits between `edge`'s ends on the same grid row (LR). */
 function jumpsNodeOnRow(graph: AsciiGraph, edge: AsciiEdge): boolean {
   const a = edge.from.gridCoord
@@ -3269,6 +3348,14 @@ function routePath(graph: AsciiGraph, edge: AsciiEdge): void {
     effectiveDir === 'LR'
       ? (bypassDip(graph, edge) ?? hintedBump(graph, edge))
       : undefined
+  const sideBump =
+    effectiveDir === 'TD' ? hintedSideBump(graph, edge) : undefined
+  if (sideBump) {
+    edge.startDir = Down
+    edge.endDir = Up
+    edge.path = sideBump
+    return
+  }
   if (dip) {
     edge.startDir = Right
     edge.endDir = Left
@@ -4340,6 +4427,16 @@ export function determineLabelLine(
 
   const lenLabel = displayWidth(edge.text)
 
+  // #3362: a sideways bump's label is on its run, as mermaid@12.3.0 has it.
+  if (isPath(edge, hintedSideBump(graph, edge))) {
+    const [a, b] = [edge.path[2]!, edge.path[3]!]
+    // The border column is a node's: widening it would widen the box.
+    if (isNodeOccupiedColumn(graph, a.x)) edge.labelLine = [a, b]
+    else applyLabelLine(graph, edge, [a, b], lenLabel)
+    if (ctx) holdLine(ctx, edge, [a, b])
+    return
+  }
+
   // #3346: each Z of a same-pair group between neighbouring layers carries its
   // label beside its own long vertical leg, as mermaid@12.3.0 lays it out: the
   // drop into the target when it bends before the middle (the label is below
@@ -4962,9 +5059,7 @@ function layerStretch(
   // wherever `planJogRows` (port-offsets.ts) puts the bend: no room is known.
   // Not so the run of a bump (#3362): its corners stand at their columns'
   // centres, so half of an end column is the run's.
-  const bump = hintedBump(graph, edge)?.every(
-    (p, i) => p.x === edge.path[i]?.x && p.y === edge.path[i]?.y,
-  )
+  const bump = isPath(edge, hintedBump(graph, edge))
   const pad = spill ? (bump ? 1 : 2) : 0
   const lo = Math.min(line[0].x, line[1].x)
   const hi = Math.max(line[0].x, line[1].x)

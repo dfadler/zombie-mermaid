@@ -309,12 +309,6 @@ describe('a labelled edge past a chain is a bump with its label on the run (#336
     expect(exits.find((r) => r.includes('four'))).toMatch(/├─+four─+┼─+►│/)
   })
 
-  it('a vertical flow is not a bump', () => {
-    const td = draw(chain('TD'), true)
-    expect(td.join('\n').split('lab')).toHaveLength(2)
-    expect(td.find((r) => r.includes('lab'))).not.toMatch(/[─└┘]lab/)
-  })
-
   it('without a provider nothing moves: the edge runs under the row from the bottom faces', () => {
     const rows = draw(chain('LR'), false)
     expect(rows.at(-1)).toBe('  └────────lab────────┘')
