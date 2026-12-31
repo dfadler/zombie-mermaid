@@ -64,7 +64,13 @@ interface FanGroup {
   /** The middle siblings mermaid bumps, which `over` and `under` hold as well. */
   bumped: AsciiEdge[]
   /** The lone middle sibling, where mermaid steps it across a row (#3310). */
-  jog?: { edge: AsciiEdge; down: boolean; late: boolean; two: boolean }
+  jog?: {
+    edge: AsciiEdge
+    down: boolean
+    late: boolean
+    two: boolean
+    ats: number[]
+  }
   /**
    * The siblings of a fan whose target lies a row or more off the cluster's
    * (#3247), outermost first: the ones that turn beside the target, then the
@@ -704,19 +710,23 @@ function analyse(graph: AsciiGraph, group: AsciiEdge[]): FanGroup | null {
   const plain = middle.filter((e) => !bumped.includes(e))
   const steps = (plain[0] && graph.edgeHints!.get(plain[0])?.steps) || []
   const net = steps.reduce((sum, s) => sum + s.rows, 0)
+  // The largest step, the first of equals (a stable sort).
+  const largest = [...steps].sort(
+    (p, q) => Math.abs(q.rows) - Math.abs(p.rows),
+  )[0]
+  const two =
+    steps.length === 2 &&
+    steps.every((s) => Math.abs(s.rows) === 1) &&
+    Math.abs(net) === 2
   const jog =
     plain.length === 1 && net !== 0 && a.y === t.y
       ? {
           edge: plain[0]!,
           down: net > 0,
-          // The largest step, the first of equals (a stable sort).
-          late:
-            [...steps].sort((p, q) => Math.abs(q.rows) - Math.abs(p.rows))[0]!
-              .at >= 0.5,
-          two:
-            steps.length === 2 &&
-            steps.every((s) => Math.abs(s.rows) === 1) &&
-            Math.abs(net) === 2,
+          late: largest!.at >= 0.5,
+          two,
+          // Where mermaid has each step drawn: both of a stair, else the largest.
+          ats: two ? steps.map((s) => s.at) : [largest!.at],
         }
       : undefined
   const index = (e: AsciiEdge): number => graph.edges.indexOf(e)
@@ -748,7 +758,26 @@ function planGroup(graph: AsciiGraph, fan: FanGroup): void {
       ? { bump: Math.abs(steps[0]!.rows) }
       : {}
   }
-  const lift = fan.jog?.two ? { lift: fan.jog.down ? -2 : 2 } : {}
+  // A stair moves every exit two rows towards its first step, which makes the
+  // first leg of each sibling on the far side two rows longer. One whose second
+  // leg mermaid has the longer (#3238: 56 px out, 64 px back) keeps a row of
+  // that back, and with it every exit beyond it on that side, so their order
+  // on the wall stands.
+  const all = fan.jog?.two ? (fan.jog.down ? -2 : 2) : 0
+  const far = all < 0 ? under : [...over].reverse()
+  const first = far.findIndex((e) => {
+    const steps = graph.edgeHints!.get(e)?.steps
+    return (
+      steps?.length === 2 && Math.abs(steps[1]!.rows) > Math.abs(steps[0]!.rows)
+    )
+  })
+  const eased = new Set(
+    all !== 0 && first >= 0
+      ? [...far.slice(first), ...(all < 0 ? below : above)]
+      : [],
+  )
+  const liftOf = (e: AsciiEdge): { lift?: number } =>
+    all === 0 ? {} : { lift: eased.has(e) ? all - Math.sign(all) : all }
   // The rise column is the gutter beside the cluster, whatever lies between it and the target.
   const rise = requireGridCoord([...over, ...under][0]!.from).x + 3
   // Another exit to a node right beside the cluster has that gutter for its whole
@@ -786,7 +815,7 @@ function planGroup(graph: AsciiGraph, fan: FanGroup): void {
       count: over.length,
       bias: bias(above),
       target: to,
-      ...lift,
+      ...liftOf(edge),
       ...bumpOf(edge, slot === over.length - 1),
     }
   })
@@ -798,7 +827,7 @@ function planGroup(graph: AsciiGraph, fan: FanGroup): void {
       count: under.length,
       bias: bias(below),
       target: to,
-      ...lift,
+      ...liftOf(edge),
       ...bumpOf(edge, i === 0),
     }
   })
@@ -809,19 +838,19 @@ function planGroup(graph: AsciiGraph, fan: FanGroup): void {
       count: 1,
       bias: 0,
       target: to,
-      ...lift,
+      ...liftOf(e),
     }
   }
   if (fan.jog) {
-    const { edge, down, late, two } = fan.jog
+    const { edge, down, late, two, ats } = fan.jog
     edge.clusterFan = {
       side: 'jog',
       slot: 0,
       count: 1,
       bias: 0,
       target: to,
-      ...lift,
-      jog: { down, late, ...(two ? { two } : {}) },
+      ...liftOf(edge),
+      jog: { down, late, ats, ...(two ? { two } : {}) },
     }
   }
 }

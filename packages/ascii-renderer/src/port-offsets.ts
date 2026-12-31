@@ -1655,29 +1655,56 @@ function spreadClusterFanRuns(
     }
     // The fan's exits all move with the middle sibling's two-row stair (#3310).
     const lift = fan.lift ?? level.get(fan.target) ?? 0
-    if (fan.jog?.two) {
-      const step = -Math.sign(lift)
-      const width = graph.columnWidth.get(e.path[3]!.x)!
-      const x = width - 1 - Math.floor(width / 2)
-      shift.points = [
-        { x: 0, y: lift },
-        { x: 0, y: lift },
-        { x: 0, y: lift + step },
-        { x, y: lift + step },
-        { x, y: 0 },
-        { x: 0, y: 0 },
-      ]
-      result.set(e, shift)
-      continue
-    }
-    if (fan.side === 'jog') {
+    if (fan.jog) {
+      // Each step in the column nearest where mermaid has it along the gap,
+      // wall to target (#3238), kept inside what the path's tracks leave free.
+      const base = lineToDrawing(graph, e.path)
+      const wall = e.clusterSource!.maxX
+      const span = base[base.length - 1]!.x - wall
+      const columnAt = (at: number, from: number, to: number): number =>
+        Math.min(to, Math.max(from, wall + Math.round(at * span)))
+      // Beside the target a step keeps a cell clear of the nearest sibling's
+      // drop, each drop in its own column of the track before the target.
+      const beforeDrops =
+        Math.min(
+          ...graph.edges.flatMap((o) => {
+            const f = o.clusterFan
+            return f?.target === fan.target &&
+              (f.side === 'over' || f.side === 'under')
+              ? [
+                  gridToDrawingCoord(graph, o.path[4]!).x -
+                    FAN_PITCH * (f.slot - (f.count - 1) / 2),
+                ]
+              : []
+          }),
+        ) - 2
+      if (fan.jog.two) {
+        // Two steps: one beside the cluster, one beside the target.
+        const step = -Math.sign(lift)
+        const second = columnAt(fan.jog.ats[1]!, base[1]!.x + 2, beforeDrops)
+        const first = columnAt(fan.jog.ats[0]!, base[1]!.x, second - 2)
+        shift.points = [
+          { x: 0, y: lift },
+          { x: first - base[1]!.x, y: lift },
+          { x: first - base[2]!.x, y: lift + step },
+          { x: second - base[3]!.x, y: lift + step },
+          { x: second - base[4]!.x, y: 0 },
+          { x: 0, y: 0 },
+        ]
+        result.set(e, shift)
+        continue
+      }
       // The exits sit two rows apart and the entries one, so the exit takes the
       // step: a row up for a step down the canvas, a row down for one up.
-      const y = fan.jog!.down ? -1 : 1
-      // Beside the target it turns at the far end of its track (a label on a
-      // sibling's run widens that track), a cell clear of the nearest drop.
-      const width = graph.columnWidth.get(e.path[1]!.x)!
-      const x = fan.jog!.late ? width - 1 - Math.floor(width / 2) : 0
+      const y = fan.jog.down ? -1 : 1
+      const x =
+        (fan.jog.late
+          ? columnAt(fan.jog.ats[0]!, wall + 1, beforeDrops)
+          : columnAt(
+              fan.jog.ats[0]!,
+              base[1]!.x,
+              wall + Math.floor(span / 2),
+            )) - base[1]!.x
       shift.points = [
         { x: 0, y },
         { x, y },
