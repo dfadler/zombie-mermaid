@@ -5,8 +5,8 @@
  * gap between two node layers, it stayed centred on its run.
  *
  * `A -->|x| B --> C` plus `A -->|lab| C`: mermaid has `lab` at x 211, the x of
- * `x` (211), between `A` (84) and `B` (338). `A --> B -->|y| C --> D` plus
- * `A -->|lab| D`: `lab` at x 403, the x of `y` (403), between `B` and `C`
+ * `x` (211), between `A` (84) and `B` (338). `A --> B -->|y| C --> D --> E`
+ * plus `A -->|lab| E`: `lab` at x 403, the x of `y` (403), between `B` and `C`
  * (headless, `scripts/lib/real-mermaid.ts`).
  *
  * The provider names a node of the layer before the gap
@@ -66,7 +66,7 @@ const centre2 = (rows: string[], text: string): number => {
 const end = (dir: string): string =>
   `flowchart ${dir}\n  A -->|x| B --> C\n  A -->|lab| C\n`
 const mid = (dir: string): string =>
-  `flowchart ${dir}\n  A --> B -->|y| C --> D\n  A -->|lab| D\n`
+  `flowchart ${dir}\n  A --> B -->|y| C --> D --> E\n  A -->|lab| E\n`
 
 describe('a label mermaid lays out in a gap between node layers sits in that gap (#3360)', () => {
   it('LR: the run ends in the gap, `lab` is past its corner, between `A` and `B`', () => {
@@ -203,7 +203,7 @@ describe('`labelAfter`: the node before the gap that holds the label (#3360)', (
     for (const dir of ['LR', 'RL']) {
       expect(of(end(dir), 'A', 'C').labelAfter).toBe('A')
       expect(of(end(dir), 'A', 'C')).not.toHaveProperty('labelOver')
-      expect(of(mid(dir), 'A', 'D').labelAfter).toBe('B')
+      expect(of(mid(dir), 'A', 'E').labelAfter).toBe('B')
     }
   })
 
