@@ -54,7 +54,7 @@ exports[`SVG straightens the jog at an edge end (#3233) > diamond: snapshots SVG
 │ └────┬─────┘ │      
 │      │ ▲     │      
 │      │ │     │      
-│    请求└いいえ──┐   
+│    请求└─いいえ─┐   
 │      │       │  │   
 │      ▼       │  │   
 │ ┌──────────┐ │  │   

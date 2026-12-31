@@ -29,6 +29,7 @@
 // ============================================================================
 
 import { FAN_PITCH } from './cluster-fans.ts'
+import { maxLineWidth } from './multiline-utils.ts'
 import type { AsciiEdge, AsciiGraph, AsciiNode, GridCoord } from './types.ts'
 import {
   gridToDrawingCoord,
@@ -1504,7 +1505,22 @@ function planJogRows(
         )
       }),
     )
-    if (!shared) {
+    // #3346: the Zs of a same-pair group (`nearZLead`, edge-routing.ts) leave
+    // and enter cells of their own, so `shared` may not see them: their gap is
+    // widened all the same, for each to bend on the side of the middle ELK
+    // bends it.
+    const pair = jogs.filter((j) =>
+      jogs.some(
+        (o) =>
+          o.edge.zLane &&
+          o.edge.from === j.edge.from &&
+          o.edge.to === j.edge.to,
+      ),
+    )
+    // Beside a pair, a jog ELK gives no bend stays on the row it has.
+    if (pair.length > 0)
+      for (const j of jogs) if (j.want === undefined) j.aim = j.row
+    if (!shared && pair.length === 0) {
       // Nothing merges: move each jog that has an ELK bend to its row, no widening.
       if (hi < lo || jogs.every((j) => j.want === undefined)) continue
       const rows = bestJogRows(jogs, lo, hi)
@@ -1530,7 +1546,27 @@ function planJogRows(
     // for a label and the arrowhead: what the gap is widened to (also when it
     // has no usable row yet).
     const own = bestJogRows(jogs, lo, lo + Math.max(hi - lo, jogs.length - 1))
-    const need = 2 * new Set(own).size + 3 + (lo - first - 1)
+    let need = 2 * new Set(own).size + 3 + (lo - first - 1)
+    // The least height, up to three rows more, at which every Z of the pair
+    // bends on ELK's side of the middle (mermaid@12.3.0 bends both before a
+    // label laid out below them, or both after one above).
+    for (let n = need; pair.length > 0 && n <= need + 3; n++) {
+      const at = (j: Jog): Jog =>
+        j.want === undefined ? j : { ...j, aim: first - 1 + j.want * (n + 1) }
+      const rows = bestJogRows(jogs.map(at), lo, first + n - 2)
+      const sided = pair.every((j) => {
+        const drawn = (rows[jogs.indexOf(j)]! - (first - 1)) / (n + 1)
+        return (
+          j.want === undefined ||
+          Math.abs(j.want - 0.5) < 0.05 ||
+          j.want < 0.5 === drawn < 0.5
+        )
+      })
+      if (sided) {
+        need = n
+        break
+      }
+    }
     const best = hi < lo ? undefined : bestJogRows(jogs, lo, hi)
     // A Z out of its source has no arrowhead or label in this gap: where the
     // rows it has already keep every jog clear of the others, it stays as wide.
@@ -2426,13 +2462,30 @@ function placeFace(
     graph.config.graphDirection !== 'LR' &&
     list.length === 2 &&
     list.every((f) => f.edge.text.length > 0 && f.edge.from.shape === 'diamond')
+  // #3346: the Zs of a same-pair group (`nearZLead`, edge-routing.ts) carry
+  // their labels on their own legs, centred on the stroke: the face spaces its
+  // ends so that such a label has a blank cell before the next stroke, where
+  // the face is wide enough.
+  const pairLabel = Math.max(
+    0,
+    ...list
+      .filter((f) =>
+        graph.edges.some(
+          (o) => o.zLane && o.from === f.edge.from && o.to === f.edge.to,
+        ),
+      )
+      .map((f) => maxLineWidth(f.edge.text)),
+  )
+  const pairGap = Math.floor(pairLabel / 2) + 2
   for (const gap of share
     ? [0]
     : fanEntry
       ? [1]
       : labelled
         ? [STROKE_SPACING + 1, STROKE_SPACING, 1]
-        : [STROKE_SPACING, 1]) {
+        : list.length === 2 && pairGap > STROKE_SPACING
+          ? [pairGap, STROKE_SPACING, 1]
+          : [STROKE_SPACING, 1]) {
     // A cell `r` may take: off other edges' cells (one of its role, if
     // sharing), how far from the centre, and the stems it would run across.
     const cost = (r: Route, p: number): number => {
