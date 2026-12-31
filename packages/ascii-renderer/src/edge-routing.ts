@@ -1497,7 +1497,7 @@ function straightExitPair(
     return undefined
   const a = gridCoordDirection(requireGridCoord(edge.from), Down)
   const b = gridCoordDirection(requireGridCoord(edge.to), Up)
-  // ponytail: the first stroke's label goes on its left, and one wider than
+  // Known ceiling: the first stroke's label goes on its left, and one wider than
   // this can be left no room there and drawn over the wall, so such a pair
   // keeps the side lane. Lift when the columns are sized for it.
   const [lead] = graph.edges.filter(
