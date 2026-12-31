@@ -83,14 +83,35 @@ describe('architecture init keys (#2907)', () => {
     [{ iconSize: 120 }, 585.3, 302],
     [{ fontSize: 8 }, 445.7, 254],
     [{ fontSize: 24 }, 458.2, 270],
+    [{ fontSize: 32 }, 482.7, 278],
+    [{ fontSize: 48 }, 539.7, 294],
   ])('%j sizes the canvas as mermaid does', (cfg, w, h) => {
     const [ow, oh] = size(renderMermaidSVG(wrap(cfg, group)))
-    // fontSize 24: the group's label width does not scale with fontSize here (445.0, not
-    // 458.2, #3222); the default font's width model matches mermaid (445.7) so only that gap is left.
-    expect(Math.abs(ow - w)).toBeLessThan(
-      'fontSize' in cfg && cfg.fontSize === 24 ? 14 : 7,
-    )
+    expect(Math.abs(ow - w)).toBeLessThan(7)
     expect(Math.abs(oh - h)).toBeLessThan(1)
+  })
+
+  // Mermaid 12.3.0 at fontSize 24: a group takes in each member's label on one
+  // line, however the drawn label wraps (#3222).
+  it.each([
+    [
+      'two members',
+      `group g(cloud)[One]
+      service a(server)[Primary Database Server] in g
+      service b(server)[Primary<br/>Database Server] in g`,
+      635.7,
+    ],
+    [
+      'a member and an outsider',
+      `group g(cloud)[One]
+      service a(server)[Primary Database Server] in g
+      service b(server)[B]`,
+      497.7,
+    ],
+  ])('a long label widens its group: %s', (_name, body, w) => {
+    const src = `architecture-beta\n${body}\n      a:R -- L:b`
+    const [ow] = size(renderMermaidSVG(wrap({ fontSize: 24 }, src)))
+    expect(Math.abs(ow - w)).toBeLessThan(2)
   })
 
   // Mermaid 12.3.0, a:R -- L:b, b:B -- T:c: pitch is iconSize * (1 + multiplier).
