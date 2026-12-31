@@ -1507,15 +1507,76 @@ function bypassDip(
     graph.sidesteps!.find((s) => s.anchor === edge.from)!.node,
   )
   // The border row on the side away from the skipped node.
-  const row = b.y < a.y ? a.y + 2 : a.y
-  return [
-    { x: a.x + 2, y: a.y + 1 },
-    { x: a.x + 3, y: a.y + 1 },
-    { x: a.x + 3, y: row },
-    { x: c.x - 1, y: row },
-    { x: c.x - 1, y: c.y + 1 },
-    { x: c.x, y: c.y + 1 },
-  ]
+  return dipPath(a, c, b.y < a.y ? a.y + 2 : a.y)
+}
+
+/** Out of `a`'s right face, one gap column on, along `row`, back into `c`'s left face. */
+const dipPath = (a: GridCoord, c: GridCoord, row: number): GridCoord[] => [
+  { x: a.x + 2, y: a.y + 1 },
+  { x: a.x + 3, y: a.y + 1 },
+  { x: a.x + 3, y: row },
+  { x: c.x - 1, y: row },
+  { x: c.x - 1, y: c.y + 1 },
+  { x: c.x, y: c.y + 1 },
+]
+
+/**
+ * #3362: a labelled edge past a chain (`A --> B --> C`, `A -->|lab| C`).
+ * mermaid@12.3.0 lays the label out below (or above) the row and takes the
+ * edge to it and back: `[164,79] [184,79] [184,113] [376,113] [376,79]
+ * [396,79]`, a bump of 34 px, the label on the low run. The provider gives
+ * the two steps (`AsciiEdgeHint.steps`: a row one way beside the source, a
+ * row back beside the target); the grid draws the run on the border row of
+ * the two ends, as `bypassDip` does. The path in grid cells, or undefined.
+ */
+function hintedBump(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+): GridCoord[] | undefined {
+  const steps = graph.edgeHints?.get(edge)?.steps ?? []
+  const [out, back] = steps
+  const a = requireGridCoord(edge.from)
+  const c = requireGridCoord(edge.to)
+  if (
+    edge.text.length === 0 ||
+    steps.length !== 2 ||
+    // Ponytail: one- and two-row bumps only (the border row, the gap row past it); deeper ones keep the search
+    Math.abs(out!.rows) > 2 ||
+    out!.rows + back!.rows !== 0 ||
+    // A frame's exits and entries are planned with the frame (cluster-fans.ts,
+    // the exit plans).
+    (edge.clusterSource ?? edge.clusterTarget) ||
+    // Out and back to one row: ends on different rows are a Z, not a bump.
+    a.y !== c.y ||
+    // Neighbours have one gap column: no room for the run between two corners.
+    c.x - a.x <= 4 ||
+    // Ponytail: a decision's ends are slants, with ports of their own; not drawn as bumps yet
+    edge.from.shape === 'diamond' ||
+    edge.to.shape === 'diamond'
+  ) {
+    return undefined
+  }
+  // Ponytail: an edge that bumps further out on the same side from or into one
+  // of this edge's nodes comes back through this bump's corner cell (mermaid
+  // draws the two descents 20 px apart; the grid has one gap column). This one
+  // stays straight then; lift when `planJogRows` can place two descents in a gap.
+  const outer = graph.edges.some((o) => {
+    const first = graph.edgeHints!.get(o)?.steps?.[0]?.rows ?? 0
+    return (
+      o !== edge &&
+      (o.from === edge.from || o.to === edge.to) &&
+      first * out!.rows > 0 &&
+      Math.abs(first) > Math.abs(out!.rows)
+    )
+  })
+  // One row: the ends' border row. Two: the gap row past it.
+  const row = a.y + 1 + out!.rows
+  if (outer || row < 0) return undefined
+  const path = dipPath(a, c, row)
+  // A node on the ends' own row has its border on the run's row.
+  return interiorCellsClearOfNodes(graph, pathCells(path), [edge.from, edge.to])
+    ? path
+    : undefined
 }
 
 /** Whether a node sits between `edge`'s ends on the same grid row (LR). */
@@ -1776,6 +1837,17 @@ export function isPlainLeftHook(edge: AsciiEdge): boolean {
     edge.path.length === 4 &&
     dirEquals(edge.startDir, Left) &&
     dirEquals(edge.endDir, Left)
+  )
+}
+
+/** A lone self-loop hooked out of the top face and back into it (#3365). */
+export function isPlainTopHook(edge: AsciiEdge): boolean {
+  return (
+    edge.from === edge.to &&
+    !edge.loopNest &&
+    edge.path.length === 4 &&
+    dirEquals(edge.startDir, Up) &&
+    dirEquals(edge.endDir, Up)
   )
 }
 
@@ -2970,7 +3042,10 @@ export function determinePath(graph: AsciiGraph, edge: AsciiEdge): void {
       ? sourceSg.direction
       : graph.config.graphDirection
 
-  const dip = effectiveDir === 'LR' ? bypassDip(graph, edge) : undefined
+  const dip =
+    effectiveDir === 'LR'
+      ? (bypassDip(graph, edge) ?? hintedBump(graph, edge))
+      : undefined
   if (dip) {
     edge.startDir = Right
     edge.endDir = Left
@@ -4628,7 +4703,12 @@ function layerStretch(
   const past = Math.ceil((lenLabel + 2 - calculateLineWidth(graph, across)) / 2)
   // A run that ends in one of those gap columns ends on a corner there, drawn
   // wherever `planJogRows` (port-offsets.ts) puts the bend: no room is known.
-  const pad = spill ? 2 : 0
+  // Not so the run of a bump (#3362): its corners stand at their columns'
+  // centres, so half of an end column is the run's.
+  const bump = hintedBump(graph, edge)?.every(
+    (p, i) => p.x === edge.path[i]?.x && p.y === edge.path[i]?.y,
+  )
+  const pad = spill ? (bump ? 1 : 2) : 0
   const lo = Math.min(line[0].x, line[1].x)
   const hi = Math.max(line[0].x, line[1].x)
   if (col - pad < lo || col + 2 + pad > hi || past > 0 !== spill) {
@@ -4651,7 +4731,8 @@ function layerStretch(
   if (spill) {
     // The run passes both gap columns, so each has a width already.
     for (const gap of [col - 1, col + 3]) {
-      graph.columnWidth.set(gap, Math.max(graph.columnWidth.get(gap)!, past))
+      const need = gap === lo || gap === hi ? 2 * past + 1 : past
+      graph.columnWidth.set(gap, Math.max(graph.columnWidth.get(gap)!, need))
     }
   }
   return line[0].x < line[1].x ? across : [across[1], across[0]]

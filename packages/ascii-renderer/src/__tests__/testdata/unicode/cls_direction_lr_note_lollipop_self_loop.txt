@@ -9,8 +9,8 @@ classDiagram
   note for Shape "root"
   Circle --> Circle : self
 ---
-
-                                         self┐
+                                         self
+                                         ┌───┐
                                          │   v
 ╭──────╮     ┌──────────────────┐     ┌──┴─────┐
 │      │     │    «abstract»    │     │ Circle │

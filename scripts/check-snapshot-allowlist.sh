@@ -204,6 +204,8 @@ ALLOWLIST=(
   "__tests__/ascii-lone-loop-ends-3363.test.ts"
   # The same for the bare package's hooks (#3364).
   "__tests__/ascii-bare-loop-hook-3364.test.ts"
+  # ... and for a top hook's label (#3365).
+  "__tests__/ascii-top-hook-label-3365.test.ts"
   # SVG + ASCII goldens for an arrowless edge into a subgraph (#3043): the repo
   # rule is an SVG and an ASCII snapshot per case; reviewed via `git diff`
   # (`vitest -u`).
@@ -218,6 +220,9 @@ ALLOWLIST=(
   # SVG + ASCII goldens for two crashes only the ELK-hinted path had (#3146);
   # reviewed via `git diff` (`vitest -u`).
   "__tests__/ascii-elk-hinted-crashes-3146.test.ts"
+  # SVG + ASCII goldens for a labelled edge drawn as a bump (#3362): an SVG and
+  # an ASCII snapshot per case; reviewed via `git diff` (`vitest -u`).
+  "__tests__/ascii-labelled-bump-3362.test.ts"
   # SVG + ASCII goldens for a label that lands where an earlier sibling's label
   # slid to: the repo rule is an SVG and an ASCII snapshot per case; reviewed via
   # `git diff` (`vitest -u`).

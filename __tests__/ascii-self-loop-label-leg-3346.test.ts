@@ -89,7 +89,8 @@ describe('a self-loop label keeps clear of its loop’s corners (#3346, #3364)',
 
   it.each(['LR', 'RL'])('%s: a hook over the top face', (dir) => {
     const rows = draw(loop(dir))
-    expect(rows.slice(1, 4)).toEqual([' ┌VES┐', ' │   │', '┌┴───┴┐'])
+    // #3365: the label is on the row over the run.
+    expect(rows.slice(0, 4)).toEqual(['  VES', ' ┌───┐', ' │   │', '┌┴───┴┐'])
   })
 
   it('a node with another node’s column beside its face keeps the grid’s loop', () => {

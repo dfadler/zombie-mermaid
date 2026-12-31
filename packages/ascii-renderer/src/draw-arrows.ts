@@ -46,6 +46,7 @@ import {
   flowLaneLabel,
   flowLanePolyline,
   isPlainLeftHook,
+  isPlainTopHook,
 } from './edge-routing.ts'
 import { displayWidth, toDisplayCells } from './display-width.ts'
 import { gridToDrawingCoord } from './grid.ts'
@@ -1503,6 +1504,9 @@ function resolveLabelPlacement(
   return placementMemo.get(key)!
 }
 
+/** How many rows above a top hook's run its label may take the first free one of (#3365). */
+const TOP_HOOK_LABEL_ROWS = 4
+
 function resolveLabelPlacementUncached(
   graph: AsciiGraph,
   edge: AsciiEdge,
@@ -1539,6 +1543,46 @@ function resolveLabelPlacementUncached(
         text: edge.text,
       },
     ]
+  }
+  // #3365: a lone top hook's label sits over its run, centred on it and clear
+  // of the stroke, as mermaid@12.3.0 draws it (the label above the hook).
+  if (isPlainTopHook(edge) && splitLines(edge.text).length === 1) {
+    const [, left, right] = pathToDrawing(graph, edge)
+    const x =
+      Math.floor((left!.x + right!.x) / 2) -
+      Math.floor(displayWidth(edge.text) / 2)
+    // The label has a row of its own: the first one above the run that holds
+    // no node, wall, stroke or label under the text or a cell either side.
+    // Text left of the canvas is not clipped (the canvas grows for it,
+    // `offsetDrawingForSubgraphs`), so only the part on the canvas is checked.
+    const width = displayWidth(edge.text)
+    const free = (at: number, y: number): boolean =>
+      besideFree(
+        graph,
+        edge,
+        [
+          {
+            x: Math.max(0, at),
+            y,
+            text: edge.text.slice(Math.max(0, -at)),
+          },
+        ],
+        labelAware,
+        1,
+        true,
+      )
+    const top = left!.y - 1
+    for (let y = top; y > top - TOP_HOOK_LABEL_ROWS; y--) {
+      if (free(x, y)) return [{ x, y, text: edge.text }]
+    }
+    // A stroke that comes down between the hook's legs crosses every row over
+    // the run: the label moves along the first row to the nearest clear cells.
+    for (let by = 1; by <= width + 2; by++) {
+      for (const at of [x + by, x - by]) {
+        if (free(at, top)) return [{ x: at, y: top, text: edge.text }]
+      }
+    }
+    return [{ x, y: top, text: edge.text }]
   }
   // #3233: a top-to-bottom fan's sibling has its label on its own stroke, on the
   // row the fan keeps between its two stacks of steps (mermaid's label band).

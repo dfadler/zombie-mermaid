@@ -142,8 +142,8 @@ exports[`bare package: a self-loop is mermaid’s hook (#3364) > lone BT: snapsh
 `;
 
 exports[`bare package: a self-loop is mermaid’s hook (#3364) > lone LR: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"
- ┌VES┐
+"  VES
+ ┌───┐
  │   │
 ┌┴───┴┐
 │     │
@@ -153,8 +153,8 @@ exports[`bare package: a self-loop is mermaid’s hook (#3364) > lone LR: snapsh
 `;
 
 exports[`bare package: a self-loop is mermaid’s hook (#3364) > lone LR: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
-"
- ┌VES┐
+"  VES
+ ┌───┐
  │   │
 ┌┴───┴┐
 │     │
@@ -210,8 +210,8 @@ exports[`bare package: a self-loop is mermaid’s hook (#3364) > lone LR: snapsh
 `;
 
 exports[`bare package: a self-loop is mermaid’s hook (#3364) > lone RL: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"
- ┌VES┐
+"  VES
+ ┌───┐
  │   │
 ┌┴───┴┐
 │     │
@@ -221,8 +221,8 @@ exports[`bare package: a self-loop is mermaid’s hook (#3364) > lone RL: snapsh
 `;
 
 exports[`bare package: a self-loop is mermaid’s hook (#3364) > lone RL: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
-"
- ┌VES┐
+"  VES
+ ┌───┐
  │   │
 ┌┴───┴┐
 │     │
