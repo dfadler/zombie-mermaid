@@ -468,6 +468,16 @@
     },
     {
       "paths": [
+        "__tests__/__snapshots__/ascii-exit-beside-member-edge-3295.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-exit-beside-member-edge-3295.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "the exit starts on the cluster's bottom wall (top wall in BT) on a point of its own beside the member's edge and turns past the wall, as mermaid@12.3.0's points have it (S --> C [154,135] [154,165] [209,165] ... [170,273], a --> B [142,111] [142,145]); without a layout provider it joins B --> C above the target where mermaid gives each its own end; the SVG snapshots only pin this renderer's output"
+    },
+    {
+      "paths": [
         "__tests__/__snapshots__/ascii-cluster-pair-lr-3295.test.ts.snap"
       ],
       "class": "b",
