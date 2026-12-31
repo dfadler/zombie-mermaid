@@ -1116,12 +1116,7 @@ function spreadCellZs(
     // A label is centred on its stroke (an even one a cell to the left):
     // between two strokes lie the part of each one's label on that side and a
     // blank cell.
-    // A short label can be drawn left of its stroke instead (draw-arrows.ts):
-    // it takes its whole width there.
-    const left = (e: AsciiEdge): number => {
-      const w = maxLineWidth(e.text)
-      return w <= 2 ? w : Math.floor(w / 2)
-    }
+    const left = (e: AsciiEdge): number => Math.floor(maxLineWidth(e.text) / 2)
     const right = (e: AsciiEdge): number =>
       Math.max(0, Math.ceil(maxLineWidth(e.text) / 2) - 1)
     const steps = es.slice(1).map((e, i) => right(es[i]!) + left(e) + 2)
@@ -3106,11 +3101,15 @@ export function labelLineToDrawing(
     let y = dc.y
     let shiftedX = false
     let shiftedY = false
+    // #3269: the two corners of a same-cell Z share a grid cell and lie on
+    // different runs, so its points are told apart by their place in the path.
+    const at = edge.cellZ ? path.indexOf(g) : -1
     for (const [run, by] of [
       [shift.startRun, shift.start],
       [shift.endRun, shift.end],
     ] as const) {
       if (!run) continue
+      if (at >= 0 && (at < run.from || at > run.to)) continue
       const a = path[run.from]!
       const b = path[run.to]!
       if (run.axis === 'v') {

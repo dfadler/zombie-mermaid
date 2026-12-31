@@ -159,19 +159,22 @@ describe('strokes between a crowded decision and the node in its column (#3269)'
     // The dotted stroke runs straight to `hX1`: dotted in every row, its
     // corner row included.
     const arrow = rows.findIndex((r, y) => y > vertex && r[at] === '▼')
+    expect(arrow).toBeGreaterThan(vertex)
     for (let y = vertex + 1; y < arrow; y++)
       expect(rows[y]![at], `row ${y}`).toBe('┆')
     expect(out).toMatchSnapshot('ascii')
     expect(renderMermaidSVG(evenWidth)).toMatchSnapshot('svg')
   })
 
-  it('two short labels on a pair: each beside its own stroke, clear of the other', () => {
+  it('two short labels on a pair: each on its own stroke, clear of the other', () => {
     // mermaid@12.3.0 has the pair 39px apart (x 145 and 184), a label on each.
     const out = render(shortLabels, true)
     const rows = out.split('\n')
-    // `8P` is drawn left of its stroke: a blank cell lies between it and the
-    // stroke of `I4`, so it reads as its own edge's label.
-    expect(rows.find((r) => r.includes('8P'))).toMatch(/│ 8P│/)
+    // `8P` is on its own stroke, a blank cell from the stroke of `I4`.
+    const row = rows.findIndex((r) => r.includes('8P'))
+    expect(rows[row]).toMatch(/│ 8P /)
+    const p = rows[row]!.indexOf('8P') + 1
+    expect([rows[row - 1]![p], rows[row + 1]![p]]).toEqual(['│', '│'])
     // `I4` is on its own stroke: stroke above and below it.
     const y = rows.findIndex((r) => r.includes('I4'))
     const x = rows[y]!.indexOf('I4')
@@ -193,6 +196,7 @@ describe('strokes between a crowded decision and the node in its column (#3269)'
     expect(y).toBeGreaterThan(-1)
     const x = rows[y]!.search(/:\^‖/)
     const arrow = rows.findIndex((r, k) => k > y && r[x] === 'v')
+    expect(arrow).toBeGreaterThan(y)
     for (let k = y; k < arrow; k++) expect(rows[k]![x], `row ${k}`).toBe(':')
   })
 
@@ -223,6 +227,35 @@ describe('strokes between a crowded decision and the node in its column (#3269)'
     for (const text of ['gSQ21Q', 'OkfK', 'Q552S', '000A'])
       expect(out).toContain(text)
     expect(out).toMatchSnapshot('ascii')
+  })
+
+  it('a three-letter label on the right of a pair: a blank cell before the other stroke', () => {
+    // The label line's two ends are the Z's second corner and its end: the
+    // corner shares its grid cell with the first, on the other run.
+    const out = render(shortLabels.replace('|8P|', '|abc|'), true)
+    expect(out.split('\n').find((r) => r.includes('abc'))).toMatch(/│ abc/)
+  })
+
+  it('more than five edges on the lower half: the decision keeps the grid drawing', () => {
+    const src = `flowchart TD
+ d{"LongerName"}
+ n["C"]
+ m["C"]
+ d -->|yes| n
+ d ==> m
+ d -.->|x| n
+ d --> n
+ n -->|x| d
+ d ==> m
+ d ==> k["LongerName"]
+`
+    const out = render(src, true)
+    // The return edge's arrowhead touches the decision, and the two labels
+    // are on different strokes' rows.
+    expect(out).toMatch(/╲╱ *\n +│ ▲/)
+    expect(out).not.toContain('yesx')
+    expect(out).toMatchSnapshot('ascii')
+    expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
   })
 
   it('a stroke mermaid bends above the node: the decision keeps the grid drawing', () => {

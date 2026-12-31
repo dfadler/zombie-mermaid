@@ -3106,6 +3106,10 @@ export function columnStrokeNode(
   const lower = at
     .filter((e) => along(e) !== undefined)
     .sort((x, y) => along(x)! - along(y)!)
+  // The lower half holds a cell each for five strokes at most
+  // (`spreadDiamondFaces`, port-offsets.ts): a fuller one keeps the grid's
+  // own drawing.
+  if (lower.length > 5) return undefined
   return graph.nodes.find((n) => {
     const between = at.filter((o) => o.from === n || o.to === n)
     const first = lower.findIndex((e) => between.includes(e))
