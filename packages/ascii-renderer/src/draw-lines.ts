@@ -64,6 +64,15 @@ export function horizontalStroke(
   return useAscii ? h.ascii : h.unicode
 }
 
+/** The vertical stroke glyph of an edge style (`┆` dotted, `┃` thick). */
+export function verticalStroke(
+  style: AsciiEdgeStyle,
+  useAscii: boolean,
+): string {
+  const v = LINE_CHARS[style].v
+  return useAscii ? v.ascii : v.unicode
+}
+
 /**
  * Draw a line between two drawing coordinates using orthogonal Manhattan routing.
  * Returns the list of coordinates that were drawn on.

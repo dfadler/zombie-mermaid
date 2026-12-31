@@ -29,6 +29,7 @@
 // ============================================================================
 
 import { FAN_PITCH } from './cluster-fans.ts'
+import { maxLineWidth } from './multiline-utils.ts'
 import type { AsciiEdge, AsciiGraph, AsciiNode, GridCoord } from './types.ts'
 import {
   gridToDrawingCoord,
@@ -49,6 +50,7 @@ import {
   bendsInGap,
   leavesRightFace,
   loopStartsLow,
+  columnStrokeNode,
 } from './edge-routing.ts'
 
 /** Cells between a fixed stroke and a moved one (one blank cell). */
@@ -529,9 +531,25 @@ function spreadDiamondFaces(
       )
     )
       continue
+    // #3269: in a vertical flow ELK's order along the lower half: its ends on
+    // the left slant going down, the bottom face's, the right slant's going up.
+    const along = (u: Use): number | undefined => {
+      const h = graph.edgeHints?.get(u.edge)
+      const e = u.role === 'start' ? h?.start : h?.end
+      if (!e) return undefined
+      return e.face === 'L'
+        ? e.order - 1000
+        : e.face === 'R'
+          ? 1000 - e.order
+          : e.order
+    }
+    const hinted =
+      columnStrokeNode(graph, uses[0]!.run.node) !== undefined &&
+      uses.every((u) => along(u) !== undefined)
     uses
       .sort(
         (a, b) =>
+          (hinted ? along(a)! - along(b)! : 0) ||
           a.y - b.y ||
           (a.role === b.role
             ? graph.edges.indexOf(a.edge) - graph.edges.indexOf(b.edge)
@@ -1049,9 +1067,121 @@ function computePortShifts(graph: AsciiGraph): Map<AsciiEdge, PortShift> {
   if (graph.edgeHints) {
     longerRisers(graph, result)
     planJogRows(graph, result)
+    spreadCellZs(graph, diamond, result)
     shortenDenseRisers(graph, result)
   }
   return result
+}
+
+/**
+ * #3269: draw the Zs whose corners share a grid cell (`decisionColumnZ`,
+ * edge-routing.ts), the strokes between a crowded decision's lower half and the
+ * node in its column. Each keeps its cell of the decision
+ * (`spreadDiamondFaces`) and takes a cell of the node's face in the same order,
+ * as mermaid@12.3.0 has them, far enough apart for a label beside a stroke.
+ * Each bends in the gap under the decision on a row of its own, below every
+ * other bend of that gap it would otherwise run through, the outermost first:
+ * the rightmost of those that step right, then the leftmost of those that step
+ * left (a later one's leg lies in the column the earlier one left).
+ */
+function spreadCellZs(
+  graph: AsciiGraph,
+  diamond: ReadonlyMap<AsciiEdge, { start?: number; end?: number }>,
+  result: Map<AsciiEdge, PortShift>,
+): void {
+  const groups = new Map<AsciiNode, AsciiEdge[]>()
+  for (const e of graph.edges) {
+    if (!e.cellZ) continue
+    const other = e.from.shape === 'diamond' ? e.to : e.from
+    groups.set(other, [...(groups.get(other) ?? []), e])
+  }
+  for (const [other, es] of groups) {
+    const fromDecision = (e: AsciiEdge): boolean => e.to === other
+    const cellOf = (e: AsciiEdge): number | undefined =>
+      fromDecision(e) ? diamond.get(e)?.start : diamond.get(e)?.end
+    const run = (e: AsciiEdge): ShiftedRun | undefined =>
+      fromDecision(e) ? result.get(e)?.endRun : result.get(e)?.startRun
+    const box = other.drawingCoord
+    if (!box || es.some((e) => cellOf(e) === undefined || !run(e))) continue
+    es.sort((a, b) => cellOf(a)! - cellOf(b)!)
+    const gap = es[0]!.path[1]!
+    const base = gridToDrawingCoord(graph, gap)
+    // Cells of the face either side of its middle, short of the corners.
+    const room = Math.min(
+      base.x - box.x - 1,
+      box.x + other.drawing!.length - 2 - base.x,
+    )
+    // A label is centred on its stroke (an even one a cell to the left):
+    // between two strokes lie the part of each one's label on that side and a
+    // blank cell. No further apart than the face holds: then every stroke two
+    // cells apart.
+    // A short label can be drawn left of its stroke instead (draw-arrows.ts):
+    // it takes its whole width there.
+    const left = (e: AsciiEdge): number => {
+      const w = maxLineWidth(e.text)
+      return w <= 2 ? w : Math.floor(w / 2)
+    }
+    const right = (e: AsciiEdge): number =>
+      Math.max(0, Math.ceil(maxLineWidth(e.text) / 2) - 1)
+    const steps = es.slice(1).map((e, i) => right(es[i]!) + left(e) + 2)
+    const span = steps.reduce((a, b) => a + b, 0)
+    const fits = span <= 2 * room
+    const at = [0]
+    for (const step of steps) at.push(at[at.length - 1]! + (fits ? step : 2))
+    const middle = Math.round(at[at.length - 1]! / 2)
+    const faceOf = new Map(es.map((e, i) => [e, at[i]! - middle]))
+    const size = graph.rowHeight.get(gap.y) ?? 0
+    const first = base.y - Math.floor(size / 2)
+    // The bends other edges already have in this gap: row and columns.
+    const placed = graph.edges
+      .filter(
+        (o) =>
+          !o.cellZ &&
+          o.path.length === 4 &&
+          o.path[1]!.y === gap.y &&
+          o.path[2]!.y === gap.y,
+      )
+      .map((o) => {
+        const d = drawnPath(graph, o, result.get(o))
+        return {
+          row: d[1]!.y,
+          lo: Math.min(d[1]!.x, d[2]!.x),
+          hi: Math.max(d[1]!.x, d[2]!.x),
+        }
+      })
+    const step = (e: AsciiEdge): number => faceOf.get(e)! - cellOf(e)!
+    const order = [
+      ...es.filter((e) => step(e) > 0).reverse(),
+      ...es.filter((e) => step(e) < 0),
+    ]
+    const rows = new Map<AsciiEdge, number>()
+    for (const e of order) {
+      const lo = base.x + Math.min(cellOf(e)!, faceOf.get(e)!)
+      const hi = base.x + Math.max(cellOf(e)!, faceOf.get(e)!)
+      let row = first + 1
+      for (const p of placed)
+        if (p.lo <= hi && lo <= p.hi) row = Math.max(row, p.row + 2)
+      placed.push({ row, lo, hi })
+      rows.set(e, row)
+    }
+    // The gap holds every bend row and a row of stroke under the last.
+    const need = Math.max(size, ...[...rows.values()].map((r) => r - first + 2))
+    for (const e of es) {
+      const sh = result.get(e)!
+      const [cell, face] = [cellOf(e)!, faceOf.get(e)!]
+      const by = (rows.get(e) ?? base.y) - base.y
+      const zero = { x: 0, y: 0 }
+      result.set(e, {
+        ...sh,
+        start: fromDecision(e) ? cell : face,
+        end: fromDecision(e) ? face : cell,
+        startRun: { ...sh.startRun!, from: 0, to: 1 },
+        endRun: { ...sh.endRun!, from: 2, to: 3 },
+        points: [zero, { x: 0, y: by }, { x: 0, y: by }, zero],
+        jogGap: { line: gap.y, size: need },
+      })
+    }
+  }
 }
 
 /**

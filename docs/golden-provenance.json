@@ -704,6 +704,16 @@
     },
     {
       "paths": [
+        "__tests__/__snapshots__/ascii-decision-column-strokes-3269.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-decision-column-strokes-3269.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "mermaid 12.3.0 draws five ports on the decision's lower half and three on `C` for `Decision Self-Loop with Duplicate Edges` in TD, in one order, with no crossing; the provider TD and BT ASCII snapshots have the same ends in the same order and no crossing, checked by the test; the first `n0 --> n2` bends at 0.20 of the gap where mermaid bends at 0.54, and the bend rows of `n0 --> n1` and the back edge are in the other order, both because the grid has `OkfK` and `C` in other columns than mermaid; in the even-width snapshot the three strokes are on three cells as in mermaid; the bends-above-the-node, LR and no-provider ASCII snapshots and the SVG snapshots pin this renderer's output only"
+    },
+    {
+      "paths": [
         "__tests__/__snapshots__/ascii-decision-label-run-3345.test.ts.snap"
       ],
       "class": "b",
