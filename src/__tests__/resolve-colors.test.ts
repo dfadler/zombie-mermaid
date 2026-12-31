@@ -27,6 +27,8 @@ function escapeRegExp(value: string): string {
 // badge, xychart series colors) so every `--_*` declaration is referenced.
 // ============================================================================
 
+const SYSTEM_COLOR_ATTR_RE = /(?:fill|stroke)="CanvasText"/
+
 const DIAGRAMS: Record<string, string> = {
   flowchart: `graph TD
   A[Start] --> B{Decision}
@@ -324,6 +326,18 @@ describe('resolveCssColors', () => {
     expect(resolveCssColors(svg, { bg: '#fff', fg: '#000' })).toBe(svg)
   })
 
+  it('reads declarations around an @media block, not inside it (#3309)', () => {
+    const svg =
+      '<svg><style>svg { --a: #111111; }\n' +
+      '@media (forced-colors: active) {\n' +
+      '  svg { --a: CanvasText; }\n  .x { --b: CanvasText; }\n}\n' +
+      'svg { --c: #333333; }</style>' +
+      '<rect fill="var(--a)" stroke="var(--b, #222222)" color="var(--c)"/></svg>'
+    expect(resolveCssColors(svg, { bg: '#fff', fg: '#000' })).toContain(
+      '<rect fill="#111111" stroke="#222222" color="#333333"/>',
+    )
+  })
+
   it('stops rewriting at an unterminated element start tag instead of throwing', () => {
     const svg = '<svg><rect fill="var(--fg)"'
     expect(resolveCssColors(svg, { bg: '#fff', fg: '#000' })).toBe(svg)
@@ -358,6 +372,30 @@ describe('renderMermaidSVG({ resolveColors: true })', () => {
       expect(
         renderMermaidSVG(source, { resolveColors: true, transparent: true }),
       ).not.toMatch(CSS_FUNCTION_RE)
+    }
+  })
+
+  it('does not take paint from the forced-colors @media block (#3309)', () => {
+    const source = `flowchart LR
+  A[Agent drafts PR body] --> B{Flow with 3+ steps?}
+  B -->|yes| C[Suggest diagram]
+  B -->|no| D[Keep text]
+  C --> E[User approves]`
+    const svg = renderMermaidSVG(source, { resolveColors: true })
+    const line = mixHexColors(DEFAULTS.fg, DEFAULTS.bg, MIX.line)
+    expect(svg).not.toMatch(SYSTEM_COLOR_ATTR_RE)
+    expect(svg).toMatch(
+      new RegExp(`class="edge"[^>]*stroke="${line}"`), // Nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
+    )
+    // The conditional rules themselves stay in the output.
+    expect(svg).toContain('@media (forced-colors: active)')
+  })
+
+  it('leaves no system-color paint in any diagram type (#3309)', () => {
+    for (const source of Object.values(DIAGRAMS)) {
+      expect(renderMermaidSVG(source, { resolveColors: true })).not.toMatch(
+        SYSTEM_COLOR_ATTR_RE,
+      )
     }
   })
 

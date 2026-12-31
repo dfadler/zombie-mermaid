@@ -17,6 +17,10 @@
 //     from `svg { --_line: … }` declarations in `<style>` blocks. The
 //     renderer only ever declares them on the root, so one flat scope is
 //     exact; no cascade/specificity is modelled.
+//   - Declarations inside `@media` blocks are not read (#3309): none of the
+//     queries the renderer emits (forced-colors, prefers-contrast, reduced
+//     motion) applies to a static, default-environment render. The blocks
+//     stay in the output.
 //   - `color-mix()` is evaluated only `in srgb` (the only space the
 //     renderer emits) and only over colors `parseCssColor` understands
 //     (hex, `rgb()`/`rgba()`, `transparent`). Anything else is left as-is.
@@ -232,6 +236,9 @@ const ATTRIBUTE_RE = /(\s)([\w:.-]+)(=)("[^"]*"|'[^']*')/g
  */
 const SKIP_ATTRIBUTES = new Set(['data-src'])
 
+/** An `@media` block, with at most one level of rules nested inside it. */
+const MEDIA_BLOCK_RE = /@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g
+
 function collectDeclarations(css: string, scope: VarScope): void {
   CUSTOM_PROPERTY_RE.lastIndex = 0
   let match: RegExpExecArray | null
@@ -282,7 +289,9 @@ export function resolveCssColors(svg: string, colors: DiagramColors): string {
   // anything, so a declaration can be referenced from earlier in the text.
   for (const block of svg.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) {
     const css = block[1]
-    if (css !== undefined) collectDeclarations(css, scope)
+    if (css !== undefined) {
+      collectDeclarations(css.replace(MEDIA_BLOCK_RE, ''), scope)
+    }
   }
   for (const attr of svg.matchAll(/\sstyle=("[^"]*"|'[^']*')/g)) {
     const quoted = attr[1]
