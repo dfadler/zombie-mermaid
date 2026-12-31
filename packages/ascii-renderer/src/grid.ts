@@ -3495,29 +3495,24 @@ export function createMapping(graph: AsciiGraph): void {
   // common flow-side stub — see cluster-boundary.ts. Needs the lane tags
   // above (parallel-lane edges keep lane routing) and the final node
   // placement, and runs before any edge is routed.
-  planClusterFans(graph)
+  planClusterFans(graph, hints)
   planClusterExits(graph)
 
   // Analyze edges for bundling (parallel links like A & B --> C)
   // This groups edges that share sources or targets for cleaner visualization
   graph.bundles = analyzeEdgeBundles(graph)
   growBundledFaces(graph)
-  // A bundle's trunk and branches are drawn from grid cells (draw-bundles.ts),
-  // so a node on one keeps its grid cell.
-  // ponytail: no drawn offset for a bundled node; honour it in draw-bundles.ts to lift this.
-  for (const bundle of graph.bundles)
-    for (const node of [
-      bundle.sharedNode,
-      ...bundle.edges.flatMap((e) => [e.from, e.to]),
-    ]) {
-      if (node.drawOffset === undefined) continue
-      delete node.drawOffset
-      // An exit planned to drop beside this node's moved box (#3373) has no
-      // room beside it now: it is routed like any other edge.
-      for (const edge of graph.edges)
-        if (edge.clusterFan?.stair?.far && edge.clusterFan.target === node)
-          delete edge.clusterFan
-    }
+  // A fan's exit planned to drop beside its target (#3373) ends on a port of
+  // its own; where its own target is on a bundle, which is drawn outside the
+  // port plan and would share its arrowhead, it is routed like any other edge.
+  for (const edge of graph.edges)
+    if (
+      edge.clusterFan?.stair?.far &&
+      graph.bundles.some((b) =>
+        b.edges.some((e) => [e.from, e.to].includes(edge.to)),
+      )
+    )
+      delete edge.clusterFan
 
   // Route bundled edges through junction points
   processBundles(graph)

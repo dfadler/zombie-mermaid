@@ -154,11 +154,22 @@ describe('the far exit keeps clear of what is drawn beside the target (review of
     expect(lines.some((l) => /│ Long target label │ +│/.test(l))).toBe(true)
   })
 
-  it('a target that loses its offset to a bundle gives the exit back to ordinary routing', () => {
+  it('an exit whose own target is on a bundle is given back to ordinary routing', () => {
     const lines = draw(`${SIBLINGS}  T --> U\n  T --> V`)
     // No stroke against the target's wall.
     expect(lines.join('\n')).not.toMatch(/││/)
     expect(lines.some((l) => /│ +T +│ {2,}│/.test(l))).toBe(true)
+  })
+
+  it('an exit whose own target starts a bundle is given back to ordinary routing', () => {
+    const lines = draw(`${SIBLINGS}  T --> U\n  U --> X\n  U --> Y`)
+    const text = lines.join('\n')
+    expect(text).toMatch(/│ +X +│/)
+    expect(text).toMatch(/│ +Y +│/)
+    // Three ports for the siblings; the exit shares a stub again.
+    expect(
+      Math.max(...lines.map((l) => (l.match(/┬/g) ?? []).length)),
+    ).toBeLessThan(4)
   })
 
   it('another node where the drop would be drawn keeps the former drawing', () => {
@@ -171,9 +182,10 @@ describe('the far exit keeps clear of what is drawn beside the target (review of
     expect(lines[row + 2]!.slice(at, at + 5)).toMatch(/└─[─┬]─┘/)
   })
 
-  it('a target with a self-loop is not drawn off its cell: the hook is whole', () => {
+  it('a target with a self-loop: the hook moves with the box and is whole', () => {
     const text = draw(`${SIBLINGS}  T --> U\n  T --> T`).join('\n')
-    expect(text).toMatch(/└►│/)
+    expect(text).toMatch(/┌─+┤ +│/)
+    expect(text).toMatch(/└─+►│/)
     expect(text).not.toMatch(/[+]/)
   })
 })
