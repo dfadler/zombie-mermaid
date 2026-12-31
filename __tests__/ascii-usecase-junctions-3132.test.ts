@@ -28,7 +28,12 @@ describe('use case ASCII junctions (#3132)', () => {
   it.each(['LR', 'RL'])('joins a dotted note to a solid tee (%s)', (dir) => {
     const out = render(FAN(dir))
     expect(violations(out)).toEqual([])
-    expect(out).toContain('┼')
+    // #3291: the actor's edge and the note's line end on cells of their own,
+    // the actor's above the note's as mermaid@12.3.0 has them (y 187, 207).
+    const rows = out.split('\n')
+    const head = rows.findIndex((r) => /[►◄]/.test(r) && /[├┤]/.test(r))
+    expect(head).toBeGreaterThanOrEqual(0)
+    expect(rows[head + 2]).toMatch(/┄[├┤]|[├┤]┄/)
   })
 
   it.each([

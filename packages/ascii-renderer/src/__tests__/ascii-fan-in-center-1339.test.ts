@@ -179,10 +179,13 @@ describe('LR centered fan-in routing', () => {
     expect(text).toMatch(/└───┤ B │/)
   })
 
-  it('routes a middle parent straight through the trunk', () => {
+  // #3291: mermaid@12.3.0 ends the three on C's left face at y 117, 124 and
+  // 131, so the middle parent's stroke no longer crosses a shared trunk.
+  it('routes a middle parent straight in, between the two bent strokes', () => {
     const text = render('graph LR\nA & B & D --> C').join('\n')
-    expect(text).toContain('─┼─►│ C │')
-    expect(text.match(/►/g)).toHaveLength(1)
+    expect(text).toContain('│ B ├────►│ C │')
+    expect(text).not.toContain('┼')
+    expect(text.match(/►/g)).toHaveLength(3)
   })
 
   it('lands each TD fan-in edge on a cell of its own (#2678)', () => {

@@ -449,7 +449,9 @@ export function bentSideFanIns(
   const at = requireGridCoord(node)
   const frame = getNodeSubgraph(graph, node)
   const sources = new Set<AsciiNode>()
+  const columns = new Set<number>()
   let above = 0
+  let straight = 0
   for (const e of graph.edges) {
     if (e.to !== node || e.from === node) continue
     const from = requireGridCoord(e.from)
@@ -458,19 +460,36 @@ export function bentSideFanIns(
       e.text.length > 0 ||
       e.clusterSource ||
       e.clusterTarget ||
-      from.y === at.y ||
       sources.has(e.from) ||
       // A leg that crosses a frame wall is not moved (`landFanIn`).
       getNodeSubgraph(graph, e.from) !== frame
     )
       return none
+    // A source on the node's own row is the one straight stroke between the
+    // bent ones (#3291). One with a node between them is a bypass, which runs
+    // under the row (#2043, #2044) and is not spread.
+    if (
+      from.y === at.y &&
+      (straight > 0 ||
+        graph.nodes.some((n) => {
+          const c = requireGridCoord(n)
+          return c.y === at.y && c.x > from.x && c.x < at.x
+        }))
+    )
+      return none
     sources.add(e.from)
+    columns.add(from.x)
     if (from.y < at.y) above++
+    else if (from.y === at.y) straight++
   }
   const strokes = sources.size
-  return strokes < 3
+  // With a straight stroke the bent ones are spread only when each has a leg
+  // in the gap before the node, which a source in a nearer column has not (it
+  // comes in by an elbow `landFanIn` leaves alone): then the face keeps its
+  // size instead of growing for strokes that stay on one trunk.
+  return strokes < 3 || (straight > 0 && columns.size > 1)
     ? none
-    : { strokes, legs: Math.max(above, strokes - above) }
+    : { strokes, legs: Math.max(above, strokes - above - straight) }
 }
 
 /** A group of 3+ parallel edges `spreadsOnFaces` can draw side by side. */

@@ -65,9 +65,11 @@ describe('unlabelled fan-in into a side face takes a cell per edge (#3274)', () 
 })
 
 describe('groups the spread leaves alone (#3274)', () => {
-  it('a straight edge among them keeps the shared trunk', () => {
+  // #3291: a straight edge among bent ones is spread with them, as
+  // mermaid@12.3.0 ends them (y 117, 124, 131 on C's left face).
+  it('a straight edge among them takes the middle cell, a cell each', () => {
     const out = render('graph LR\nA & B & D --> C').join('\n')
-    expect(out.match(/►/g)).toHaveLength(1)
+    expect(out.match(/►/g)).toHaveLength(3)
   })
 
   it('a bypass joined by a straight edge keeps one trunk (B over C is not derived)', () => {
