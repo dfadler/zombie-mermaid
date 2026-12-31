@@ -219,8 +219,7 @@ export function followOffsets(
       )
       if (!aligned && !joined) continue
       // As far as the nodes beside it allow: a frame it is in moves with it.
-      const by = offsetWithin(graph, node, target.drawOffset!)
-      if (by !== 0) node.drawOffset = by
+      node.drawOffset = offsetWithin(graph, node, target.drawOffset!)
     }
   }
 }

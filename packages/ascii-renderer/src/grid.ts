@@ -3086,10 +3086,7 @@ function settleOffsets(graph: AsciiGraph, refresh: () => void): void {
       graph.nodes.filter((n) => n.drawOffset && strokeOnBox(graph, n)),
     )
     if (hit.length === 0) return
-    for (const node of hit) {
-      node.drawOffset! -= Math.sign(node.drawOffset!)
-      if (node.drawOffset === 0) delete node.drawOffset
-    }
+    for (const node of hit) node.drawOffset! -= Math.sign(node.drawOffset!)
     refresh()
   }
 }
