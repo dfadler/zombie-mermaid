@@ -170,6 +170,25 @@ describe('a label mermaid lays out in a gap between node layers sits in that gap
     expect(none).not.toEqual(draw(end('LR'), true))
   })
 
+  // mermaid@12.3.0 has `いいえ` at x 507, just outside the frame's wall (476).
+  // The column past `ログイン` holds that wall, so the label keeps its place.
+  it("a gap after a node in a frame holds the frame's wall: the label is not moved onto it", () => {
+    const src = `flowchart LR
+  subgraph 前端
+    A[用户] -->|请求| B[ログイン]
+  end
+  B -->|확인| C{결정}
+  C -->|はい| D[完了]
+  C -->|いいえ| A
+`
+    expect(
+      hintsOf(src).find((h) => h.from === 'C' && h.to === 'A')!.labelAfter,
+    ).toBe('B')
+    const rows = draw(src, true)
+    expect(rows.at(-1)).toMatch(/^└─+┴─+┴─+┘$/)
+    expect(rows.join('\n').split('いいえ')).toHaveLength(2)
+  })
+
   it('without a provider nothing moves', () => {
     const rows = draw(end('LR'), false)
     expect(rows.at(-1)).toBe('  └────────lab────────┘')

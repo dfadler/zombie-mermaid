@@ -4758,7 +4758,12 @@ function gapStretch(
   lenLabel: number,
 ): [GridCoord, GridCoord] | undefined {
   const after = graph.edgeHints?.get(edge)?.labelAfter
-  const node = graph.nodes.find((n) => n.name === after && n.gridCoord)
+  // Ponytail: not after a node in a frame: the column past it holds the
+  // frame's wall, and mermaid has the label outside the wall. Lift when the
+  // gap past the wall can be named.
+  const node = graph.nodes.find(
+    (n) => n.name === after && n.gridCoord && !getNodeSubgraph(graph, n),
+  )
   const y = line[0].y
   const lo = Math.min(line[0].x, line[1].x)
   const hi = Math.max(line[0].x, line[1].x)

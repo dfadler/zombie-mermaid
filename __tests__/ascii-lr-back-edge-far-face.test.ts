@@ -44,13 +44,15 @@ describe('back edge into the far face (LR/RL)', () => {
       colorMode: 'none',
       layoutHints: true,
     })
+    // `done` and `max_retries` sit in the gap `success` is in: mermaid@12.3.0 has
+    // the three at x 594, between `Connecting` and `Connected` (#3360).
     expect(trimmed(text)).toEqual([
       '                                                                                        ╭───────────────╮',
       '                                                                                ┌───────┤               │',
       '                   ┌───►◉                                                       │       │ Disconnecting │',
       '                   │                                                      ┌─────┼close─►│               │',
       '     ╭────────╮    │                                                      │     │       ╰───────────────╯',
-      '     │        │◄───┼───────────────────────────done───────────────────────┼─────┘',
+      '     │        │◄───┼───────────────────────────────done───────────────────┼─────┘',
       '     │        ├────┘                                                      │',
       '●───►│ Closed ├─────┐                                                     │',
       '     │        │◄──┐ │                                                     │',
@@ -62,7 +64,7 @@ describe('back edge into the far face (LR/RL)', () => {
       '                │                ╰────────────╯             ╰───────────╯ │           │ ╭───────────────╮',
       '                │                                                         │           └►│               │',
       '                │                                                         └───success───┤  Reconnecting │',
-      '                └──────────────────────────────max_retries──────────────────────────────┤               │',
+      '                └───────────────────────────────max_retries─────────────────────────────┤               │',
       '                                                                                        ╰───────────────╯',
     ])
   })
