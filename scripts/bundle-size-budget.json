@@ -2,8 +2,8 @@
   "unit": "gzip-bytes",
   "failAbovePct": 10,
   "budgets": {
-    "dist/index.js": 2256,
-    "dist/index.cjs": 1961,
+    "dist/index.js": 2629,
+    "dist/index.cjs": 2306,
     "dist/ascii.js": 705,
     "dist/ascii.cjs": 705,
     "dist/mcp.js": 2158,

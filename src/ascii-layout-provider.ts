@@ -44,6 +44,8 @@ interface Path {
   bendPoints?: { x: number; y: number }[]
   /** `AsciiEdgeHint.labelOver`; read along x, so kept for a horizontal flow only. */
   labelOver?: string
+  /** `AsciiEdgeHint.labelAfter`, horizontal flows only as well. */
+  labelAfter?: string
 }
 
 /** Centres closer than this on the flow axis share a layer (the topology check uses the same 20 px). */
@@ -258,6 +260,7 @@ export function buildHints(
       // a labelled edge's bump is drawn from them too (#3362).
       ...(steps.length === 0 ? {} : { steps }),
       ...(horizontal && r.p.labelOver ? { labelOver: r.p.labelOver } : {}),
+      ...(horizontal && r.p.labelAfter ? { labelAfter: r.p.labelAfter } : {}),
     })
   })
   return { nodes, edges }
@@ -298,6 +301,34 @@ function hasClusterFan(graph: MermaidGraph): boolean {
   return [...counts.values()].some((n) => n >= 3)
 }
 
+/**
+ * `labelOver`, or `labelAfter` for a label in a gap between node layers (x
+ * grows against the flow when `rl`). `labelAfter` only for an edge with a node
+ * layer between its ends in this layout: between neighbouring layers the gap is
+ * the whole run and the label is centred on it already.
+ */
+function labelLayer(
+  nodes: { id: string; x: number; width: number }[],
+  edge: { source: string; target: string; labelPosition?: { x: number } },
+  rl: boolean,
+): Pick<Path, 'labelOver' | 'labelAfter'> {
+  const p = edge.labelPosition
+  if (!p) return {}
+  const over = nodes.find((n) => n.x <= p.x && p.x <= n.x + n.width)
+  if (over) return { labelOver: over.id }
+  const ends = nodes.filter((n) => n.id === edge.source || n.id === edge.target)
+  const from = Math.min(...ends.map((n) => n.x + n.width))
+  const to = Math.max(...ends.map((n) => n.x))
+  if (!nodes.some((n) => n.x >= from && n.x + n.width <= to)) return {}
+  // Distance from the label back to each node's far edge, along the flow.
+  const back = (n: { x: number; width: number }): number =>
+    rl ? n.x - p.x : p.x - n.x - n.width
+  const before = nodes.filter((n) => back(n) > 0)
+  return {
+    labelAfter: before.reduce((a, b) => (back(b) < back(a) ? b : a)).id,
+  }
+}
+
 export const asciiLayoutProvider: AsciiLayoutProvider = {
   graph: (graph) =>
     attempt(() => {
@@ -323,6 +354,7 @@ export const asciiLayoutProvider: AsciiLayoutProvider = {
       const pos = hasClusterFan(graph)
         ? real
         : layoutFlowchartSync(graph, { legacyNodeSizes: true })
+      const rl = graph.direction === 'RL'
       return buildHints(
         pos.nodes.map((n) => ({
           id: n.id,
@@ -339,12 +371,10 @@ export const asciiLayoutProvider: AsciiLayoutProvider = {
           // Same graph, same edge order in both layouts.
           bendPoints: real.edges[i]?.points,
           // The node whose extent along x holds the label's centre in mermaid's
-          // own layout: the label is in that node's layer (#3317).
-          labelOver: ((p) =>
-            p &&
-            real.nodes.find((n) => n.x <= p.x && p.x <= n.x + n.width)?.id)(
-            real.edges[i]?.labelPosition,
-          ),
+          // own layout: the label is in that node's layer (#3317). Failing one,
+          // the label is in a gap, and the nearest node on the source side of
+          // it names the gap (#3360).
+          ...(real.edges[i] && labelLayer(real.nodes, real.edges[i], rl)),
         })),
         graph.direction,
         pos.groups.map((g) => ({

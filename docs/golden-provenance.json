@@ -634,6 +634,16 @@
     },
     {
       "paths": [
+        "__tests__/__snapshots__/ascii-label-in-gap-layer-3360.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-label-in-gap-layer-3360.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "mermaid 12.3.0 has lab at x 211, the x of the label x, between A and B (A -->|x| B --> C plus A -->|lab| C), and at x 403, the x of y, for A --> B -->|y| C --> D --> E plus A -->|lab| E; the provider ASCII snapshots have lab in that gap, checked by the test: centred under y in the second, and past the run's corner in the first, about three cells right of x, because the grid draws that corner at the gap column's centre where mermaid has it a quarter of the way in; the ASCII snapshots without a provider and the SVG snapshots pin this renderer's output only"
+    },
+    {
+      "paths": [
         "__tests__/__snapshots__/ascii-decision-pair-three-edges.test.ts.snap"
       ],
       "class": "b",

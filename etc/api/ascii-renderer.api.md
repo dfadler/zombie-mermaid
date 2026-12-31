@@ -26,6 +26,7 @@ export interface AsciiEdgeHint {
     // (undocumented)
     from: string;
     index: number;
+    labelAfter?: string;
     labelOver?: string;
     // (undocumented)
     start: AsciiEdgeEndHint;
