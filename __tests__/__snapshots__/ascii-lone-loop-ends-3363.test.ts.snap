@@ -63,8 +63,8 @@ exports[`a lone self-loop ends on its node’s face (#3363) > BT: snapshots SVG 
 `;
 
 exports[`a lone self-loop ends on its node’s face (#3363) > LR: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"
- ┌VES┐
+"  VES
+ ┌───┐
  │   │
 ┌┴───┴┐
 │     │
@@ -74,8 +74,8 @@ exports[`a lone self-loop ends on its node’s face (#3363) > LR: snapshots SVG 
 `;
 
 exports[`a lone self-loop ends on its node’s face (#3363) > LR: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
-"
- ┌VES┐
+"  VES
+ ┌───┐
  │   │
 ┌┴───┴┐
 │     │
@@ -131,8 +131,8 @@ exports[`a lone self-loop ends on its node’s face (#3363) > LR: snapshots SVG 
 `;
 
 exports[`a lone self-loop ends on its node’s face (#3363) > RL: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"
- ┌VES┐
+"  VES
+ ┌───┐
  │   │
 ┌┴───┴┐
 │     │
@@ -142,8 +142,8 @@ exports[`a lone self-loop ends on its node’s face (#3363) > RL: snapshots SVG 
 `;
 
 exports[`a lone self-loop ends on its node’s face (#3363) > RL: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
-"
- ┌VES┐
+"  VES
+ ┌───┐
  │   │
 ┌┴───┴┐
 │     │

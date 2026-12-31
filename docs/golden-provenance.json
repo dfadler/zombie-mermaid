@@ -544,6 +544,16 @@
     },
     {
       "paths": [
+        "__tests__/__snapshots__/ascii-top-hook-label-3365.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-top-hook-label-3365.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "a lone top hook's label is on the row above its run, centred on it, as mermaid draws it (LR hook [67,60] [67,40] [109,40] [109,60], label centred at (84, 20)); the node box is as wide as the label, which mermaid's is not; the SVG snapshots only pin this renderer's output"
+    },
+    {
+      "paths": [
         "__tests__/__snapshots__/ascii-bare-loop-hook-3364.test.ts.snap"
       ],
       "class": "b",
