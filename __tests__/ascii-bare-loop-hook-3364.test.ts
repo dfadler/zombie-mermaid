@@ -16,7 +16,8 @@
  * uses, also where another node's box includes the grid line beside that face
  * (a node centred between two neighbours is half a node off their rows). The
  * loop keeps the grid's own route only where an edge has no way but through the
- * hook's cells, or labelled nested hooks would widen that other box.
+ * hook's cells, labelled nested hooks would widen that other box, or a
+ * decision would be widened round an arrowhead on its side.
  * Not checked on GitHub / mermaid.live.
  */
 import { describe, expect, it } from 'vitest'
@@ -56,6 +57,9 @@ const WIDENS =
 
 const ROUND =
   'flowchart TD\n  n0["u2T"]\n  n1("OR4")\n  n2{"qUO4W57Z"}\n  n3["ny5Om0g9"]\n  n4(["jYc25"])\n  n0 -->|gAQ80| n4\n  n3 -.-> n4\n  n4 --- n4\n'
+
+const BULGE =
+  'flowchart TD\n  n0["z"]\n  n1{"c8d"}\n  n2{"3P"}\n  n1 -->|Q992D| n2\n  n2 -.->|lI| n2\n  n0 -->|m6iWfmXd| n2\n'
 
 describe('bare package: a self-loop is mermaid’s hook (#3364)', () => {
   it.each(['TD', 'BT'])('%s: a hook on the left face', (dir) => {
@@ -240,6 +244,16 @@ describe('bare package: a self-loop is mermaid’s hook (#3364)', () => {
     expect(rows.slice(-12, -10)).toEqual(['┌─────┤   │', '│     │   │'])
   })
 
+  it('a decision whose hook would push an arrowhead inside its outline keeps the grid’s loop', () => {
+    const rows = draw(BULGE)
+    expect(rows.join('\n')).not.toMatch(/◄──┘>/)
+    expect(rows.slice(-3)).toEqual([
+      '             ╲╱     ┆',
+      '              ▲     ┆',
+      '              └┄lI┄┄┘',
+    ])
+  })
+
   it('labelled nested hooks that would widen another node’s box keep the grid’s loop', () => {
     // `n0` stands in `n1`'s rows and `n2`'s box spans the column between: the
     // nest needs 3 + 8 cells a hook there.
@@ -275,6 +289,7 @@ describe('bare package: a self-loop is mermaid’s hook (#3364)', () => {
     ['through the node TD', THROUGH],
     ['would widen TD', WIDENS],
     ['round the hook TD', ROUND],
+    ['widened decision TD', BULGE],
   ])('%s: snapshots SVG and ASCII (grid and ELK hints)', (_n, src) => {
     expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
     expect(draw(src, false).join('\n')).toMatchSnapshot('ascii-grid')

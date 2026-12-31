@@ -21,6 +21,7 @@ import {
   dirEquals,
   gridKey,
   Left,
+  Right,
   Up,
   paddingOffset,
   requireGridCoord,
@@ -334,8 +335,35 @@ function noteRejectedHooks(graph: AsciiGraph): void {
           run.slice(1, -1).some((c) => isCellInNodeBlock(loop.from, c)))
       )
     })
-    if (crossed) graph.hookRejected.add(loop.from.name)
+    // A diamond widened past its own size (by the label of an edge turned away
+    // from the hooked face) takes an arrowhead on its side inside its outline.
+    const bulged =
+      face === 'L' &&
+      loop.from.shape === 'diamond' &&
+      graph.edges.some(
+        (e) =>
+          e.from !== e.to &&
+          e.to === loop.from &&
+          e.hasArrowEnd &&
+          (dirEquals(e.endDir, Left) || dirEquals(e.endDir, Right)),
+      ) &&
+      blockWidth(graph, loop.from) > naturalWidth(graph, loop.from)
+    if (crossed || bulged) graph.hookRejected.add(loop.from.name)
   }
+}
+
+/** Cells across the three grid columns `node` is drawn in. */
+function blockWidth(graph: AsciiGraph, node: AsciiNode): number {
+  const { x } = requireGridCoord(node)
+  return [0, 1, 2].reduce((sum, i) => sum + graph.columnWidth.get(x + i)!, 0)
+}
+
+/** Cells `node`'s own shape and label ask for across. */
+function naturalWidth(graph: AsciiGraph, node: AsciiNode): number {
+  return getShapeDimensions(node.shape, node.displayLabel, {
+    useAscii: graph.config.useAscii,
+    padding: graph.config.boxBorderPadding,
+  }).gridColumns.reduce((a, b) => a + b, 0)
 }
 
 /** The two cells beside `node` that a hook on `face` turns in. */
@@ -3709,7 +3737,6 @@ export function createMapping(graph: AsciiGraph): void {
   }
 
   noteRejectedFaceLanes(graph)
-  noteRejectedHooks(graph)
   graph.wantsTopMargin = graph.edges.some((e) => e.loopTopWanted)
   graph.wantsLeftMargin = graph.edges.some((e) => e.loopLeftWanted)
 
@@ -3738,6 +3765,8 @@ export function createMapping(graph: AsciiGraph): void {
   // already holds (#1347).
   const labelContext = createLabelContext(graph)
   for (const edge of graph.edges) determineLabelLine(graph, edge, labelContext)
+  // After the labels: one of them may be what widens a hooked node.
+  noteRejectedHooks(graph)
 
   // #3269: a decision with column strokes gives each stroke of its lower half
   // a cell of its own (`spreadDiamondFaces`, port-offsets.ts). A vertex two
