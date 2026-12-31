@@ -3093,17 +3093,20 @@ function settleOffsets(graph: AsciiGraph, refresh: () => void): void {
     const hit = onStroke()
     if (hit.length === 0) return
     for (const node of hit) {
-      const c = requireGridCoord(node)
-      const gutter = node.drawOffset! > 0 ? c.x + 3 : c.x - 1
-      graph.columnWidth.set(gutter, (graph.columnWidth.get(gutter) ?? 0) + 1)
+      // The gutter on the side the box moved to: one column before its cell, or
+      // one past it. It has a width, the box having moved into it.
+      const gutter =
+        requireGridCoord(node).x + 1 + 2 * Math.sign(node.drawOffset!)
+      graph.columnWidth.set(gutter, graph.columnWidth.get(gutter)! + 1)
     }
     refresh()
   }
   // A stroke the gutter's width does not move the box off (none is known): the
   // box goes back on its cell rather than stand on it.
-  /* v8 ignore next 2 */
+  /* v8 ignore start */
   for (const node of onStroke()) delete node.drawOffset
   refresh()
+  /* v8 ignore stop */
 }
 
 /** Where a node's box is drawn: its grid cell, plus the columns a fan gave its target (#3372). */
