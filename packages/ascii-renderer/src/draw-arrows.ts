@@ -282,7 +282,8 @@ function clusterWallStart(
   const sg = edge.clusterSource
   if (!sg) return undefined
   if (graph.clusterExitPlans?.get(sg)?.edges.has(edge) !== true) {
-    return unplannedWallStart(graph, edge, sg)
+    const at = unplannedWallStart(graph, edge, sg)
+    return at && { x: at.x + ownExitColumn(graph, edge, at), y: at.y }
   }
   // An engaged exit's path is the stub then the outside leg: >= 2 points.
   const start = gridToDrawingCoord(graph, edge.path[0]!)
@@ -290,6 +291,41 @@ function clusterWallStart(
   return graph.config.graphDirection === 'LR'
     ? { x: sg.maxX, y: landing ?? start.y }
     : { x: landing ?? start.x, y: sg.maxY }
+}
+
+/** Columns between an exit and the member's edge it would leave beside. */
+const OWN_EXIT_GAP = 2
+
+/**
+ * #3295: an exit that turns under the wall, and would leave it down the stroke
+ * of an edge of the member inside (`S --> C` beside `a --> B`), starts a port
+ * over, to the side it turns: mermaid@12.3.0 gives it a point of its own on
+ * the border. `clusterExitDrop` draws the leg from there. 0 when the two
+ * already have cells of their own, or the exit does not turn. (A horizontal
+ * flow's wall is a column right of every member's port, so none is shared.)
+ */
+function ownExitColumn(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  at: DrawingCoord,
+): number {
+  const turn = edge.path[2]
+  if (!turn) return 0
+  const column = (e: AsciiEdge): number =>
+    gridToDrawingCoord(graph, e.path[0]!).x +
+    (edgePointShifts(graph, e)?.[0]?.x ?? 0)
+  const shared = graph.edges.some(
+    (o) =>
+      o !== edge &&
+      !o.clusterSource &&
+      o.from === edge.from &&
+      o.path.length > 1 &&
+      o.path[1]!.x === edge.path[0]!.x &&
+      column(o) === at.x,
+  )
+  return shared
+    ? Math.sign(gridToDrawingCoord(graph, turn).x - at.x) * OWN_EXIT_GAP
+    : 0
 }
 
 /**
