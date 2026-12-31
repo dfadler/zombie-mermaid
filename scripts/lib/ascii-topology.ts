@@ -522,6 +522,58 @@ export const isFlowchart = (src: string): boolean =>
   /^\s*(flowchart|graph)\s/m.test(src.replace(/^---[\s\S]*?---/, '').trim())
 
 /**
+ * Real mermaid's edges with the nodes each runs between. `oracleLayout` reads
+ * them out of the edge's DOM id (`L_A_B_0`). An edge with an id of its own
+ * (`e1@-->`) has no endpoints in it, and an id whose node ids hold `_` or `-`
+ * can split in the wrong place: mermaid emits edges in source order, so such an
+ * edge takes the endpoints of the parsed edge at its position, as does any edge
+ * whose id spells that parsed edge.
+ */
+export function realEnds<T extends { id: string; from: string; to: string }>(
+  real: readonly T[],
+  parsed: readonly { source: string; target: string }[],
+): T[] {
+  return real.map((e, i) => {
+    const at = parsed[i]
+    const spelt =
+      at !== undefined &&
+      ['_', '-'].some((sep) =>
+        e.id.startsWith(`L${sep}${at.source}${sep}${at.target}${sep}`),
+      )
+    return at && (spelt || e.from === '?')
+      ? { ...e, from: at.source, to: at.target }
+      : e
+  })
+}
+
+/**
+ * Real mermaid's route for each hint, indexed by `AsciiEdgeHint.index` as
+ * `compareRealBends` reads it. A hint is paired with the real edge of the same
+ * source and target, the k-th hint of a pair with the k-th real edge of that
+ * pair, each list in its own order. Not by position: the provider lists edges
+ * in the layout's order, which puts self-loops last, and mermaid emits them in
+ * source order, so a self-loop declared first shifted every later pairing by
+ * one. A hint with no such real edge has no route (it is counted unscored).
+ */
+export function routesByHint(
+  hints: AsciiLayoutHints,
+  real: readonly { from: string; to: string; pts: [number, number][] }[],
+): ({ x: number; y: number }[] | undefined)[] {
+  const queue = new Map<string, { x: number; y: number }[][]>()
+  for (const e of real) {
+    const key = `${e.from}\0${e.to}`
+    queue.set(key, [
+      ...(queue.get(key) ?? []),
+      e.pts.map(([x, y]) => ({ x, y })),
+    ])
+  }
+  const routes: ({ x: number; y: number }[] | undefined)[] = []
+  for (const h of hints.edges)
+    routes[h.index] = queue.get(`${h.from}\0${h.to}`)?.shift()
+  return routes
+}
+
+/**
  * `compareRealBends` for one flowchart source, with the routes read from real
  * mermaid (`session`, headless Chromium). `unscored` counts hint edges real
  * has no route for, so a shortfall is visible rather than silently passing.
@@ -535,9 +587,10 @@ export async function measureRealBends(
   oracle: typeof oracleLayout = oracleLayout,
 ): Promise<Counts & { unscored: number }> {
   const { edges, direction } = readGrid(source)
-  const hints = asciiLayoutProvider.graph!(parseMermaid(source))!
+  const parsed = parseMermaid(source)
+  const hints = asciiLayoutProvider.graph!(parsed)!
   const real = await oracle(session, source, id)
-  const routes = real.edges.map((e) => e.pts.map(([x, y]) => ({ x, y })))
+  const routes = routesByHint(hints, realEnds(real.edges, parsed.edges))
   const c = compareRealBends(
     edges,
     hints,

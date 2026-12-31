@@ -162,8 +162,8 @@ export function planClusterFans(
 /**
  * How far `node`'s box may be drawn off its grid cell towards `want` columns:
  * it keeps two cells from the nearest node that shares its rows on that side.
- * ponytail: nodes only. A stroke routed later in the gutter the box moves into
- * is not seen; route-aware room would need this after routing.
+ * Strokes are routed later: `settleOffsets` (grid.ts) takes back what would put
+ * the box on one.
  */
 export function offsetWithin(
   graph: AsciiGraph,
@@ -191,8 +191,7 @@ export function offsetWithin(
 /**
  * A node straight below a fan's moved target, which the layout centres on the
  * same line (mermaid@12.3.0 keeps `T --> V` straight), is drawn off its cell by
- * as much, and so on down its column (#3372).
- * ponytail: plain nodes only; a node inside a frame keeps its cell.
+ * as much as the nodes beside it allow, and so on down its column (#3372).
  */
 export function followOffsets(
   graph: AsciiGraph,
@@ -219,9 +218,8 @@ export function followOffsets(
           e.to === node && e.from.drawOffset && e.from.gridCoord!.x === c.x,
       )
       if (!aligned && !joined) continue
-      if (graph.subgraphs.some((sg) => sg.nodes.includes(node))) continue
-      const by = offsetWithin(graph, node, target.drawOffset!)
-      if (by === target.drawOffset) node.drawOffset = by
+      // As far as the nodes beside it allow: a frame it is in moves with it.
+      node.drawOffset = offsetWithin(graph, node, target.drawOffset!)
     }
   }
 }
