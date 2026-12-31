@@ -3,7 +3,9 @@
  * ELK layout, over the gallery flowchart/state/ER samples plus the fork-fixes
  * entries (#2645). The numbers gate each ASCII placement PR (Q3).
  *
- * `bend sides (real)` is scored against mermaid@12.3.0 (needs Chromium, #3234).
+ * `bend sides (real)` and the lines after it are scored against mermaid@12.3.0
+ * itself (needs Chromium, #3234): straight or bent, faces, port order, path
+ * crossings, stacked runs and edge labels.
  * Usage: tsx scripts/ascii-topology.ts [--verbose] [--misses (list face misses)] [--bend-misses (list bend-side misses, hint and real)] [--no-hints] [--dir TD|LR|RL|BT]
  */
 import { allForkFixes } from '../demo/fork-fixes-data.ts'
@@ -17,7 +19,7 @@ import {
   isGraph,
   measureSample,
   pct,
-  realBendLine,
+  realLines,
   redirectDirection,
   scoreSubgraphLoops,
 } from './lib/ascii-topology.ts'
@@ -41,7 +43,7 @@ for (const e of list) {
   if (isExact(c)) exact++
   if (verbose || !isExact(c)) console.log(describeSample(e.title, c, verbose))
 }
-const realLine = await realBendLine(list)
+const realLine = (await realLines(list)).join('\n')
 const loops = scoreSubgraphLoops(verbose)
 loops.lines.forEach((l) => console.log(l))
 console.log(

@@ -24,6 +24,7 @@ import { renderGraphAscii } from '../../packages/ascii-renderer/src/flowchart.ts
 import type { AsciiGraph } from '../../packages/ascii-renderer/src/types.ts'
 import {
   asciiLayoutProvider,
+  buildHints,
   LAYER_TOLERANCE,
 } from '../../src/ascii-layout-provider.ts'
 import { oracleLayout } from './oracle-layout.ts'
@@ -211,7 +212,13 @@ export interface GridRender {
     bend?: number
     /** Every drawn cross-axis run in path order (`runsOf`), for the real-mermaid score. */
     runs?: Run[]
+    /** The drawn path in canvas cells, after port shifts (`drawnGeometry`). */
+    pts?: Cell[]
+    /** Set on the edges of one fan bundle: they share a trunk by design, so it is no stacked run. */
+    bundle?: string
   }[]
+  /** Edge-label rectangles on the canvas (inclusive), node labels left out. */
+  labels?: { x0: number; y0: number; x1: number; y1: number }[]
   /** Arrowhead glyphs in the drawn text. */
 }
 
@@ -282,8 +289,23 @@ export function readGrid(
         arrows: Number(e.hasArrowStart) + Number(e.hasArrowEnd),
         bend: bendOf(fromFrame(g, e, horiz), horiz),
         runs: runsOf(fromFrame(g, e, horiz), horiz),
+        pts: e.path.length > 0 ? pathToDrawing(g, e) : undefined,
+        bundle: e.bundle && `${e.bundle.type}:${e.bundle.sharedNode.name}`,
       })
     }
+    const inNode = (r: { x0: number; y0: number }): boolean =>
+      g.nodes.some(
+        (n) =>
+          n.drawingCoord &&
+          n.drawing &&
+          r.x0 >= n.drawingCoord.x &&
+          r.x0 < n.drawingCoord.x + n.drawing.length &&
+          r.y0 >= n.drawingCoord.y &&
+          r.y0 < n.drawingCoord.y + (n.drawing[0]?.length ?? 0),
+      )
+    out.labels = (g.labelRects ?? [])
+      .filter((r) => !inNode(r))
+      .map(({ x0, y0, x1, y1 }) => ({ x0, y0, x1, y1 }))
   }
   registerAsciiLayout(
     process.argv.includes('--no-hints') ? undefined : asciiLayoutProvider,
@@ -432,6 +454,19 @@ export interface Run {
   len: number
 }
 
+/** A canvas cell, or a point of mermaid's route in px. */
+export interface Cell {
+  x: number
+  y: number
+}
+
+/**
+ * A cross-axis run of mermaid's shorter than this (px) is no bend: half a cell is the
+ * least a grid can show (the provider's `MIN_FAN_RUN`). mermaid@12.3.0 draws many
+ * straight strokes with a jog of under a pixel, which read as bends without it.
+ */
+export const MIN_REAL_RUN = 8
+
 const RUN_TOLERANCE = 0.5
 
 /**
@@ -441,6 +476,8 @@ const RUN_TOLERANCE = 0.5
 export function runsOf(
   points: { x: number; y: number }[],
   horizontal: boolean,
+  /** Runs shorter than this are left out (`MIN_REAL_RUN` for mermaid's routes). */
+  minLen = 0,
 ): Run[] | undefined {
   const [m, c] = horizontal ? (['x', 'y'] as const) : (['y', 'x'] as const)
   const from = points[0]![m]
@@ -451,7 +488,7 @@ export function runsOf(
     const a = points[i - 1]!
     const b = points[i]!
     const len = Math.abs(b[c] - a[c])
-    if (Math.abs(b[m] - a[m]) < RUN_TOLERANCE && len > 0)
+    if (Math.abs(b[m] - a[m]) < RUN_TOLERANCE && len > 0 && len >= minLen)
       runs.push({
         at: Math.min(1, Math.max(0, (a[m] - from) / span)),
         len,
@@ -497,7 +534,7 @@ export function compareRealBends(
     if (i < 0) continue
     used.add(i)
     if (h.from === h.to) continue
-    const rr = real[h.index] && runsOf(real[h.index]!, horizontal)
+    const rr = real[h.index] && runsOf(real[h.index]!, horizontal, MIN_REAL_RUN)
     const dr = grid[i]!.runs
     if (!rr || !dr) continue
     const want = rr.reduce((b, x) => (x.len > b.len ? x : b)).at
@@ -573,10 +610,240 @@ export function routesByHint(
   return routes
 }
 
+/** Counts against mermaid's own layout that the hint-based `Counts` cannot give (see `compareReal`). */
+export interface RealCounts {
+  /** Non-loop edges with a route in both drawings. */
+  shapes: number
+  /** Of those, straight in both or bent in both (mermaid's runs of `MIN_REAL_RUN` or more). */
+  shapeOk: number
+  /** Edge ends whose face mermaid's route gives. */
+  realFaceEnds: number
+  realFaceOk: number
+  /** Pairs of ends on one face that mermaid puts at two positions. */
+  portPairs: number
+  /** Of those, drawn on two cells in mermaid's order. */
+  portOk: number
+  /** Pairs of drawn edges whose paths cross. */
+  crossings: number
+  /** Pairs of mermaid's routes that cross. */
+  realCrossings: number
+  /** Pairs of drawn edges, not of one bundle, that share a run of a cell or more: one hides the other. */
+  stacked: number
+  /** Edge labels drawn. */
+  labels: number
+  /** Of those, against a path corner on their row or over the strokes of two edges. */
+  labelBad: number
+}
+
+export const emptyRealCounts = (): RealCounts => ({
+  shapes: 0,
+  shapeOk: 0,
+  realFaceEnds: 0,
+  realFaceOk: 0,
+  portPairs: 0,
+  portOk: 0,
+  crossings: 0,
+  realCrossings: 0,
+  stacked: 0,
+  labels: 0,
+  labelBad: 0,
+})
+
+type Seg = { a: Cell; b: Cell }
+const segsOf = (pts: Cell[]): Seg[] =>
+  pts
+    .slice(1)
+    .map((b, i) => ({ a: pts[i]!, b }))
+    .filter((s) => s.a.x !== s.b.x || s.a.y !== s.b.y)
+
 /**
- * `compareRealBends` for one flowchart source, with the routes read from real
- * mermaid (`session`, headless Chromium). `unscored` counts hint edges real
- * has no route for, so a shortfall is visible rather than silently passing.
+ * Crossings and stacked runs of the drawn paths, as pairs of edges, from the
+ * cells the paths run through and not from the text: a crossing of two line
+ * styles is often drawn with no `┼`, and an edge under another has no glyph
+ * at all. Self-loops and the edges of one bundle are left out.
+ */
+export function drawnGeometry(edges: GridRender['edges']): {
+  crossings: number
+  stacked: number
+} {
+  let crossings = 0
+  let stacked = 0
+  const drawn = edges.filter((e) => e.pts && e.from !== e.to)
+  for (let i = 0; i < drawn.length; i++) {
+    for (let j = i + 1; j < drawn.length; j++) {
+      const [p, q] = [drawn[i]!, drawn[j]!]
+      if (p.bundle && p.bundle === q.bundle) continue
+      let cross = false
+      let over = false
+      for (const s of segsOf(p.pts!)) {
+        for (const u of segsOf(q.pts!)) {
+          const sh = s.a.y === s.b.y
+          if (sh !== (u.a.y === u.b.y)) {
+            const [h, v] = sh ? [s, u] : [u, s]
+            const x = v.a.x
+            const y = h.a.y
+            if (
+              x > Math.min(h.a.x, h.b.x) &&
+              x < Math.max(h.a.x, h.b.x) &&
+              y > Math.min(v.a.y, v.b.y) &&
+              y < Math.max(v.a.y, v.b.y)
+            )
+              cross = true
+          } else if (sh ? s.a.y === u.a.y : s.a.x === u.a.x) {
+            const k = sh ? 'x' : 'y'
+            const shared =
+              Math.min(Math.max(s.a[k], s.b[k]), Math.max(u.a[k], u.b[k])) -
+              Math.max(Math.min(s.a[k], s.b[k]), Math.min(u.a[k], u.b[k]))
+            if (shared >= 1) over = true
+          }
+        }
+      }
+      if (cross) crossings++
+      if (over) stacked++
+    }
+  }
+  return { crossings, stacked }
+}
+
+/** Pairs of mermaid's routes (px, any angle) that cross; a shared port is no crossing. */
+export function routeCrossings(routes: Cell[][]): number {
+  const side = (p: Cell, q: Cell, r: Cell): number =>
+    Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x))
+  // Each segment is shortened by a pixel at both ends, so routes that meet at a port do not count.
+  const trim = ({ a, b }: Seg): Seg => {
+    const l = Math.hypot(b.x - a.x, b.y - a.y) || 1
+    const [ux, uy] = [(b.x - a.x) / l, (b.y - a.y) / l]
+    return { a: { x: a.x + ux, y: a.y + uy }, b: { x: b.x - ux, y: b.y - uy } }
+  }
+  const hit = (s: Seg, u: Seg): boolean =>
+    side(s.a, s.b, u.a) * side(s.a, s.b, u.b) < 0 &&
+    side(u.a, u.b, s.a) * side(u.a, u.b, s.b) < 0
+  let n = 0
+  for (let i = 0; i < routes.length; i++)
+    for (let j = i + 1; j < routes.length; j++) {
+      const us = segsOf(routes[j]!).map(trim)
+      if (
+        segsOf(routes[i]!)
+          .map(trim)
+          .some((s) => us.some((u) => hit(s, u)))
+      )
+        n++
+    }
+  return n
+}
+
+/**
+ * Edge labels that touch a path corner on their own row (`lb3└`, `└call━`: no
+ * stroke cell between, #3346) or lie over the strokes of two edges. It does not
+ * see a label beside the wrong edge's stroke: a label rectangle names no edge.
+ */
+export function labelProblems(grid: GridRender): {
+  labels: number
+  labelBad: number
+} {
+  const key = (x: number, y: number): string => `${x},${y}`
+  const corners = new Set<string>()
+  const owners = new Map<string, Set<number>>()
+  grid.edges.forEach((e, i) => {
+    if (!e.pts) return
+    e.pts.slice(1, -1).forEach((p, k) => {
+      const [a, b] = [e.pts![k]!, e.pts![k + 2]!]
+      if ((a.x === p.x) !== (p.x === b.x) || (a.y === p.y) !== (p.y === b.y))
+        corners.add(key(p.x, p.y))
+    })
+    for (const { a, b } of segsOf(e.pts)) {
+      const [dx, dy] = [Math.sign(b.x - a.x), Math.sign(b.y - a.y)]
+      for (let { x, y } = a; ; x += dx, y += dy) {
+        const at = key(x, y)
+        owners.set(at, (owners.get(at) ?? new Set()).add(i))
+        if (x === b.x && y === b.y) break
+      }
+    }
+  })
+  const rects = grid.labels ?? []
+  let labelBad = 0
+  for (const r of rects) {
+    const under = new Set<number>()
+    let corner = false
+    for (let y = r.y0; y <= r.y1; y++) {
+      if (corners.has(key(r.x0 - 1, y)) || corners.has(key(r.x1 + 1, y)))
+        corner = true
+      for (let x = r.x0; x <= r.x1; x++)
+        for (const o of owners.get(key(x, y)) ?? []) under.add(o)
+    }
+    if (corner || under.size > 1) labelBad++
+  }
+  return { labels: rects.length, labelBad }
+}
+
+/**
+ * The drawn edges against mermaid's own layout, read as hints (`buildHints` on
+ * mermaid's boxes and routes, so a face and an order along it mean what they
+ * mean for the provider): straight or bent, the face of each end, and the
+ * order of the ends on a face. `grid` ends are in the drawn frame, which is
+ * mirrored along x for RL and along y for BT.
+ */
+export function compareReal(
+  grid: GridRender['edges'],
+  real: AsciiLayoutHints,
+  routes: (Cell[] | undefined)[],
+  dir: string,
+): RealCounts {
+  const c = emptyRealCounts()
+  const horizontal = dir === 'LR' || dir === 'RL'
+  const used = new Set<number>()
+  const faces = new Map<string, { order: number; at: number }[]>()
+  for (const h of real.edges) {
+    const i = grid.findIndex(
+      (g, k) => !used.has(k) && g.from === h.from && g.to === h.to,
+    )
+    if (i < 0) continue
+    used.add(i)
+    const g = grid[i]!
+    if (h.from === h.to) continue
+    const route = routes[h.index]
+    if (route) {
+      c.shapes++
+      const bent = runsOf(route, horizontal, MIN_REAL_RUN) !== undefined
+      if (bent === (g.runs !== undefined)) c.shapeOk++
+    }
+    const cells = g.path
+      ? (JSON.parse(g.path) as { start?: Cell; end?: Cell } | undefined)
+      : undefined
+    for (const [want, got, node, cell] of [
+      [h.start, g.start, h.from, cells?.start],
+      [h.end, g.end, h.to, cells?.end],
+    ] as const) {
+      c.realFaceEnds++
+      if (!got.includes(want.face)) continue
+      c.realFaceOk++
+      if (!cell) continue
+      const along = want.face === 'T' || want.face === 'B'
+      const mirrored = along ? dir === 'RL' : dir === 'BT'
+      const at = (along ? cell.x : cell.y) * (mirrored ? -1 : 1)
+      const key = `${node}|${want.face}`
+      faces.set(key, [...(faces.get(key) ?? []), { order: want.order, at }])
+    }
+  }
+  for (const ends of faces.values())
+    for (let a = 0; a < ends.length; a++)
+      for (let b = a + 1; b < ends.length; b++) {
+        if (ends[a]!.order === ends[b]!.order) continue
+        c.portPairs++
+        if (
+          Math.sign(ends[a]!.order - ends[b]!.order) ===
+          Math.sign(ends[a]!.at - ends[b]!.at)
+        )
+          c.portOk++
+      }
+  return c
+}
+
+/**
+ * Every measure against real mermaid for one flowchart source (`session`,
+ * headless Chromium): `compareRealBends`, `compareReal`, and the drawn paths'
+ * crossings against mermaid's. `unscored` counts hint edges real has no route
+ * for, so a shortfall is visible rather than silently passing.
  */
 export async function measureRealBends(
   source: string,
@@ -585,12 +852,14 @@ export async function measureRealBends(
   misses: string[] = [],
   /** Test seam: where the real routes come from. */
   oracle: typeof oracleLayout = oracleLayout,
-): Promise<Counts & { unscored: number }> {
-  const { edges, direction } = readGrid(source)
+): Promise<Counts & RealCounts & { unscored: number }> {
+  const grid = readGrid(source)
+  const { edges, direction } = grid
   const parsed = parseMermaid(source)
   const hints = asciiLayoutProvider.graph!(parsed)!
   const real = await oracle(session, source, id)
-  const routes = routesByHint(hints, realEnds(real.edges, parsed.edges))
+  const named = realEnds(real.edges, parsed.edges)
+  const routes = routesByHint(hints, named)
   const c = compareRealBends(
     edges,
     hints,
@@ -601,33 +870,63 @@ export async function measureRealBends(
   const unscored = hints.edges.filter(
     (h) => h.from !== h.to && !routes[h.index],
   ).length
-  return { ...c, unscored }
+  const path = (e: { pts: [number, number][] }): Cell[] =>
+    e.pts.map(([x, y]) => ({ x, y }))
+  // mermaid's layout in the provider's hint shape: `index` is the position in `named`.
+  const realHints = buildHints(
+    real.nodes.map((n) => ({
+      id: n.id,
+      cx: n.x,
+      cy: n.y,
+      w: n.w,
+      h: n.h,
+      diamond: parsed.nodes.get(n.id)?.shape === 'diamond',
+    })),
+    named.map((e) => ({ from: e.from, to: e.to, points: path(e) })),
+    parsed.direction,
+  )
+  return {
+    ...c,
+    ...compareReal(edges, realHints, named.map(path), direction),
+    ...drawnGeometry(edges),
+    realCrossings: routeCrossings(
+      named.filter((e) => e.from !== e.to).map(path),
+    ),
+    ...labelProblems(grid),
+    unscored,
+  }
 }
 
 export const pct = (a: number, b: number): string =>
   `${a}/${b} (${b ? ((100 * a) / b).toFixed(1) : '-'}%)`
 
 /**
- * The `bend sides (real)` gate line for flowchart `list` entries. Real mermaid
- * needs headless Chromium; without it the line says SKIPPED, it never reads as
- * a pass. `unscored` and render failures are shown on the line.
+ * The gate lines scored against real mermaid for flowchart `list` entries,
+ * `bend sides (real)` first. Real mermaid needs headless Chromium; without it
+ * the one line says SKIPPED, it never reads as a pass. `unscored` and render
+ * failures are shown on the first line.
  */
-export async function realBendLine(
+export async function realLines(
   list: { title: string; source: string }[],
   /** Test seams: how the real session starts and where its routes come from. */
   start: () => Promise<RealMermaidSession> = startRealMermaid,
   oracle: typeof oracleLayout = oracleLayout,
-): Promise<string> {
+): Promise<string[]> {
   let session: RealMermaidSession
   try {
     session = await start()
   } catch (err) {
-    return `bend sides (real) SKIPPED: headless Chromium unavailable (${String(err).split('\n')[0]}); run \`pnpm exec playwright install chromium\``
+    return [
+      `bend sides (real) SKIPPED: headless Chromium unavailable (${String(err).split('\n')[0]}); run \`pnpm exec playwright install chromium\``,
+    ]
   }
   let ok = 0
   let n = 0
   let unscored = 0
   let failed = 0
+  const t = emptyRealCounts()
+  let above = 0
+  let stackedIn = 0
   for (const [k, e] of list.filter((e) => isFlowchart(e.source)).entries()) {
     const misses: string[] = []
     try {
@@ -641,6 +940,9 @@ export async function realBendLine(
       ok += c.realBendOk
       n += c.realBends
       unscored += c.unscored
+      for (const f of Object.keys(t) as (keyof RealCounts)[]) t[f] += c[f]
+      if (c.crossings > c.realCrossings) above++
+      if (c.stacked > 0) stackedIn++
     } catch (err) {
       failed++
       console.error(
@@ -655,12 +957,25 @@ export async function realBendLine(
       console.log(l)
   }
   await session.close()
-  return (
+  return [
     `bend sides (real, mermaid@12.3.0, flowcharts, self-loops excluded) ${pct(ok, n)}` +
-    (unscored || failed
-      ? ` [UNSCORED: ${unscored} edges without a real route, ${failed} samples failed to render]`
-      : '')
-  )
+      (unscored || failed
+        ? ` [UNSCORED: ${unscored} edges without a real route, ${failed} samples failed to render]`
+        : ''),
+    `straight or bent (real, runs of ${MIN_REAL_RUN}px or more) ${pct(t.shapeOk, t.shapes)}`,
+    `edge-end faces (real) ${pct(t.realFaceOk, t.realFaceEnds)}`,
+    `port order (real, pairs of ends on one face) ${pct(t.portOk, t.portPairs)}`,
+    `path crossings (pairs of edges): drawn ${t.crossings}, mermaid ${t.realCrossings}, ${above} samples above mermaid`,
+    `stacked runs (two edges on the same cells): ${t.stacked} pairs in ${stackedIn} samples`,
+    `edge labels against a corner or over two strokes: ${t.labelBad} of ${t.labels}`,
+  ]
+}
+
+/** The `bend sides (real)` gate line alone (the first of `realLines`). */
+export async function realBendLine(
+  ...args: Parameters<typeof realLines>
+): Promise<string> {
+  return (await realLines(...args))[0]!
 }
 
 const ER_RE = /^\s*erDiagram/m

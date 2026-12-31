@@ -25,6 +25,12 @@ import {
   realEnds,
   runsOf,
   sameRun,
+  MIN_REAL_RUN,
+  compareReal,
+  drawnGeometry,
+  labelProblems,
+  realLines,
+  routeCrossings,
 } from '../scripts/lib/ascii-topology.ts'
 import type { AsciiLayoutHints } from '@zombie-mermaid/ascii-renderer'
 import type { Spot } from '../scripts/lib/ascii-topology.ts'
@@ -735,5 +741,353 @@ describe('measureRealBends directions (#3234)', () => {
       oracle,
     )
     expect(c.unscored).toBe(1)
+  })
+})
+
+describe('measures against mermaid itself (#3346, #3269)', () => {
+  const P = (...xy: [number, number][]) => xy.map(([x, y]) => ({ x, y }))
+  const edge = (
+    from: string,
+    to: string,
+    pts: ReturnType<typeof P>,
+    extra: object = {},
+  ) => ({ from, to, start: [], end: [], arrows: 1, pts, ...extra })
+  // Three strokes from a decision to one node and a self-loop: two of them leave on the same cells.
+  const STACKED =
+    'flowchart TD\n  n0{"5y4fo4"}\n  n1["VU4X4"]\n  n0 -->|1337X| n1\n  n0 -.-> n1\n  n0 -->|119| n1\n  n0 ---|A3tsB2| n0'
+  // Two crossings of mixed line styles, drawn with no `┼`.
+  const CROSSED =
+    'flowchart TD\n  n0(["Y"])\n  n1(["WA7"])\n  n2["ref"]\n  n1 ==>|O6| n0\n  n2 -.->|MKB08Y| n0\n  n0 --> n1\n  n0 ---|9B56kR8| n1\n  n1 --- n2\n  n1 --- n2\n  n0 ==>|IJaKv8| n2'
+  // #3346 case 1: `lb3└`.
+  const CORNER =
+    'flowchart TD\n  n0("ref")\n  n1("32Bc")\n  n2(["evQ37"])\n  n0 -->|t| n0\n  n2 -.->|lb3| n0\n  n0 -.-> n1\n  n2 ==> n1'
+
+  it('leaves a run under the minimum out, so a sub-pixel jog is no bend', () => {
+    const jog = P([0, 0], [0, 80], [0.3, 80], [0.3, 100])
+    expect(runsOf(jog, false)).toHaveLength(1)
+    expect(runsOf(jog, false, MIN_REAL_RUN)).toBeUndefined()
+    expect(
+      runsOf(P([0, 0], [0, 50], [8, 50], [8, 100]), false, MIN_REAL_RUN),
+    ).toHaveLength(1)
+  })
+
+  it('counts a crossing and a stacked run from the paths, not the glyphs', () => {
+    const h = edge('A', 'B', P([0, 5], [10, 5]))
+    const v = edge('C', 'D', P([5, 0], [5, 10]))
+    expect(drawnGeometry([h, v])).toEqual({ crossings: 1, stacked: 0 })
+    // A T (one path ends on the other) is no crossing.
+    expect(
+      drawnGeometry([h, edge('C', 'D', P([5, 5], [5, 10]))]).crossings,
+    ).toBe(0)
+    const over = edge('A', 'C', P([2, 5], [6, 5], [6, 9]))
+    expect(drawnGeometry([h, over])).toEqual({ crossings: 0, stacked: 1 })
+    // Stacked along a column too; end to end is not stacked.
+    expect(drawnGeometry([v, edge('E', 'F', P([5, 3], [5, 7]))]).stacked).toBe(
+      1,
+    )
+    expect(
+      drawnGeometry([h, edge('B', 'E', P([10, 5], [20, 5]))]).stacked,
+    ).toBe(0)
+  })
+
+  it('leaves out self-loops, undrawn edges and the edges of one bundle', () => {
+    const h = edge('A', 'B', P([0, 5], [10, 5]))
+    const twin = edge('C', 'B', P([2, 5], [10, 5]))
+    expect(
+      drawnGeometry([
+        { ...h, bundle: 'fan-in:B' },
+        { ...twin, bundle: 'fan-in:B' },
+      ]).stacked,
+    ).toBe(0)
+    expect(
+      drawnGeometry([
+        { ...h, bundle: 'fan-in:B' },
+        { ...twin, bundle: 'fan-in:X' },
+      ]).stacked,
+    ).toBe(1)
+    expect(drawnGeometry([h, edge('C', 'C', P([2, 5], [10, 5]))]).stacked).toBe(
+      0,
+    )
+    expect(drawnGeometry([h, { ...twin, pts: undefined }]).stacked).toBe(0)
+  })
+
+  it('reads both off real renders', () => {
+    expect(drawnGeometry(readGrid(STACKED).edges).stacked).toBe(1)
+    const crossed = readGrid(CROSSED)
+    expect(drawnGeometry(crossed.edges).crossings).toBe(2)
+  })
+
+  it('counts crossing routes of mermaid, not routes that share a port', () => {
+    const a = P([0, 0], [0, 50], [100, 50], [100, 100])
+    expect(routeCrossings([a, P([50, 0], [50, 100])])).toBe(1)
+    // Any angle: a slanted route through the run.
+    expect(routeCrossings([a, P([40, 0], [60, 100])])).toBe(1)
+    expect(routeCrossings([a, P([0, 0], [-50, 100])])).toBe(0)
+    expect(routeCrossings([a, P([200, 0], [200, 100])])).toBe(0)
+  })
+
+  it('flags a label against a corner on its row, and one over two strokes', () => {
+    expect(labelProblems(readGrid(CORNER))).toEqual({ labels: 2, labelBad: 1 })
+    expect(labelProblems(readGrid('flowchart TD\n  A -->|yes| B'))).toEqual({
+      labels: 1,
+      labelBad: 0,
+    })
+    const turn = edge('A', 'B', P([0, 0], [4, 0], [4, 5]))
+    const rect = (x0: number, x1: number, y = 0) => ({ x0, x1, y0: y, y1: y })
+    const spots = {}
+    // Left of the corner, right of it, and clear of it.
+    expect(
+      labelProblems({ spots, edges: [turn], labels: [rect(1, 3)] }).labelBad,
+    ).toBe(1)
+    expect(
+      labelProblems({ spots, edges: [turn], labels: [rect(5, 7)] }).labelBad,
+    ).toBe(1)
+    expect(
+      labelProblems({ spots, edges: [turn], labels: [rect(0, 2)] }).labelBad,
+    ).toBe(0)
+    // A straight pass-through point is no corner; a second edge under the label is a problem.
+    const line = edge('A', 'B', P([0, 0], [4, 0], [9, 0]))
+    expect(
+      labelProblems({ spots, edges: [line], labels: [rect(5, 7)] }).labelBad,
+    ).toBe(0)
+    const other = edge('C', 'D', P([6, -3], [6, 3]))
+    expect(
+      labelProblems({ spots, edges: [line, other], labels: [rect(5, 7)] }),
+    ).toEqual({ labels: 1, labelBad: 1 })
+    expect(labelProblems({ spots, edges: [] })).toEqual({
+      labels: 0,
+      labelBad: 0,
+    })
+  })
+
+  describe('compareReal', () => {
+    const end = (face: 'T' | 'B' | 'L' | 'R', order = 0) => ({ face, order })
+    const hint = (index: number, to: string, order: number) => ({
+      index,
+      from: 'A',
+      to,
+      start: end('B', order),
+      end: end('T'),
+    })
+    const drawn = (to: string, x: number, bent: boolean) => ({
+      from: 'A',
+      to,
+      start: ['B' as const],
+      end: ['T' as const],
+      arrows: 1,
+      runs: bent ? [{ at: 0.5, len: 4 }] : undefined,
+      path: JSON.stringify({ start: { x, y: 0 }, end: { x, y: 9 } }),
+    })
+    const real: AsciiLayoutHints = {
+      nodes: new Map(),
+      edges: [hint(0, 'B', 0), hint(1, 'C', 1)],
+    }
+    const straight = P([0, 0], [0, 100])
+    const bent = P([0, 0], [0, 50], [40, 50], [40, 100])
+
+    it('scores straight or bent, faces and the order of ends on a face', () => {
+      const c = compareReal(
+        [drawn('B', 3, false), drawn('C', 5, true)],
+        real,
+        [straight, bent],
+        'TD',
+      )
+      expect(c).toMatchObject({
+        shapes: 2,
+        shapeOk: 2,
+        realFaceEnds: 4,
+        realFaceOk: 4,
+        portPairs: 1,
+        portOk: 1,
+      })
+    })
+
+    it('misses a stroke drawn straight where mermaid bends, a swapped pair and a shared cell', () => {
+      const swapped = compareReal(
+        [drawn('B', 5, false), drawn('C', 3, false)],
+        real,
+        [straight, bent],
+        'TD',
+      )
+      expect(swapped).toMatchObject({ shapeOk: 1, portPairs: 1, portOk: 0 })
+      const merged = compareReal(
+        [drawn('B', 4, false), drawn('C', 4, true)],
+        real,
+        [straight, bent],
+        'TD',
+      )
+      expect(merged).toMatchObject({ shapeOk: 2, portOk: 0 })
+    })
+
+    it('reads the drawn order mirrored in RL (and along a side face in BT)', () => {
+      const cells = [drawn('B', 5, false), drawn('C', 3, true)]
+      expect(compareReal(cells, real, [straight, bent], 'RL').portOk).toBe(1)
+      expect(compareReal(cells, real, [straight, bent], 'BT').portOk).toBe(0)
+      const side: AsciiLayoutHints = {
+        nodes: new Map(),
+        edges: real.edges.map((h) => ({
+          ...h,
+          start: end('R', h.start.order),
+        })),
+      }
+      const rows = [5, 3].map((y, i) => ({
+        ...drawn(i ? 'C' : 'B', 0, false),
+        start: ['R' as const],
+        path: JSON.stringify({ start: { x: 0, y }, end: { x: 9, y } }),
+      }))
+      expect(compareReal(rows, side, [straight, bent], 'BT').portOk).toBe(1)
+      expect(compareReal(rows, side, [straight, bent], 'TD').portOk).toBe(0)
+    })
+
+    it('counts a wrong face, and skips loops, undrawn edges, missing routes and unread ends', () => {
+      const wrong = { ...drawn('B', 3, false), start: ['R' as const] }
+      const c = compareReal(
+        [wrong, { ...drawn('C', 5, true), path: undefined }],
+        {
+          nodes: new Map(),
+          edges: [
+            ...real.edges,
+            { ...hint(2, 'A', 2), from: 'A' },
+            hint(3, 'Z', 3),
+          ],
+        },
+        [straight, undefined],
+        'TD',
+      )
+      expect(c).toMatchObject({
+        shapes: 1,
+        realFaceEnds: 4,
+        realFaceOk: 3,
+        portPairs: 0,
+      })
+    })
+  })
+
+  describe('measureRealBends and realLines', () => {
+    const session = { close: async () => {} } as never
+    const src = 'flowchart TD\n  A --> B\n  A -.-> C\n  B --> D'
+    // mermaid's layout for it: B and C under A behind a Z each, D under B with a 0.3px jog.
+    const box = (id: string, x: number, y: number) => ({
+      id,
+      x,
+      y,
+      w: 60,
+      h: 40,
+      label: id,
+    })
+    const oracle = (async () => ({
+      dir: 'TD',
+      nodes: [
+        box('A', 100, 20),
+        box('B', 20, 200),
+        box('C', 180, 200),
+        box('D', 20, 380),
+      ],
+      edges: [
+        {
+          id: 'L_A_B_0',
+          from: 'A',
+          to: 'B',
+          pts: [
+            [90, 40],
+            [90, 110],
+            [20, 110],
+            [20, 180],
+          ],
+        },
+        {
+          id: 'L_A_C_0',
+          from: 'A',
+          to: 'C',
+          pts: [
+            [110, 40],
+            [110, 110],
+            [180, 110],
+            [180, 180],
+          ],
+        },
+        {
+          id: 'L_B_D_0',
+          from: 'B',
+          to: 'D',
+          pts: [
+            [20, 220],
+            [20, 330],
+            [20.3, 330],
+            [20.3, 360],
+          ],
+        },
+      ],
+    })) as never
+
+    it('scores a sub-pixel jog as a straight stroke, not as a bend', async () => {
+      const c = await measureRealBends(src, session, 'x', [], oracle)
+      expect(c).toMatchObject({
+        unscored: 0,
+        // The two Zs are scored as bends; the jog is a straight stroke, as drawn.
+        realBends: 2,
+        shapes: 3,
+        shapeOk: 3,
+        realFaceEnds: 6,
+        realFaceOk: 6,
+        portPairs: 1,
+        portOk: 1,
+        crossings: 0,
+        realCrossings: 0,
+        stacked: 0,
+        labels: 0,
+      })
+    })
+
+    it('prints the bend line first, then one line per measure', async () => {
+      const lines = await realLines(
+        [{ title: 't', source: src }],
+        async () => session,
+        oracle,
+      )
+      expect(lines).toHaveLength(7)
+      expect(lines[0]).toBe(
+        await realBendLine(
+          [{ title: 't', source: src }],
+          async () => session,
+          oracle,
+        ),
+      )
+      expect(lines[1]).toMatch(
+        /^straight or bent \(real, runs of 8px or more\) 3\/3 /,
+      )
+      expect(lines[2]).toMatch(/^edge-end faces \(real\) 6\/6 /)
+      expect(lines[3]).toMatch(/^port order .* 1\/1 /)
+      expect(lines[4]).toBe(
+        'path crossings (pairs of edges): drawn 0, mermaid 0, 0 samples above mermaid',
+      )
+      expect(lines[5]).toBe(
+        'stacked runs (two edges on the same cells): 0 pairs in 0 samples',
+      )
+      expect(lines[6]).toBe(
+        'edge labels against a corner or over two strokes: 0 of 0',
+      )
+    })
+
+    it('counts the samples above mermaid and the samples with a stacked run', async () => {
+      const none = (async () => ({ dir: 'TD', nodes: [], edges: [] })) as never
+      const lines = await realLines(
+        [
+          { title: 'crossed', source: CROSSED },
+          { title: 'stacked', source: STACKED },
+        ],
+        async () => session,
+        none,
+      )
+      expect(lines[4]).toContain('drawn 2, mermaid 0, 1 samples above mermaid')
+      expect(lines[5]).toContain('1 pairs in 1 samples')
+    })
+
+    it('is the one SKIPPED line without a session', async () => {
+      const lines = await realLines([{ title: 't', source: src }], async () => {
+        throw new Error('no chromium')
+      })
+      expect(lines).toHaveLength(1)
+    })
   })
 })
