@@ -371,8 +371,11 @@ function growBundledFaces(graph: AsciiGraph): void {
   const hints = graph.edgeHints
   if (!hints || graph.config.graphDirection === 'LR') return
   for (const node of graph.nodes) {
-    const gc = node.gridCoord
-    if (!gc || node.shape === 'diamond') continue
+    if (node.shape === 'diamond') continue
+    // Every node is placed and sized by now (`setColumnWidth`): its three
+    // columns have a width.
+    const gc = requireGridCoord(node)
+    const width = (x: number): number => graph.columnWidth.get(x)!
     for (const face of ['T', 'B'] as const) {
       const ends = graph.edges.filter((e) => {
         const h = hints.get(e)
@@ -383,14 +386,8 @@ function growBundledFaces(graph: AsciiGraph): void {
         )
       })
       if (ends.length < 4 || ends.filter((e) => e.bundle).length !== 1) continue
-      const side =
-        (graph.columnWidth.get(gc.x) ?? 0) +
-        (graph.columnWidth.get(gc.x + 2) ?? 0)
-      const want = 4 * (ends.length - 1) + 5 - side
-      graph.columnWidth.set(
-        gc.x + 1,
-        Math.max(graph.columnWidth.get(gc.x + 1) ?? 0, want),
-      )
+      const want = 4 * (ends.length - 1) + 5 - width(gc.x) - width(gc.x + 2)
+      graph.columnWidth.set(gc.x + 1, Math.max(width(gc.x + 1), want))
     }
   }
 }
