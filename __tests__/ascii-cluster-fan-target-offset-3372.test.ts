@@ -19,7 +19,7 @@ import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
 import { renderMermaidASCII } from '../packages/ascii-renderer/src/index.ts'
 import {
   followOffsets,
-  offsetWithin,
+  makeRoomFor,
 } from '../packages/ascii-renderer/src/cluster-fans.ts'
 import type { AsciiLayoutHints } from '../packages/ascii-renderer/src/layout-hints.ts'
 import type {
@@ -239,7 +239,7 @@ describe("a top-to-bottom fan's target: the limits of #3382 lifted (#3372)", () 
     expect(row[to + 2]).toBe('│')
   })
 
-  it('a box is not moved onto a stroke routed beside it, nor against it', () => {
+  it('a stroke routed beside the target: the gutter grows, the box is centred and clear of it', () => {
     // Seven siblings and two other exits move `T` three columns left; the back
     // edge `T --> Start` runs down the gutter on that side.
     const lines = draw(
@@ -249,11 +249,13 @@ describe("a top-to-bottom fan's target: the limits of #3382 lifted (#3372)", () 
       ),
     )
     const row = lines.find((l) => /│ +T +│/.test(l))!
-    // Main: `││`, the box against the stroke.
+    // A clear cell between the stroke and the box.
     expect(row).toMatch(/│ │ +T +│/)
     expect(row).not.toMatch(/││/)
-    const { heads } = target(lines, 'TD')
+    // And the box centred in full: the gutter grew to make the room.
+    const { box, heads } = target(lines, 'TD')
     expect(heads).toHaveLength(7)
+    expect(Math.abs(middle(box) - middle(heads))).toBeLessThanOrEqual(0.5)
   })
 
   it('a target with a self-loop is centred and its hook moves with it', () => {
@@ -311,29 +313,44 @@ V --> T`
     expect(draw(src).join('\n')).toContain('T2')
   })
 
-  it('offsetWithin: two cells from the nearest node in its rows, unlimited without one', () => {
+  it('makeRoomFor: the gutter grows until the box keeps two cells from the node beside it', () => {
     const node = (name: string, x: number, y: number): AsciiNode =>
       ({ name, gridCoord: { x, y } }) as AsciiNode
     const t = node('T', 4, 4)
-    const graph = {
-      nodes: [t, node('L', 0, 4), node('Above', 0, 0)],
-      // The gap column between `L` and `T` is five cells.
-      columnWidth: new Map([[3, 5]]),
-    } as unknown as AsciiGraph
-    expect(offsetWithin(graph, t, -6)).toBe(-3)
-    expect(offsetWithin(graph, t, -2)).toBe(-2)
-    // Nothing on the right, and `Above` is not in its rows.
-    expect(offsetWithin(graph, t, 6)).toBe(6)
-    expect(offsetWithin(graph, t, 0)).toBe(0)
-    // A neighbour already moved two cells this way leaves that much less.
-    graph.nodes[1]!.drawOffset = 2
-    expect(offsetWithin(graph, t, -6)).toBe(-1)
+    const left = node('L', 0, 4)
+    const setup = (): AsciiGraph =>
+      ({
+        nodes: [t, left, node('Above', 0, 0)],
+        // The gap column between `L` and `T` is five cells.
+        columnWidth: new Map([[3, 5]]),
+      }) as unknown as AsciiGraph
+    const after = (want: number, graph = setup()): (number | undefined)[] => {
+      makeRoomFor(graph, t, want)
+      return [graph.columnWidth.get(3), graph.columnWidth.get(7)]
+    }
+    // Six cells left need eight between the boxes: three more.
+    expect(after(-6)).toEqual([8, undefined])
+    // Two fit as it is.
+    expect(after(-2)).toEqual([5, undefined])
+    // Nothing on the right, and `Above` is not in its rows: nothing grows.
+    expect(after(6)).toEqual([5, undefined])
+    expect(after(0)).toEqual([5, undefined])
+    // A neighbour already moved two cells this way needs that much more.
+    left.drawOffset = 2
+    expect(after(-6)).toEqual([10, undefined])
+    delete left.drawOffset
     // A column with no width entry counts as empty.
-    graph.columnWidth.clear()
-    expect(offsetWithin(graph, t, -6)).toBe(-0)
+    const bare = setup()
+    bare.columnWidth.clear()
+    expect(after(-6, bare)).toEqual([8, undefined])
+    // On the right the gutter past the box grows.
+    const right = setup()
+    right.nodes[1] = node('R', 8, 4)
+    right.columnWidth.set(7, 5)
+    expect(after(6, right)).toEqual([5, 8])
   })
 
-  it("followOffsets: only a node on the target's line or joined to it, as far as the nodes beside it allow", () => {
+  it("followOffsets: only a node on the target's line or joined to it, with room made beside it", () => {
     const node = (name: string, x: number, y: number): AsciiNode =>
       ({ name, gridCoord: { x, y } }) as AsciiNode
     const t = { ...node('T', 4, 4), drawOffset: -4 }
@@ -356,7 +373,7 @@ V --> T`
         ['On', hint(88)],
         // 40 px off the target's line, and no edge joins it.
         ['Off', hint(128)],
-        // On the line; a node beside it leaves room for three cells.
+        // On the line; a node beside it leaves room for three of the four cells.
         ['Held', hint(88)],
         ['Beside', hint(0)],
       ]),
@@ -365,8 +382,9 @@ V --> T`
     followOffsets(graph, hints)
     expect(on.drawOffset).toBe(-4)
     expect(off.drawOffset).toBeUndefined()
-    // As far as the node beside it allows: three of the four cells.
-    expect(held.drawOffset).toBe(-3)
+    // All four cells: the gutter beside it grew by the one that was missing.
+    expect(held.drawOffset).toBe(-4)
+    expect(graph.columnWidth.get(3)).toBe(6)
     // No hints: nothing follows.
     followOffsets({ ...graph, nodes: [t, node('On2', 4, 8)] } as AsciiGraph)
   })

@@ -3110,21 +3110,39 @@ function strokeOnBox(graph: AsciiGraph, node: AsciiNode): boolean {
   })
 }
 
+/** Widenings of one gutter `settleOffsets` tries before it gives a box's offset up. */
+const SETTLE_TRIES = 16
+
 /**
  * A box drawn off its grid cell (#3372) was placed before any edge was routed,
- * by the nodes beside it alone. Now that every stroke has its drawn place, a
- * moved box that stands on one, or against one, gives up a column of its
- * offset, and again, until none does or it is back on its cell.
+ * with room made for the nodes beside it alone. Now that every stroke has its
+ * drawn place, a moved box that stands on one, or against one, gets room: the
+ * gutter it moved into grows a cell at a time (a stroke in it stays near its
+ * middle, so the box gains half of each cell) until the box is clear.
  */
 function settleOffsets(graph: AsciiGraph, refresh: () => void): void {
-  while (graph.nodes.some((n) => n.drawOffset)) {
-    const hit = withPortShifts(graph, () =>
+  const onStroke = (): AsciiNode[] =>
+    withPortShifts(graph, () =>
       graph.nodes.filter((n) => n.drawOffset && strokeOnBox(graph, n)),
     )
+  for (let tries = 0; tries < SETTLE_TRIES; tries++) {
+    const hit = onStroke()
     if (hit.length === 0) return
-    for (const node of hit) node.drawOffset! -= Math.sign(node.drawOffset!)
+    for (const node of hit) {
+      // The gutter on the side the box moved to: one column before its cell, or
+      // one past it. It has a width, the box having moved into it.
+      const gutter =
+        requireGridCoord(node).x + 1 + 2 * Math.sign(node.drawOffset!)
+      graph.columnWidth.set(gutter, graph.columnWidth.get(gutter)! + 1)
+    }
     refresh()
   }
+  // A stroke the gutter's width does not move the box off (none is known): the
+  // box goes back on its cell rather than stand on it.
+  /* v8 ignore start */
+  for (const node of onStroke()) delete node.drawOffset
+  refresh()
+  /* v8 ignore stop */
 }
 
 /** Where a node's box is drawn: its grid cell, plus the columns a fan gave its target (#3372). */
