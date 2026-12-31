@@ -330,6 +330,27 @@ describe('cluster exit siblings go round the target (#2886)', () => {
       )
     })
   }
+  // #3374: a top-to-bottom fan with wide labels steps each stroke out to its label
+  // (ascii-cluster-fan-wide-labels-3374).
+  for (const dir of ['TD', 'BT'] as const) {
+    it(`a top-to-bottom fan with wide labels, ${dir}: snapshots SVG and ASCII, with and without a provider (#3374)`, () => {
+      const src = `flowchart ${dir}
+  subgraph S [Cluster]
+    a
+  end
+  S -->|first label| T
+  S -->|second| T
+  S --> T
+  S -->|fourth| T
+  S -->|fifth one| T
+  S -->|other| U`
+      expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
+      expect(draw(src)).toMatchSnapshot('ascii-hints')
+      expect(renderMermaidASCII(src, { colorMode: 'none' })).toMatchSnapshot(
+        'ascii-bare',
+      )
+    })
+  }
   // #3247: two clusters fanning into one target between them, drawn as nested Zs
   // (ascii-cluster-fan-two-clusters-3247).
   for (const dir of ['LR', 'RL'] as const) {
