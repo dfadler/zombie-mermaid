@@ -1815,6 +1815,8 @@ interface FaceEnd {
   role: 'S' | 'E'
   /** Place in ELK's order along the face (smaller first), one cell of its own (#2645). */
   rank?: number
+  /** A bundled end: it stays on its routed cell and the others are ordered round it (#3318). */
+  held?: boolean
 }
 
 const endsOf = (e: AsciiEdge): [PortRun | undefined, 'S' | 'E'][] => [
@@ -1852,9 +1854,11 @@ function hintedFaces(graph: AsciiGraph): Map<string, FaceEnd[]> {
     const ranked = list.map((f) => {
       const h = hints.get(f.edge)
       const e = f.role === 'S' ? h?.start : h?.end
+      // #3318: a bundled end keeps its routed cell (the trunk's), and is
+      // ranked all the same: the face's other ends take ELK's order round it.
+      const held = f.edge.bundle !== undefined
       const plain =
         f.edge.from !== f.edge.to &&
-        f.edge.bundle === undefined &&
         (!f.edge.clusterSource || f.edge.hintedLane || f.edge.hintedFaces) &&
         !f.edge.clusterTarget &&
         f.edge.style !== 'invisible'
@@ -1868,9 +1872,20 @@ function hintedFaces(graph: AsciiGraph): Map<string, FaceEnd[]> {
       const back = horizontal ? a.x > b.x : a.y > b.y
       const rank = e.order * 4 + (back ? 1 : 0)
       /* v8 ignore next */
-      return { ...f, rank: flip ? -rank : rank }
+      return { ...f, rank: flip ? -rank : rank, ...(held ? { held } : {}) }
     })
     if (list.length < 2 || ranked.some((r) => r === undefined)) continue
+    // One bundled end at most (two share the trunk's cell), in a vertical
+    // flow, on a plain node, with another end to order round it.
+    const bundled = ranked.filter((r) => r!.held).length
+    if (
+      bundled > 1 ||
+      (bundled === 1 &&
+        (horizontal ||
+          list[0]!.run.node.shape === 'diamond' ||
+          list.length < 3))
+    )
+      continue
     out.set(k, ranked as FaceEnd[])
   }
   return out
@@ -1996,10 +2011,17 @@ function allocateFaces(
   // its pair a stroke spacing apart and leave no cell for a third end beside).
   const byFill = [...ranked].sort((a, b) => b[1].length - a[1].length)
   for (const [face, list] of byFill) {
-    const offs = placeFace(graph, list, [], fixed, false)
+    const trunk = list.find((f) => f.held)
+    const offs = placeFace(
+      graph,
+      list,
+      [],
+      trunk ? new Map([...fixed, [trunk.edge, 0]]) : fixed,
+      false,
+    )
     if (!offs) continue
     list.forEach((f, i) => {
-      if (!runsOf(f.edge)?.straight) return
+      if (f.held || !runsOf(f.edge)?.straight) return
       fixed.set(f.edge, offs[i]!)
       // A straight edge is one stroke: its other end moves with this one, unless
       // that face is ordered too, where `fixed` holds it to this cell.
@@ -2012,7 +2034,12 @@ function allocateFaces(
           shiftedRun,
         )
     })
-    applyOffsets(result, list, offs, shiftedRun)
+    applyOffsets(
+      result,
+      list.filter((f) => !f.held),
+      offs.filter((_, i) => !list[i]!.held),
+      shiftedRun,
+    )
     taken.add(face)
   }
   const held = new Map<string, Held[]>()

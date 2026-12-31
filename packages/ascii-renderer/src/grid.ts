@@ -360,6 +360,42 @@ function nestGutter(graph: AsciiGraph, node: AsciiNode, nest: number): number {
 }
 
 /**
+ * #3318: in a hinted vertical flow, a plain node's top or bottom face that
+ * holds a bundled end (a fan-out's trunk) and three or more other ends ELK
+ * orders along it. The trunk stays on the face's middle cell and the others
+ * take cells of their own beside it, two apart (`allocateFaces`,
+ * port-offsets.ts): as mermaid@12.3.0 spreads the ports of a face, none shared.
+ * The box grows until its face holds them on either side of the middle.
+ */
+function growBundledFaces(graph: AsciiGraph): void {
+  const hints = graph.edgeHints
+  if (!hints || graph.config.graphDirection === 'LR') return
+  for (const node of graph.nodes) {
+    if (node.shape === 'diamond') continue
+    // Every node is placed and sized by now (`setColumnWidth`): its three
+    // columns have a width.
+    const gc = requireGridCoord(node)
+    const width = (x: number): number => graph.columnWidth.get(x)!
+    for (const face of ['T', 'B'] as const) {
+      const ends = graph.edges.filter((e) => {
+        const h = hints.get(e)
+        return (
+          e.from !== e.to &&
+          ((e.from === node && h?.start.face === face) ||
+            (e.to === node && h?.end.face === face))
+        )
+      })
+      if (ends.length < 4 || ends.filter((e) => e.bundle).length !== 1) continue
+      // `hintedFaces` (port-offsets.ts) leaves a face with an invisible end on
+      // the grid's own placement: the wider box would go unused.
+      if (ends.some((e) => e.style === 'invisible')) continue
+      const want = 4 * (ends.length - 1) + 5 - width(gc.x) - width(gc.x + 2)
+      graph.columnWidth.set(gc.x + 1, Math.max(width(gc.x + 1), want))
+    }
+  }
+}
+
+/**
  * Set column widths and row heights for a node's 3x3 grid block.
  * Each node occupies 3 columns (border, content, border) and 3 rows.
  * Uses shape-aware dimensions to properly size non-rectangular shapes.
@@ -3509,6 +3545,7 @@ export function createMapping(graph: AsciiGraph): void {
   // Analyze edges for bundling (parallel links like A & B --> C)
   // This groups edges that share sources or targets for cleaner visualization
   graph.bundles = analyzeEdgeBundles(graph)
+  growBundledFaces(graph)
   // A fan's exit planned to drop beside its target (#3373) ends on a port of
   // its own; where its own target is on a bundle, which is drawn outside the
   // port plan and would share its arrowhead, it is routed like any other edge.

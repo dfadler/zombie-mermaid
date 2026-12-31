@@ -255,6 +255,10 @@ ALLOWLIST=(
   # rule is an SVG and an ASCII snapshot per case; reviewed via `git diff`
   # (`vitest -u`).
   "__tests__/ascii-duplicate-back-edges-sides-3318.test.ts"
+  # SVG + ASCII goldens for the ends of a face round a bundled end (#3318): the
+  # repo rule is an SVG and an ASCII snapshot per case; reviewed via `git diff`
+  # (`vitest -u`).
+  "__tests__/ascii-ends-round-bundled-end-3318.test.ts"
   # SVG + ASCII goldens for a decision's labels on their own runs (#3345): the
   # repo rule is an SVG and an ASCII snapshot per case; reviewed via `git diff`
   # (`vitest -u`).
