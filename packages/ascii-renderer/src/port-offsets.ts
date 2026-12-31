@@ -2809,11 +2809,41 @@ export function edgePointShifts(
   edge: AsciiEdge,
 ): DrawingCoord[] | undefined {
   const shift = portShifts(graph).get(edge)
-  return shift && pointShifts(edge, shift)
+  if (shift) return pointShifts(edge, shift)
+  return edge.from.drawOffset || edge.to.drawOffset
+    ? pointShifts(edge, { start: 0, end: 0 })
+    : undefined
+}
+
+/**
+ * The points of `edge`'s path that lie in the column of its end at a node drawn
+ * off its grid cell (`AsciiNode.drawOffset`, #3372), each with that offset: a
+ * run along the flow moves whole, a run across it gets longer or shorter. A
+ * fan's own entries are drawn at its ports and stay.
+ */
+function nodeOffsets(edge: AsciiEdge): [number, number][] {
+  const out: [number, number][] = []
+  const last = edge.path.length - 1
+  for (const [node, end, step] of [
+    [edge.from, 0, 1],
+    [edge.to, last, -1],
+  ] as const) {
+    const by = node.drawOffset
+    if (!by || (edge.clusterFan?.stair && edge.clusterFan.target === node))
+      continue
+    for (
+      let i = end;
+      i >= 0 && i <= last && edge.path[i]!.x === edge.path[end]!.x;
+      i += step
+    )
+      out.push([i, by])
+  }
+  return out
 }
 
 function pointShifts(edge: AsciiEdge, shift: PortShift): DrawingCoord[] {
   const shifts: DrawingCoord[] = edge.path.map(() => ({ x: 0, y: 0 }))
+  for (const [i, by] of nodeOffsets(edge)) shifts[i]!.x += by
   for (const [run, by] of [
     [shift.startRun, shift.start],
     [shift.endRun, shift.end],
@@ -2914,8 +2944,8 @@ function drawnPath(
   const lane = flowLanePolyline(graph, edge)
   if (lane) return lane
   const base = lineToDrawing(graph, edge.path)
-  if (!shift) return base
-  const shifts = pointShifts(edge, shift)
+  if (!shift && !edge.from.drawOffset && !edge.to.drawOffset) return base
+  const shifts = pointShifts(edge, shift ?? { start: 0, end: 0 })
   return base.map((dc, i) => ({
     x: dc.x + shifts[i]!.x,
     y: dc.y + shifts[i]!.y,
