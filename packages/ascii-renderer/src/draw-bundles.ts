@@ -8,6 +8,7 @@
 import type {
   Canvas,
   DrawingCoord,
+  GridCoord,
   Direction,
   AsciiGraph,
   AsciiNode,
@@ -45,6 +46,7 @@ function getNodeAttachmentPoint(
   graph: AsciiGraph,
   node: AsciiNode,
   dir: Direction,
+  bundle: EdgeBundle,
 ): DrawingCoord {
   // Every node reaching bundled-edge drawing has already been placed by the
   // grid layout pass (see grid.ts's createMapping) — requireGridCoord
@@ -92,9 +94,29 @@ function getNodeAttachmentPoint(
   // number of cells wide (a "half-column" centre), which put the arrowhead
   // and the junction connector a column off the stem. See issue #1914.
   if (dirEquals(dir, Up) || dirEquals(dir, Down)) {
-    point.x = gridToDrawingCoord(graph, { x: gc.x + 1, y: gc.y }).x
+    // The column as the bundle draws it (`bundleCoord`), so the stem stays straight.
+    point.x = bundleCoord(graph, bundle, { x: gc.x + 1, y: gc.y }).x
   }
   return point
+}
+
+/**
+ * A bundle path point in drawing space. A point in the middle column of one of
+ * the bundle's nodes that is drawn off its grid cell (`AsciiNode.drawOffset`,
+ * #3372) moves with that node, the shared node first: the trunk, the junction
+ * and a branch's last leg stay on their box's middle.
+ */
+function bundleCoord(
+  graph: AsciiGraph,
+  bundle: EdgeBundle,
+  gc: GridCoord,
+): DrawingCoord {
+  const dc = gridToDrawingCoord(graph, gc)
+  const node = [
+    bundle.sharedNode,
+    ...bundle.edges.flatMap((e) => [e.from, e.to]),
+  ].find((n) => n.drawOffset && n.gridCoord!.x + 1 === gc.x)
+  return node ? { x: dc.x + node.drawOffset!, y: dc.y } : dc
 }
 
 /**
@@ -130,13 +152,13 @@ export function drawBundledEdgeSegment(
   const drawingPath = pathToJunction.map((gc, idx) => {
     if (bundle.type === 'fan-in' && idx === 0) {
       // First point: use source node's actual border position
-      return getNodeAttachmentPoint(graph, edge.from, edge.startDir)
+      return getNodeAttachmentPoint(graph, edge.from, edge.startDir, bundle)
     }
     if (bundle.type === 'fan-out' && idx === pathToJunction.length - 1) {
       // Last point: use target node's actual border position
-      return getNodeAttachmentPoint(graph, edge.to, edge.endDir)
+      return getNodeAttachmentPoint(graph, edge.to, edge.endDir, bundle)
     }
-    return gridToDrawingCoord(graph, gc)
+    return bundleCoord(graph, bundle, gc)
   })
 
   // Draw line segments
@@ -156,7 +178,7 @@ export function drawBundledEdgeSegment(
   const cornersCanvas = copyCanvas(graph.canvas)
   for (let idx = 1; idx < pathToJunction.length - 1; idx++) {
     const coord = pathToJunction[idx]!
-    const dc = gridToDrawingCoord(graph, coord)
+    const dc = bundleCoord(graph, bundle, coord)
     const prevDir = determineDirection(pathToJunction[idx - 1]!, coord)
     const nextDir = determineDirection(coord, pathToJunction[idx + 1]!)
 
@@ -249,14 +271,14 @@ export function drawBundleSharedPath(
     if (bundle.type === 'fan-in' && idx === bundle.sharedPath.length - 1) {
       // Last point: use target node's actual border position (entry from above/left)
       const entryDir = graphDir === 'TD' ? Up : Left
-      return getNodeAttachmentPoint(graph, bundle.sharedNode, entryDir)
+      return getNodeAttachmentPoint(graph, bundle.sharedNode, entryDir, bundle)
     }
     if (bundle.type === 'fan-out' && idx === 0) {
       // First point: use source node's actual border position (exit going down/right)
       const exitDir = graphDir === 'TD' ? Down : Right
-      return getNodeAttachmentPoint(graph, bundle.sharedNode, exitDir)
+      return getNodeAttachmentPoint(graph, bundle.sharedNode, exitDir, bundle)
     }
-    return gridToDrawingCoord(graph, gc)
+    return bundleCoord(graph, bundle, gc)
   })
 
   // Draw line segments with appropriate offsets
@@ -286,7 +308,7 @@ export function drawBundleSharedPath(
   // Draw corners at path bends
   for (let idx = 1; idx < bundle.sharedPath.length - 1; idx++) {
     const coord = bundle.sharedPath[idx]!
-    const dc = gridToDrawingCoord(graph, coord)
+    const dc = bundleCoord(graph, bundle, coord)
     const prevDir = determineDirection(bundle.sharedPath[idx - 1]!, coord)
     const nextDir = determineDirection(coord, bundle.sharedPath[idx + 1]!)
 
@@ -347,7 +369,7 @@ export function drawBundleArrowhead(
   // sits at the last drawn point (1 char before the border).
   const graphDir = graph.config.graphDirection
   const entryDir = graphDir === 'TD' ? Up : Left
-  const dc = getNodeAttachmentPoint(graph, bundle.sharedNode, entryDir)
+  const dc = getNodeAttachmentPoint(graph, bundle.sharedNode, entryDir, bundle)
   // Offset 1 char away from the box border so arrowhead sits outside the box
   if (graphDir === 'TD') dc.y -= 1
   else dc.x -= 1
@@ -405,7 +427,7 @@ export function drawBundledEdgeArrowhead(
   // Get drawing coord 1 char outside the target node's border
   const graphDir = graph.config.graphDirection
   const entryDir = graphDir === 'TD' ? Up : Left
-  const dc = getNodeAttachmentPoint(graph, edge.to, entryDir)
+  const dc = getNodeAttachmentPoint(graph, edge.to, entryDir, edge.bundle!)
   // Offset 1 char away from the box border so arrowhead sits outside the box
   if (graphDir === 'TD') dc.y -= 1
   else dc.x -= 1
@@ -467,7 +489,7 @@ export function drawBundleArrowheadStart(
   // border itself), on the side the trunk exits from.
   const graphDir = graph.config.graphDirection
   const exitDir = graphDir === 'TD' ? Down : Right
-  const dc = getNodeAttachmentPoint(graph, bundle.sharedNode, exitDir)
+  const dc = getNodeAttachmentPoint(graph, bundle.sharedNode, exitDir, bundle)
   // Offset 1 char away from the box border so arrowhead sits outside the box
   if (graphDir === 'TD') dc.y += 1
   else dc.x += 1
@@ -512,7 +534,12 @@ export function drawBundledEdgeArrowheadStart(
 
   // Get drawing coord 1 char outside the source node's border, on the side
   // this edge actually exits from.
-  const dc = getNodeAttachmentPoint(graph, edge.from, edge.startDir)
+  const dc = getNodeAttachmentPoint(
+    graph,
+    edge.from,
+    edge.startDir,
+    edge.bundle!,
+  )
   // Offset 1 char away from the box border so arrowhead sits outside the box
   if (dirEquals(edge.startDir, Up)) dc.y -= 1
   else if (dirEquals(edge.startDir, Down)) dc.y += 1
@@ -557,7 +584,7 @@ export function drawJunctionCharacter(
 
   if (!bundle.junctionPoint) return canvas
 
-  const dc = gridToDrawingCoord(graph, bundle.junctionPoint)
+  const dc = bundleCoord(graph, bundle, bundle.junctionPoint)
   const useAscii = graph.config.useAscii
 
   // Analyze what directions actually connect to the junction
