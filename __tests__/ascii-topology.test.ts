@@ -21,6 +21,8 @@ import {
   realBendLine,
   measureRealBends,
   compareRealBends,
+  routesByHint,
+  realEnds,
   runsOf,
   sameRun,
 } from '../scripts/lib/ascii-topology.ts'
@@ -488,6 +490,95 @@ describe('compareRealBends (#3234)', () => {
     )
     expect(c.realBends).toBe(0)
   })
+
+  // Real mermaid's edges as `oracleLayout` returns them, in source order.
+  const real = (from: string, to: string, pts: ReturnType<typeof P>) => ({
+    id: `L_${from}_${to}_0`,
+    from,
+    to,
+    pts: pts.map(({ x, y }): [number, number] => [x, y]),
+  })
+
+  it('pairs a hint with the real edge of its own nodes when a self-loop is declared first', () => {
+    // `A --> A`, `A --> B`, `B --> C`: the provider lists the loop last, mermaid
+    // emits it first, so by position every route was the one before it.
+    const layoutOrder = hints(
+      hint('A', 'B', 0),
+      hint('B', 'C', 1),
+      hint('A', 'A', 2),
+    )
+    const sourceOrder = [
+      real('A', 'A', U),
+      real('A', 'B', Z(90)),
+      real('B', 'C', Z(10)),
+    ]
+    const routes = routesByHint(layoutOrder, sourceOrder)
+    expect(routes).toEqual([Z(90), Z(10), U])
+    const misses: string[] = []
+    const c = compareRealBends(
+      [grid('A', 'A', U), grid('A', 'B', Z(80)), grid('B', 'C', Z(20))],
+      layoutOrder,
+      routes,
+      true,
+      misses,
+    )
+    expect(c).toMatchObject({ realBends: 2, realBendOk: 2 })
+    expect(misses).toEqual([])
+  })
+
+  it('pairs an ordinary graph as it did by position', () => {
+    const inOrder = hints(
+      hint('A', 'B', 0),
+      hint('C', 'D', 1),
+      hint('E', 'F', 2),
+    )
+    const routes = [Z(90), Z(20), Z(50)]
+    expect(
+      routesByHint(inOrder, [
+        real('A', 'B', routes[0]!),
+        real('C', 'D', routes[1]!),
+        real('E', 'F', routes[2]!),
+      ]),
+    ).toEqual(routes)
+  })
+
+  it('pairs duplicates of one pair in order, and leaves a hint with no real edge without a route', () => {
+    const dup = hints(hint('A', 'B', 0), hint('A', 'B', 1), hint('B', 'C', 2))
+    expect(
+      routesByHint(dup, [real('A', 'B', Z(10)), real('A', 'B', Z(90))]),
+    ).toEqual([Z(10), Z(90), undefined])
+  })
+
+  it('names a real edge by the parsed edge at its position when its id does not', () => {
+    const parsed = [
+      { source: 'Producer', target: 'Broker' },
+      { source: 'a_b', target: 'c' },
+      { source: 'X', target: 'Y' },
+      { source: 'P', target: 'Q' },
+    ]
+    const ends = realEnds(
+      [
+        // An edge with an id of its own (`e1@-->`): no endpoints in it.
+        { id: 'e1', from: '?', to: '?' },
+        // A node id with `_`: the id splits in the wrong place.
+        { id: 'L_a_b_c_0', from: 'a', to: 'b_c' },
+        // An id that reads as another pair keeps what it says.
+        { id: 'L_M_N_0', from: 'M', to: 'N' },
+        // Hyphen-separated ids (older mermaid) spell the parsed edge too.
+        { id: 'L-P-Q-0', from: 'P', to: 'Q' },
+        // Past the parsed edges: as read.
+        { id: 'L_S_T_0', from: 'S', to: 'T' },
+      ],
+      parsed,
+    )
+    expect(ends.map((e) => `${e.from}>${e.to}`)).toEqual([
+      'Producer>Broker',
+      'a_b>c',
+      'M>N',
+      'P>Q',
+      'S>T',
+    ])
+  })
 })
 
 describe('realBendLine and measureRealBends (#3234)', () => {
@@ -535,6 +626,39 @@ describe('realBendLine and measureRealBends (#3234)', () => {
     expect(line).toContain('mermaid@12.3.0')
     expect(line).toMatch(/ \d\/\d \(\d+\.\d%\)$/)
     expect(line).not.toContain('UNSCORED')
+  })
+
+  it('scores a graph the same with a self-loop declared first (routes paired by edge, not position)', async () => {
+    const plain = await measureRealBends(flow, session, 'x', [], oracle)
+    // The loop comes first in mermaid, as declared; the provider lists it last.
+    const loopFirst = 'flowchart LR\n  A --> A\n  A --> B\n  A --> C\n  A --> D'
+    const withLoop = (async () => {
+      const base = await (oracle as () => Promise<{ edges: object[] }>)()
+      return {
+        ...base,
+        edges: [
+          {
+            id: 'L_A_A_0',
+            from: 'A',
+            to: 'A',
+            // A hook: its runs lie at the very start and end, on the other
+            // side of the middle from the Zs' 0.9.
+            pts: [
+              [0, 0],
+              [0, 30],
+              [10, 30],
+              [10, 0],
+            ],
+          },
+          ...base.edges,
+        ],
+      }
+    }) as never
+    const misses: string[] = []
+    const c = await measureRealBends(loopFirst, session, 'x', misses, withLoop)
+    expect(c.unscored).toBe(0)
+    expect(c.realBends).toBe(plain.realBends)
+    expect(c.realBendOk).toBe(plain.realBendOk)
   })
 
   it('shows samples that fail to render and edges without a real route', async () => {
