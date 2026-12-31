@@ -194,7 +194,10 @@ export function offsetWithin(
  * as much, and so on down its column (#3372).
  * ponytail: plain nodes only; a node inside a frame keeps its cell.
  */
-function followOffsets(graph: AsciiGraph, hints?: AsciiLayoutHints): void {
+export function followOffsets(
+  graph: AsciiGraph,
+  hints?: AsciiLayoutHints,
+): void {
   if (!hints) return
   for (const target of graph.nodes.filter((n) => n.drawOffset)) {
     const t = requireGridCoord(target)

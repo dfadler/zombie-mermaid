@@ -17,7 +17,11 @@
 import { describe, expect, it } from 'vitest'
 import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
 import { renderMermaidASCII } from '../packages/ascii-renderer/src/index.ts'
-import { offsetWithin } from '../packages/ascii-renderer/src/cluster-fans.ts'
+import {
+  followOffsets,
+  offsetWithin,
+} from '../packages/ascii-renderer/src/cluster-fans.ts'
+import type { AsciiLayoutHints } from '../packages/ascii-renderer/src/layout-hints.ts'
 import type {
   AsciiGraph,
   AsciiNode,
@@ -304,5 +308,51 @@ V --> T`
     // A column with no width entry counts as empty.
     graph.columnWidth.clear()
     expect(offsetWithin(graph, t, -6)).toBe(-0)
+  })
+
+  it("followOffsets: only a node on the target's line or joined to it, and only as far as the target", () => {
+    const node = (name: string, x: number, y: number): AsciiNode =>
+      ({ name, gridCoord: { x, y } }) as AsciiNode
+    const t = { ...node('T', 4, 4), drawOffset: -4 }
+    const [on, off, held, beside] = [
+      node('On', 4, 8),
+      node('Off', 4, 12),
+      node('Held', 4, 16),
+      node('Beside', 0, 16),
+    ]
+    const graph = {
+      nodes: [t, on, off, held, beside],
+      edges: [],
+      subgraphs: [],
+      columnWidth: new Map([[3, 5]]),
+    } as unknown as AsciiGraph
+    const hint = (cross: number) => ({ layer: 0, order: 0, cross, size: 48 })
+    const hints = {
+      nodes: new Map([
+        ['T', hint(88)],
+        ['On', hint(88)],
+        // 40 px off the target's line, and no edge joins it.
+        ['Off', hint(128)],
+        // On the line, but a node beside it leaves room for three cells only.
+        ['Held', hint(88)],
+        ['Beside', hint(0)],
+      ]),
+      edges: [],
+    } as unknown as AsciiLayoutHints
+    followOffsets(graph, hints)
+    expect(on.drawOffset).toBe(-4)
+    expect(off.drawOffset).toBeUndefined()
+    expect(held.drawOffset).toBeUndefined()
+    // No hints: nothing follows.
+    followOffsets({ ...graph, nodes: [t, node('On2', 4, 8)] } as AsciiGraph)
+  })
+
+  it('a labelled self-loop on a moved target is whole, its label on the canvas', () => {
+    const lines = draw(
+      cluster('TD', `${siblings(3)}\n  S --> U\n  T --> U\n  T -->|again| T`),
+    )
+    expect(lines.some((l) => l.includes('again'))).toBe(true)
+    expect(lines.some((l) => /─►│/.test(l))).toBe(true)
+    expect(lines.every((l) => !/^[─►]/.test(l))).toBe(true)
   })
 })
