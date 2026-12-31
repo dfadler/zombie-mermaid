@@ -236,13 +236,18 @@ const ATTRIBUTE_RE = /(\s)([\w:.-]+)(=)("[^"]*"|'[^']*')/g
  */
 const SKIP_ATTRIBUTES = new Set(['data-src'])
 
-/** An `@media` block, with at most one level of rules nested inside it. */
-const MEDIA_BLOCK_RE = /@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g
+/**
+ * An `@media` block, with at most one level of rules nested inside it. The
+ * `@` exclusions stop a match attempt at the next `@media`, so the scan stays
+ * linear on hostile input.
+ */
+const MEDIA_BLOCK_RE = /@media[^{}@]*\{(?:[^{}@]*\{[^{}]*\})*[^{}@]*\}/g
 
 function collectDeclarations(css: string, scope: VarScope): void {
+  const unconditional = css.replace(MEDIA_BLOCK_RE, '')
   CUSTOM_PROPERTY_RE.lastIndex = 0
   let match: RegExpExecArray | null
-  while ((match = CUSTOM_PROPERTY_RE.exec(css)) !== null) {
+  while ((match = CUSTOM_PROPERTY_RE.exec(unconditional)) !== null) {
     const [, name, value] = match
     if (name !== undefined && value !== undefined) {
       scope.declare(name, value.trim())
@@ -289,9 +294,7 @@ export function resolveCssColors(svg: string, colors: DiagramColors): string {
   // anything, so a declaration can be referenced from earlier in the text.
   for (const block of svg.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) {
     const css = block[1]
-    if (css !== undefined) {
-      collectDeclarations(css.replace(MEDIA_BLOCK_RE, ''), scope)
-    }
+    if (css !== undefined) collectDeclarations(css, scope)
   }
   for (const attr of svg.matchAll(/\sstyle=("[^"]*"|'[^']*')/g)) {
     const quoted = attr[1]
