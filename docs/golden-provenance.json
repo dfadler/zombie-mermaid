@@ -446,7 +446,7 @@
       "source": "this renderer's own output, accepted once when the test was written",
       "owner": "__tests__/ascii-wide-label-over-layer-3361.test.ts",
       "mermaid": "12.3.0",
-      "verdict": "mermaid 12.3.0 centres `a longer label` on `B` (label x 276 = B's x, A --> B --> C --> D plus A -->|a longer label| D); the provider ASCII snapshots (LR, RL) do too, checked by the test; mermaid draws that edge as a bump under the row where ASCII draws a straight stroke (#3362); the ASCII snapshots without a provider and the SVG snapshots pin this renderer's output only"
+      "verdict": "mermaid 12.3.0 centres `a longer label` on `B` (label x 276 = B's x, A --> B --> C --> D plus A -->|a longer label| D); the provider ASCII snapshots (LR, RL) do too, checked by the test; the edge is the bump mermaid draws under the row (#3362); the ASCII snapshots without a provider and the SVG snapshots pin this renderer's output only"
     },
     {
       "paths": ["__tests__/__snapshots__/ascii-cluster-fan-2886.test.ts.snap"],
@@ -491,6 +491,16 @@
       "owner": "__tests__/ascii-label-after-slide.test.ts",
       "mermaid": "12.3.0",
       "verdict": "mermaid 12.3.0 draws all three labels (STX, n82, C5) on three parallel edges; the ASCII snapshot draws the same three, checked by the test's contains assertions; the snapshots pin this renderer's output only"
+    },
+    {
+      "paths": [
+        "__tests__/__snapshots__/ascii-labelled-bump-3362.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-labelled-bump-3362.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "mermaid 12.3.0 routes A -->|lab| C past A --> B --> C as a bump under the row ([164,79] [184,79] [184,113] [376,113] [376,79] [396,79], lab at (276,108)); the provider ASCII snapshots (LR, RL) draw it along the ends' border row with lab on the run, checked by the test; in the nested sample n0Gd5 dips 58 px in mermaid and two rows here, while Z65r (18 px in mermaid) stays straight because the grid has one gap column for the two descents; the ASCII snapshots without a provider and the SVG snapshots pin this renderer's output only"
     },
     {
       "paths": [
@@ -541,6 +551,16 @@
       "owner": "__tests__/ascii-straight-in-fan-in-3291.test.ts",
       "mermaid": "12.3.0",
       "verdict": "A & B & D --> C (LR, RL): three ends on C's side face in mermaid's order (y 117, 124, 131), on a 5-row face where mermaid's node keeps its height; the bypass case keeps one trunk where mermaid has two ends (B above C); the SVG snapshots only pin this renderer's output"
+    },
+    {
+      "paths": [
+        "__tests__/__snapshots__/ascii-top-hook-label-3365.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-top-hook-label-3365.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "a lone top hook's label is on the row above its run, centred on it, as mermaid draws it (LR hook [67,60] [67,40] [109,40] [109,60], label centred at (84, 20)); the node box is as wide as the label, which mermaid's is not; the SVG snapshots only pin this renderer's output"
     },
     {
       "paths": [
@@ -661,6 +681,16 @@
       "owner": "__tests__/ascii-duplicate-back-edges-sides-3318.test.ts",
       "mermaid": "12.3.0",
       "verdict": "mermaid 12.3.0 draws the two duplicate back edges one each side of the node between their ends, each label mid-run on its own vertical; the provider ASCII snapshots (TD, BT, mirrored) do too, checked by the test; mermaid has no crossing under that node where ASCII has one; the other ASCII snapshots and the SVG snapshots pin this renderer's output only"
+    },
+    {
+      "paths": [
+        "__tests__/__snapshots__/ascii-decision-label-run-3345.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-decision-label-run-3345.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "mermaid 12.3.0 has each label of an edge out of a decision on a horizontal run of its own edge, between the edge's two turns; the provider LR and RL ASCII snapshots have each on a run of its own edge with a stroke cell each side, checked by the test, but draw one turn per edge where mermaid has two (the first step of `38` and `Fp` is under half a text row); the into-a-decision, TD and no-provider ASCII snapshots and the SVG snapshots pin this renderer's output only"
     }
   ]
 }

@@ -206,11 +206,11 @@ exports[`SVG straightens the jog at an edge end (#3233) > five-BT: snapshots SVG
 `;
 
 exports[`SVG straightens the jog at an edge end (#3233) > five-BT: snapshots SVG and ASCII (grid and ELK hints) > five-BT-ascii-hints 1`] = `
-"  ┌─────────────────┐     ┌───────┐
-  │                 │     │       │
-  │        T        │     │   U   │
-  │                 │     │       │
-  └─────────────────┘     └───────┘
+"┌─────────────────┐       ┌───────┐
+│                 │       │       │
+│        T        │       │   U   │
+│                 │       │       │
+└─────────────────┘       └───────┘
    ▲  ▲  ▲  ▲  ▲              ▲    
    │  │  │  │  │              │    
    │  │  │  │  └┐             │    
@@ -402,11 +402,11 @@ exports[`SVG straightens the jog at an edge end (#3233) > five-TD: snapshots SVG
    │  │  │  │  ┌┘             │    
    │  │  │  │  │              │    
    ▼  ▼  ▼  ▼  ▼              ▼    
-  ┌─────────────────┐     ┌───────┐
-  │                 │     │       │
-  │        T        │     │   U   │
-  │                 │     │       │
-  └─────────────────┘     └───────┘"
+┌─────────────────┐       ┌───────┐
+│                 │       │       │
+│        T        │       │   U   │
+│                 │       │       │
+└─────────────────┘       └───────┘"
 `;
 
 exports[`SVG straightens the jog at an edge end (#3233) > five-TD: snapshots SVG and ASCII (grid and ELK hints) > five-TD-svg 1`] = `
@@ -526,24 +526,24 @@ exports[`SVG straightens the jog at an edge end (#3233) > lanes: snapshots SVG a
 `;
 
 exports[`SVG straightens the jog at an edge end (#3233) > lanes: snapshots SVG and ASCII (grid and ELK hints) > lanes-ascii-hints 1`] = `
-"                 ┌────┐
-          ┌┄┄┄┄┄►│    │
-          ┆      │ l2 │
-          ┆    ┌─┤    │
-  ╱╲     VW 38 │ └────┘
-  ╱╲      ┆    │       
- ╱  ╲┄┄┄┄┄┘    │       
- ╱  ╲──────────┘       
-< 3D >                 
-<    >                 
- ╲  ╱──────────┐       
- ╲  ╱━━━━━┐    │ Fp    
-  ╲╱      ┃    │       
-  ╲╱      ┃    │ ┌────┐
-          ┃    └►│    │
-          ┃ Zq   │ F1 │
-          └━━━━━►│    │
-                 └────┘"
+"               ┌────┐
+         ┌┄VW┄►│    │
+         ┆     │ l2 │
+         ┆   ┌─┤    │
+  ╱╲     ┆   │ └────┘
+  ╱╲     ┆   │       
+ ╱  ╲┄┄┄┄┘   │       
+ ╱  ╲──38────┘       
+< 3D >               
+<    >               
+ ╲  ╱──Fp────┐       
+ ╲  ╱━━━━┐   │       
+  ╲╱     ┃   │       
+  ╲╱     ┃   │ ┌────┐
+         ┃   └►│    │
+         ┃     │ F1 │
+         └━Zq━►│    │
+               └────┘"
 `;
 
 exports[`SVG straightens the jog at an edge end (#3233) > lanes: snapshots SVG and ASCII (grid and ELK hints) > lanes-svg 1`] = `

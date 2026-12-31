@@ -49,7 +49,7 @@ import {
 import { analyzeEdgeBundles, processBundles } from './edge-bundling.ts'
 import { createPathBudget } from './pathfinder.ts'
 import { planClusterExits, widenClusterGutters } from './cluster-boundary.ts'
-import { fanExitRows, planClusterFans } from './cluster-fans.ts'
+import { fanExitRows, fanTargetRows, planClusterFans } from './cluster-fans.ts'
 import {
   blockUnrelatedFrames,
   unblock,
@@ -1215,7 +1215,7 @@ export function widenGapsForFrameTitles(graph: AsciiGraph): boolean {
         const col = boxA.maxX + 1
         graph.columnWidth.set(col, (graph.columnWidth.get(col) ?? 0) + deficit)
         for (const node of graph.nodes) {
-          node.drawingCoord = gridToDrawingCoord(graph, requireGridCoord(node))
+          node.drawingCoord = nodeDrawingCoord(graph, node)
         }
         widened = true
         changed = true
@@ -1293,7 +1293,7 @@ function widenGapsForCrossingLabels(graph: AsciiGraph): boolean {
         if (!best) continue
         graph.columnWidth.set(best.x, (graph.columnWidth.get(best.x) ?? 0) + 1)
         for (const node of graph.nodes) {
-          node.drawingCoord = gridToDrawingCoord(graph, requireGridCoord(node))
+          node.drawingCoord = nodeDrawingCoord(graph, node)
         }
         calculateSubgraphBoundingBoxes(graph)
         widened = changed = true
@@ -1323,7 +1323,7 @@ function widenGapsForJogRows(graph: AsciiGraph): void {
   }
   if (!changed) return
   for (const node of graph.nodes) {
-    node.drawingCoord = gridToDrawingCoord(graph, requireGridCoord(node))
+    node.drawingCoord = nodeDrawingCoord(graph, node)
   }
   calculateSubgraphBoundingBoxes(graph)
 }
@@ -1383,7 +1383,7 @@ function widenGapsForOffRunLabels(graph: AsciiGraph): void {
       graph.columnWidth.set(c, (graph.columnWidth.get(c) ?? 0) + 1)
     }
     for (const node of graph.nodes) {
-      node.drawingCoord = gridToDrawingCoord(graph, requireGridCoord(node))
+      node.drawingCoord = nodeDrawingCoord(graph, node)
     }
     calculateSubgraphBoundingBoxes(graph)
   }
@@ -3007,8 +3007,17 @@ function trackSlots(
   const sizes = rows.map((r) => r.h.size).sort((a, b) => a - b)
   const unit = sizes[sizes.length >> 1]! + SLOT_GAP
   const origin = Math.min(...rows.map((r) => r.h.cross))
-  const cell = (r: { h: AsciiNodeHint }): number =>
-    2 * Math.round(((r.h.cross - origin) / unit) * 2)
+  const snap = (h: AsciiNodeHint): number =>
+    2 * Math.round(((h.cross - origin) / unit) * 2)
+  // A cluster-exit fan's target that mermaid centres on the fan's exits takes
+  // the stand-in's row where the title's room alone snaps it half a slot off (#3310).
+  const fanRow = fanTargetRows(graph, hints)
+  const cell = (r: { h: AsciiNodeHint }): number => {
+    const standIn = fanRow.get(r.h)
+    return standIn && Math.abs(snap(standIn) - snap(r.h)) === 2
+      ? snap(standIn)
+      : snap(r.h)
+  }
   // A back edge between nodes that snap to one cell, though ELK puts them
   // `TIE_GAP` of a unit apart, would draw its jog and riser the same length:
   // the lower end takes the next slot down, so ELK's longer riser survives.
@@ -3039,6 +3048,12 @@ function trackSlots(
     }
   }
   return slots
+}
+
+/** Where a node's box is drawn: its grid cell, plus the columns a fan gave its target (#3372). */
+function nodeDrawingCoord(graph: AsciiGraph, node: AsciiNode): DrawingCoord {
+  const at = gridToDrawingCoord(graph, requireGridCoord(node))
+  return { x: at.x + (node.drawOffset ?? 0), y: at.y }
 }
 
 // ============================================================================
@@ -3453,6 +3468,15 @@ export function createMapping(graph: AsciiGraph): void {
   // Analyze edges for bundling (parallel links like A & B --> C)
   // This groups edges that share sources or targets for cleaner visualization
   graph.bundles = analyzeEdgeBundles(graph)
+  // A bundle's trunk and branches are drawn from grid cells (draw-bundles.ts),
+  // so a node on one keeps its grid cell.
+  // ponytail: no drawn offset for a bundled node; honour it in draw-bundles.ts to lift this.
+  for (const bundle of graph.bundles)
+    for (const node of [
+      bundle.sharedNode,
+      ...bundle.edges.flatMap((e) => [e.from, e.to]),
+    ])
+      delete node.drawOffset
 
   // Route bundled edges through junction points
   processBundles(graph)
@@ -3558,7 +3582,7 @@ export function createMapping(graph: AsciiGraph): void {
 
   // Convert grid coords → drawing coords and generate box drawings
   for (const node of graph.nodes) {
-    node.drawingCoord = gridToDrawingCoord(graph, requireGridCoord(node))
+    node.drawingCoord = nodeDrawingCoord(graph, node)
     node.drawing = drawBox(node, graph)
   }
 
@@ -3591,7 +3615,7 @@ export function createMapping(graph: AsciiGraph): void {
   // coordinates are refreshed and the boxes recomputed once.
   if (widenClusterGutters(graph)) {
     for (const node of graph.nodes) {
-      node.drawingCoord = gridToDrawingCoord(graph, requireGridCoord(node))
+      node.drawingCoord = nodeDrawingCoord(graph, node)
     }
     calculateSubgraphBoundingBoxes(graph)
   }
@@ -3599,7 +3623,7 @@ export function createMapping(graph: AsciiGraph): void {
   // runs in; widen the gap until the edge clears the wall (#1197).
   const refreshBoxes = (): void => {
     for (const node of graph.nodes) {
-      node.drawingCoord = gridToDrawingCoord(graph, requireGridCoord(node))
+      node.drawingCoord = nodeDrawingCoord(graph, node)
     }
     calculateSubgraphBoundingBoxes(graph)
   }

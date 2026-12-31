@@ -14,6 +14,8 @@ on:
 
 permissions: {}
 
+# concurrency: none — a group would let a stale completion replace the pending run for the current head.
+
 jobs:
   label:
     runs-on: ubuntu-latest

@@ -1624,6 +1624,19 @@ function spreadClusterFanRuns(
         ]
       : []
   })
+  const rowsApart = (a: GridCoord, b: GridCoord): number =>
+    gridToDrawingCoord(graph, a).y - gridToDrawingCoord(graph, b).y
+  // A middle sibling mermaid bumps out and back by the same rows arrives on the
+  // row it left: the fan's exits all move by the rows its drawn ends are apart (#3310).
+  const level = new Map<AsciiNode, number>()
+  for (const e of graph.edges) {
+    const fan = e.clusterFan
+    if (fan?.bump === undefined) continue
+    const ends = { start: 0, end: 0, ...result.get(e) }
+    const rows = rowsApart(e.path[5]!, e.path[0]!) + ends.end - ends.start
+    // The wall has a spare row or two beyond its ports, no more.
+    if (Math.abs(rows) <= FAN_PITCH) level.set(fan.target, rows)
+  }
   for (const e of graph.edges) {
     const fan = e.clusterFan
     if (!fan) continue
@@ -1641,7 +1654,7 @@ function spreadClusterFanRuns(
       continue
     }
     // The fan's exits all move with the middle sibling's two-row stair (#3310).
-    const lift = fan.lift ?? 0
+    const lift = fan.lift ?? level.get(fan.target) ?? 0
     if (fan.jog?.two) {
       const step = -Math.sign(lift)
       const width = graph.columnWidth.get(e.path[3]!.x)!
@@ -1692,8 +1705,6 @@ function spreadClusterFanRuns(
     // Negative for the outermost slot.
     const o = FAN_PITCH * (fan.slot - (fan.count - 1) / 2) + fan.bias
     // A bump's run lies `bump` drawn rows from its exit, wherever its grid row is.
-    const rowsApart = (a: GridCoord, b: GridCoord): number =>
-      gridToDrawingCoord(graph, a).y - gridToDrawingCoord(graph, b).y
     const run =
       fan.bump !== undefined
         ? rowsApart(e.path[0]!, e.path[2]!) +
@@ -2807,11 +2818,41 @@ export function edgePointShifts(
   edge: AsciiEdge,
 ): DrawingCoord[] | undefined {
   const shift = portShifts(graph).get(edge)
-  return shift && pointShifts(edge, shift)
+  if (shift) return pointShifts(edge, shift)
+  return edge.from.drawOffset || edge.to.drawOffset
+    ? pointShifts(edge, { start: 0, end: 0 })
+    : undefined
+}
+
+/**
+ * The points of `edge`'s path that lie in the column of its end at a node drawn
+ * off its grid cell (`AsciiNode.drawOffset`, #3372), each with that offset: a
+ * run along the flow moves whole, a run across it gets longer or shorter. A
+ * fan's own entries are drawn at its ports and stay.
+ */
+function nodeOffsets(edge: AsciiEdge): [number, number][] {
+  const out: [number, number][] = []
+  const last = edge.path.length - 1
+  for (const [node, end, step] of [
+    [edge.from, 0, 1],
+    [edge.to, last, -1],
+  ] as const) {
+    const by = node.drawOffset
+    if (!by || (edge.clusterFan?.stair && edge.clusterFan.target === node))
+      continue
+    for (
+      let i = end;
+      i >= 0 && i <= last && edge.path[i]!.x === edge.path[end]!.x;
+      i += step
+    )
+      out.push([i, by])
+  }
+  return out
 }
 
 function pointShifts(edge: AsciiEdge, shift: PortShift): DrawingCoord[] {
   const shifts: DrawingCoord[] = edge.path.map(() => ({ x: 0, y: 0 }))
+  for (const [i, by] of nodeOffsets(edge)) shifts[i]!.x += by
   for (const [run, by] of [
     [shift.startRun, shift.start],
     [shift.endRun, shift.end],
@@ -2912,8 +2953,8 @@ function drawnPath(
   const lane = flowLanePolyline(graph, edge)
   if (lane) return lane
   const base = lineToDrawing(graph, edge.path)
-  if (!shift) return base
-  const shifts = pointShifts(edge, shift)
+  if (!shift && !edge.from.drawOffset && !edge.to.drawOffset) return base
+  const shifts = pointShifts(edge, shift ?? { start: 0, end: 0 })
   return base.map((dc, i) => ({
     x: dc.x + shifts[i]!.x,
     y: dc.y + shifts[i]!.y,

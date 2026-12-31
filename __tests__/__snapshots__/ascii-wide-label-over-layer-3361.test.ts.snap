@@ -1,15 +1,15 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`snapshots: both renderers (#3361) > LR ASCII with a layout provider 1`] = `
-"           ┌───┐      ┌───┐
-           │   │      │   │
-       ┌──►│ B ├─────►│ C ├──┐
-       │   │   │      │   │  │
-┌───┐  │   └───┘      └───┘  │  ┌───┐
-│   ├──┘                     └─►│   │
-│ A │                           │ Z │
-│   ├─a longer label───────────►│   │
-└───┘                           └───┘"
+"                  ┌───┐      ┌───┐
+                  │   │      │   │
+           ┌─────►│ B ├─────►│ C ├──┐
+           │      │   │      │   │  │
+┌───┐      │      └───┘      └───┘  │  ┌───┐
+│   ├──────┘                        └─►│   │
+│ A │                                  │ Z │
+│   ├──────┐                         ┌►│   │
+└───┘      └─a longer label──────────┘ └───┘"
 `;
 
 exports[`snapshots: both renderers (#3361) > LR ASCII without a layout provider 1`] = `
@@ -93,13 +93,13 @@ exports[`snapshots: both renderers (#3361) > LR SVG 1`] = `
 exports[`snapshots: both renderers (#3361) > RL ASCII with a layout provider 1`] = `
 "          ┌───┐      ┌───┐
           │   │      │   │
-       ┌──┤ C │◄─────┤ B │◄──┐
-       │  │   │      │   │   │
-┌───┐  │  └───┘      └───┘   │  ┌───┐
-│   │◄─┘                     └──┤   │
-│ Z │                           │ A │
-│   │◄───────────a longer label─┤   │
-└───┘                           └───┘"
+       ┌──┤ C │◄─────┤ B │◄─────┐
+       │  │   │      │   │      │
+┌───┐  │  └───┘      └───┘      │      ┌───┐
+│   │◄─┘                        └──────┤   │
+│ Z │                                  │ A │
+│   │◄┐                         ┌──────┤   │
+└───┘ └──────────a longer label─┘      └───┘"
 `;
 
 exports[`snapshots: both renderers (#3361) > RL ASCII without a layout provider 1`] = `

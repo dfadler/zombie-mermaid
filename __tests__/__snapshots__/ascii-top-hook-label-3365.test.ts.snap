@@ -1,0 +1,455 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a top hook’s label sits over its run (#3365) > LR long label: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
+"  a much longer label
+         ┌───┐
+         │   │
+┌────────┴───┴────────┐
+│                     │
+│          a          │
+│                     │
+└─────────────────────┘"
+`;
+
+exports[`a top hook’s label sits over its run (#3365) > LR long label: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
+"  a much longer label
+         ┌───┐
+         │   │
+┌────────┴───┴────────┐
+│                     │
+│          a          │
+│                     │
+└─────────────────────┘"
+`;
+
+exports[`a top hook’s label sits over its run (#3365) > LR long label: snapshots SVG and ASCII (grid and ELK hints) > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 232 176" width="232" height="176" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zm1n7rgmg-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zm1n7rgmg-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<path class="edge" data-from="n0" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="false" data-label="a much longer label" d="M 94.67 88 L 94.67 75.07 Q 94.67 68, 101.74 68 L 130.26 68 Q 137.33 68, 137.33 75.07 L 137.33 88" fill="none" stroke="var(--_line)" stroke-width="1" />
+<g class="edge-label" data-from="n0" data-to="n0" data-label="a much longer label">
+  <rect x="67.17" y="46.7" width="97.67" height="14.3" fill="var(--bg)" />
+  <text x="116" y="53.85" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">a much longer label</text>
+</g>
+<g class="node" data-id="n0" data-label="a" data-shape="rectangle">
+  <rect x="40" y="88" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="116" y="112" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">a</text>
+</g>
+</svg>"
+`;
+
+exports[`a top hook’s label sits over its run (#3365) > LR: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
+"  VES
+ ┌───┐
+ │   │
+┌┴───┴┐
+│     │
+│  a  │
+│     │
+└─────┘"
+`;
+
+exports[`a top hook’s label sits over its run (#3365) > LR: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
+"  VES
+ ┌───┐
+ │   │
+┌┴───┴┐
+│     │
+│  a  │
+│     │
+└─────┘"
+`;
+
+exports[`a top hook’s label sits over its run (#3365) > LR: snapshots SVG and ASCII (grid and ELK hints) > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 232 176" width="232" height="176" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zm12ica6y-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zm12ica6y-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<path class="edge" data-from="n0" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="false" data-label="VES" d="M 94.67 88 L 94.67 75.07 Q 94.67 68, 101.74 68 L 130.26 68 Q 137.33 68, 137.33 75.07 L 137.33 88" fill="none" stroke="var(--_line)" stroke-width="1" />
+<g class="edge-label" data-from="n0" data-to="n0" data-label="VES">
+  <rect x="107.18" y="46.7" width="17.64" height="14.3" fill="var(--bg)" />
+  <text x="116" y="53.85" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">VES</text>
+</g>
+<g class="node" data-id="n0" data-label="a" data-shape="rectangle">
+  <rect x="40" y="88" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="116" y="112" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">a</text>
+</g>
+</svg>"
+`;
+
+exports[`a top hook’s label sits over its run (#3365) > RL: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
+"  VES
+ ┌───┐
+ │   │
+┌┴───┴┐
+│     │
+│  a  │
+│     │
+└─────┘"
+`;
+
+exports[`a top hook’s label sits over its run (#3365) > RL: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
+"  VES
+ ┌───┐
+ │   │
+┌┴───┴┐
+│     │
+│  a  │
+│     │
+└─────┘"
+`;
+
+exports[`a top hook’s label sits over its run (#3365) > RL: snapshots SVG and ASCII (grid and ELK hints) > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 232 176" width="232" height="176" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zmqydq2m-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zmqydq2m-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<path class="edge" data-from="n0" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="false" data-label="VES" d="M 137.33 88 L 137.33 75.07 Q 137.33 68, 130.26 68 L 101.74 68 Q 94.67 68, 94.67 75.07 L 94.67 88" fill="none" stroke="var(--_line)" stroke-width="1" />
+<g class="edge-label" data-from="n0" data-to="n0" data-label="VES">
+  <rect x="107.18" y="46.7" width="17.64" height="14.3" fill="var(--bg)" />
+  <text x="116" y="53.85" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">VES</text>
+</g>
+<g class="node" data-id="n0" data-label="a" data-shape="rectangle">
+  <rect x="40" y="88" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="116" y="112" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">a</text>
+</g>
+</svg>"
+`;
+
+exports[`a top hook’s label sits over its run (#3365) > busy LR: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
+"     3i7l
+      ┌┄┐
+      ┆ ▼
+      ╱─╲          ┌─────┐
+    ╱     ╲        │     │
+ <  uuaddmL  >─────┤ cj7 ├────────────────┐
+    ╲     ╱        │     │                │
+      ╲─╱          └─────┘                │
+                      ▲                E1d07u9
+                      ┆                   │
+                     kx7                  │
+                      ┆                   │
+ ╭───────────╮        ┆             ┌─────┴────┐
+ (           ┄┄┄┄┄┄┄┄┄┘             │          │
+ (  nZFCE4k  )─────────Aug4R71e─────┤ SQ908Vk6 │
+ (           )                      │          │
+ ╰───────────╯                      └──────────┘"
+`;
+
+exports[`a top hook’s label sits over its run (#3365) > busy LR: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
+"                     3i7l               ┌─────┐
+              ┌┄┄┄┄┄┄┄┄┄┄┄kx7┄┄┄┄┄┄┄┄┄┄►│     │
+              ┆        ┌┐               │ cj7 ├─E1d07u9──┐
+              ┆        ┆▼          ┌────┤     │          │
+ ╭──────────╮ ┆        ╱╲          │    └─────┘          │ ┌──────────┐
+ (          ┄┄┘      ╱    ╲        │                     └─┤          │
+ ( nZFCE4k  )     < uuaddmL  >─────┘                       │ SQ908Vk6 │
+ (          )──┐     ╲    ╱                              ┌─┤          │
+ ╰──────────╯  │       ╲╱                                │ └──────────┘
+               │                                         │
+               └────────────────Aug4R71e─────────────────┘"
+`;
+
+exports[`a top hook’s label sits over its run (#3365) > busy LR: snapshots SVG and ASCII (grid and ELK hints) > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 949.79 406.5" width="949.79" height="406.5" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zmapotpy-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zmapotpy-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<path class="edge" data-from="n0" data-to="n4" data-style="solid" data-arrow-start="false" data-arrow-end="false" d="M 426 240 L 438.93 240 Q 446 240, 446 232.93 L 446 157.99 Q 446 150.92, 453.07 150.92 L 466 150.92" fill="none" stroke="var(--_line)" stroke-width="1" />
+<path class="edge" data-from="n1" data-to="n4" data-style="dotted" data-arrow-start="false" data-arrow-end="true" data-label="kx7" d="M 212 195.08 L 224.93 195.08 Q 232 195.08, 232 188.01 L 232 59.57 Q 232 52.5, 239.07 52.5 L 438.93 52.5 Q 446 52.5, 446 59.57 L 446 134.51 Q 446 141.58, 453.07 141.58 L 466 141.58" fill="none" stroke="var(--_line)" stroke-width="1" stroke-dasharray="2 2" marker-end="url(#zmapotpy-arrowhead)" />
+<path class="edge" data-from="n4" data-to="n3" data-style="solid" data-arrow-start="false" data-arrow-end="false" data-label="E1d07u9" d="M 618 146.25 L 730.72 146.25 Q 737.79 146.25, 737.79 153.32 L 737.79 190.35 Q 737.79 197.42, 744.86 197.42 L 757.79 197.42" fill="none" stroke="var(--_line)" stroke-width="1" />
+<path class="edge" data-from="n1" data-to="n3" data-style="solid" data-arrow-start="false" data-arrow-end="false" data-label="Aug4R71e" d="M 212 204.42 L 224.93 204.42 Q 232 204.42, 232 211.49 L 232 339.93 Q 232 347, 239.07 347 L 730.72 347 Q 737.79 347, 737.79 339.93 L 737.79 213.82 Q 737.79 206.75, 744.86 206.75 L 757.79 206.75" fill="none" stroke="var(--_line)" stroke-width="1" />
+<path class="edge" data-from="n0" data-to="n0" data-style="dotted" data-arrow-start="false" data-arrow-end="true" data-label="3i7l" d="M 314 178 L 314 140.07 Q 314 133, 321.07 133 L 356.93 133 Q 364 133, 364 140.07 L 364 178" fill="none" stroke="var(--_line)" stroke-width="1" stroke-dasharray="2 2" marker-end="url(#zmapotpy-arrowhead)" />
+<g class="edge-label" data-from="n1" data-to="n4" data-label="kx7">
+  <rect x="330.59" y="44.85" width="16.83" height="14.3" fill="var(--bg)" />
+  <text x="339" y="52" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">kx7</text>
+</g>
+<g class="edge-label" data-from="n4" data-to="n3" data-label="E1d07u9">
+  <rect x="667.34" y="138.6" width="41.1" height="14.3" fill="var(--bg)" />
+  <text x="687.89" y="145.75" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">E1d07u9</text>
+</g>
+<g class="edge-label" data-from="n1" data-to="n3" data-label="Aug4R71e">
+  <rect x="518.14" y="339.35" width="47.73" height="14.3" fill="var(--bg)" />
+  <text x="542" y="346.5" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">Aug4R71e</text>
+</g>
+<g class="edge-label" data-from="n0" data-to="n0" data-label="3i7l">
+  <rect x="330.04" y="111.7" width="17.92" height="14.3" fill="var(--bg)" />
+  <text x="339" y="118.85" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">3i7l</text>
+</g>
+<g class="node" data-id="n0" data-label="uuaddmL" data-shape="diamond">
+  <polygon points="339,153 426,240 339,327 252,240" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="339" y="240" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">uuaddmL</text>
+</g>
+<g class="node" data-id="n1" data-label="nZFCE4k" data-shape="stadium">
+  <rect x="40" y="175.75" width="172" height="48" rx="24" ry="24" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="126" y="199.75" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">nZFCE4k</text>
+</g>
+<g class="node" data-id="n3" data-label="SQ908Vk6" data-shape="rectangle">
+  <rect x="757.79" y="178.08" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="833.79" y="202.08" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">SQ908Vk6</text>
+</g>
+<g class="node" data-id="n4" data-label="cj7" data-shape="rectangle">
+  <rect x="466" y="122.25" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="542" y="146.25" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">cj7</text>
+</g>
+</svg>"
+`;
+
+exports[`a top hook’s label sits over its run (#3365) > crossed LR: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
+"                                      C9EhTh
+                                       ┌───┐
+                                       │   │
+   ╱╲                              ┌───┴───┴──┐
+  ╱  ╲      4N0mRO2T               │          │
+< 88O ─┄◄───────────┬┬─────────────┤   jnQ    │
+  ╲  ╱              ││             │          │
+   ╲╱               ││             └──────────┘
+    ┃         nv206 ││
+    ┃               ││               47xFg3zJ
+    ┃               ││                 ┌┄┄┄┐
+    ┃               ││ WO4L            ┆   ▼
+    ┃             c2A2Ol           ╭───┴──────╮
+    ┃               │└┄┄┄┄┄┄┄┄┄┄┄┄►│          │
+    ┃              uMnm            │ 4RfDC1dB │
+    ┃               └──────────────┤          │
+    ┃                              ╰──────────╯
+    ┃                                    ▲
+    └━━━━━━━━━━━━━TrEvCoh6━━━━━━━━━━━━━━━┘"
+`;
+
+exports[`a top hook’s label sits over its run (#3365) > crossed LR: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `
+"                                  C9EhTh
+                                   ┌───┐
+                                   │   │
+                               ┌───┴───┴──┐
+                    ┌─4N0mRO2T─┤          │
+     ┌──────────────┼──────────┤   jnQ    │
+     ▼ c2A2Ol      ┌│┄┄┄┄┄┄┄┄┄┄┤          │
+    ╱╲             ┆│          └──────────┘
+   ╱  ╲            ┆│
+  ╱    ╲           ┆│
+  ╱    ╲────────────┘
+ ╱     ◄┄┄┄┄┄┄┄┄┄┄┄┘
+<  88O   >           uMnm
+<        ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐
+ ╲      ╱━━━━━━┐                     ┆
+  ╲   ─╱───────────┐                 ┆
+  ╲    ╱       ┃   │                 ┆
+   ╲  ╱        ┃ nv206               ┆
+    ╲╱         ┃   │               WO4L
+               ┃   │                 ┆
+               ┃   │        47xFg3zJ ┆
+               ┃   │               ┌┄┄┄┐
+               ┃   │               ┆ ▼ ▼
+               ┃   │           ╭───┴──────╮
+               ┃   └───────────┤          │
+               ┃               │ 4RfDC1dB │
+               └━━━━TrEvCoh6━━►│          │
+                               ╰──────────╯"
+`;
+
+exports[`a top hook’s label sits over its run (#3365) > crossed LR: snapshots SVG and ASCII (grid and ELK hints) > svg 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 624.05 354" width="624.05" height="354" role="img" style="--bg:#FFFFFF;--fg:#27272A;--muted:#71717A;background:var(--bg)">
+<style>
+  text { font-family: 'trebuchet ms', 'verdana', 'arial', sans-serif, system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  @media (prefers-contrast: more) {
+    svg { --_node-stroke: var(--fg); --_inner-stroke: var(--fg); --_line: var(--fg); --_arrow: var(--fg); --_text-sec: var(--fg); --_text-muted: var(--fg); --_text-faint: var(--fg); }
+  }
+  @media (forced-colors: active) {
+    svg { --_node-stroke: CanvasText; --_inner-stroke: CanvasText; --_line: CanvasText; --_arrow: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText; }
+  }
+</style>
+<defs>
+  <marker id="zmbx9twn-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="zmbx9twn-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+    <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<path class="edge" data-from="n0" data-to="n1" data-style="solid" data-arrow-start="false" data-arrow-end="false" data-label="4N0mRO2T" d="M 159 125.75 L 226.93 125.75 Q 234 125.75, 234 118.68 L 234 72.57 Q 234 65.5, 241.07 65.5 L 404.98 65.5 Q 412.05 65.5, 412.05 72.57 L 412.05 97.93 Q 412.05 105, 419.12 105 L 432.05 105" fill="none" stroke="var(--_line)" stroke-width="1" />
+<path class="edge" data-from="n2" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="false" data-label="nv206" d="M 432.05 242.5 L 419.12 242.5 Q 412.05 242.5, 412.05 235.43 L 412.05 211.57 Q 412.05 204.5, 404.98 204.5 L 280.38 204.5 Q 274 204.5, 274 198.13 L 274 198.13 Q 274 191.75, 267.63 191.75 L 203 191.75" fill="none" stroke="var(--_line)" stroke-width="1" />
+<path class="edge" data-from="n1" data-to="n0" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="c2A2Ol" d="M 432.05 111.25 L 261.07 111.25 Q 254 111.25, 254 118.32 L 254 140.68 Q 254 147.75, 246.93 147.75 L 181 147.75" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zmbx9twn-arrowhead)" />
+<path class="edge" data-from="n0" data-to="n2" data-style="dotted" data-arrow-start="false" data-arrow-end="true" data-label="WO4L" d="M 181 213.75 L 246.93 213.75 Q 254 213.75, 254 220.82 L 254 243.18 Q 254 250.25, 261.07 250.25 L 432.05 250.25" fill="none" stroke="var(--_line)" stroke-width="1" stroke-dasharray="2 2" marker-end="url(#zmbx9twn-arrowhead)" />
+<path class="edge" data-from="n1" data-to="n0" data-style="dotted" data-arrow-start="false" data-arrow-end="true" data-label="uMnm" d="M 432.05 119 L 419.12 119 Q 412.05 119, 412.05 126.07 L 412.05 148.43 Q 412.05 155.5, 404.98 155.5 L 281.07 155.5 Q 274 155.5, 274 162.57 L 274 162.68 Q 274 169.75, 266.93 169.75 L 203 169.75" fill="none" stroke="var(--_line)" stroke-width="1" stroke-dasharray="2 2" marker-end="url(#zmbx9twn-arrowhead)" />
+<path class="edge" data-from="n0" data-to="n2" data-style="thick" data-arrow-start="false" data-arrow-end="true" data-label="TrEvCoh6" d="M 159 235.75 L 226.93 235.75 Q 234 235.75, 234 242.82 L 234 287.43 Q 234 294.5, 241.07 294.5 L 384.98 294.5 Q 392.05 294.5, 392.05 287.43 L 392.05 266.57 Q 392.05 259.5, 399.12 259.5 L 432.05 259.5" fill="none" stroke="var(--_line)" stroke-width="3.5" marker-end="url(#zmbx9twn-arrowhead)" />
+<path class="edge" data-from="n1" data-to="n1" data-style="solid" data-arrow-start="false" data-arrow-end="false" data-label="C9EhTh" d="M 486.71 88 L 486.71 75.07 Q 486.71 68, 493.78 68 L 522.31 68 Q 529.38 68, 529.38 75.07 L 529.38 88" fill="none" stroke="var(--_line)" stroke-width="1" />
+<path class="edge" data-from="n2" data-to="n2" data-style="dotted" data-arrow-start="false" data-arrow-end="true" data-label="47xFg3zJ" d="M 486.05 224 L 486.05 211.07 Q 486.05 204, 493.12 204 L 520.98 204 Q 528.05 204, 528.05 211.07 L 528.05 224" fill="none" stroke="var(--_line)" stroke-width="1" stroke-dasharray="2 2" marker-end="url(#zmbx9twn-arrowhead)" />
+<g class="edge-label" data-from="n0" data-to="n1" data-label="4N0mRO2T">
+  <rect x="306.19" y="57.85" width="53.66" height="14.3" fill="var(--bg)" />
+  <text x="333.02" y="65" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">4N0mRO2T</text>
+</g>
+<g class="edge-label" data-from="n2" data-to="n0" data-label="nv206">
+  <rect x="318.67" y="196.85" width="28.7" height="14.3" fill="var(--bg)" />
+  <text x="333.02" y="204" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">nv206</text>
+</g>
+<g class="edge-label" data-from="n1" data-to="n0" data-label="c2A2Ol">
+  <rect x="315.96" y="102.85" width="34.13" height="14.3" fill="var(--bg)" />
+  <text x="333.02" y="110" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">c2A2Ol</text>
+</g>
+<g class="edge-label" data-from="n0" data-to="n2" data-label="WO4L">
+  <rect x="318.96" y="241.85" width="28.12" height="14.3" fill="var(--bg)" />
+  <text x="333.02" y="249" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">WO4L</text>
+</g>
+<g class="edge-label" data-from="n1" data-to="n0" data-label="uMnm">
+  <rect x="318.55" y="147.85" width="28.96" height="14.3" fill="var(--bg)" />
+  <text x="333.02" y="155" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">uMnm</text>
+</g>
+<g class="edge-label" data-from="n0" data-to="n2" data-label="TrEvCoh6">
+  <rect x="309.92" y="286.85" width="46.2" height="14.3" fill="var(--bg)" />
+  <text x="333.02" y="294" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">TrEvCoh6</text>
+</g>
+<g class="edge-label" data-from="n1" data-to="n1" data-label="C9EhTh">
+  <rect x="489.72" y="46.7" width="36.65" height="14.3" fill="var(--bg)" />
+  <text x="508.05" y="53.85" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">C9EhTh</text>
+</g>
+<g class="edge-label" data-from="n2" data-to="n2" data-label="47xFg3zJ">
+  <rect x="484.76" y="182.7" width="44.57" height="14.3" fill="var(--bg)" />
+  <text x="507.05" y="189.85" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">47xFg3zJ</text>
+</g>
+<g class="node" data-id="n0" data-label="88O" data-shape="diamond">
+  <polygon points="127,93.75 214,180.75 127,267.75 40,180.75" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="127" y="180.75" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">88O</text>
+</g>
+<g class="node" data-id="n1" data-label="jnQ" data-shape="rectangle">
+  <rect x="432.05" y="88" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="508.05" y="112" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">jnQ</text>
+</g>
+<g class="node" data-id="n2" data-label="4RfDC1dB" data-shape="rounded">
+  <rect x="432.05" y="224" width="150" height="54" rx="6" ry="6" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="507.05" y="251" text-anchor="middle" font-size="16" font-weight="500" fill="var(--_text)" dy="5.6">4RfDC1dB</text>
+</g>
+</svg>"
+`;
