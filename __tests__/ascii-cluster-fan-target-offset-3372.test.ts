@@ -242,6 +242,54 @@ describe("a top-to-bottom fan's target: the limits of #3382 lifted (#3372)", () 
     expect(lines.every((l) => !/^[─►]/.test(l))).toBe(true)
   })
 
+  it('two self-loops on a moved target: both hooks are whole and on the canvas', () => {
+    const lines = draw(
+      cluster(
+        'TD',
+        `${siblings(3)}\n  S --> U\n  T --> U\n  T --> T\n  T --> T`,
+      ),
+    )
+    expect(
+      lines.filter((l) => /[└┌]─*[►◄]│/.test(l) || /─►│/.test(l)),
+    ).toHaveLength(2)
+    expect(lines.every((l) => !/^[─►]/.test(l))).toBe(true)
+  })
+
+  it('a stroke shifted to its own port still moves with its node: labels stay on their strokes', () => {
+    const lines = draw(
+      cluster(
+        'TD',
+        `${siblings(3)}\n  S --> U\n  T --> U\n  T -->|x| V\n  T -->|y| V`,
+      ),
+    )
+    for (const label of ['x', 'y']) {
+      const row = lines.findIndex((l) =>
+        new Set(l.trim().split(/[ │]+/)).has(label),
+      )
+      expect(row).toBeGreaterThan(0)
+      const at = lines[row]!.search(label === 'x' ? /x/ : /y/)
+      expect(lines[row - 1]![at]).toBe('│')
+    }
+  })
+
+  it('a gap column nothing stands in has no width: the graph renders', () => {
+    const src = `flowchart TD
+subgraph C
+  a
+end
+subgraph D
+  b
+end
+${Array.from({ length: 7 }, (_, i) => `C -->|${i + 1}| T`).join('\n')}
+C -->|p| P
+D --> R
+${Array.from({ length: 4 }, (_, i) => `D -->|${i + 1}| T2`).join('\n')}
+D --> Q
+V --> T`
+    // A TypeError before: the offset was NaN.
+    expect(draw(src).join('\n')).toContain('T2')
+  })
+
   it('offsetWithin: two cells from the nearest node in its rows, unlimited without one', () => {
     const node = (name: string, x: number, y: number): AsciiNode =>
       ({ name, gridCoord: { x, y } }) as AsciiNode
@@ -256,5 +304,11 @@ describe("a top-to-bottom fan's target: the limits of #3382 lifted (#3372)", () 
     // Nothing on the right, and `Above` is not in its rows.
     expect(offsetWithin(graph, t, 6)).toBe(6)
     expect(offsetWithin(graph, t, 0)).toBe(0)
+    // A neighbour already moved two cells this way leaves that much less.
+    graph.nodes[1]!.drawOffset = 2
+    expect(offsetWithin(graph, t, -6)).toBe(-1)
+    // A column with no width entry counts as empty.
+    graph.columnWidth.clear()
+    expect(offsetWithin(graph, t, -6)).toBe(-0)
   })
 })

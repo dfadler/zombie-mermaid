@@ -35,6 +35,7 @@ import {
   requireGridCoord,
 } from './types.ts'
 import { insertGridTrack } from './cluster-boundary.ts'
+import { nestInset, nestStride } from './grid.ts'
 import type { AsciiLayoutHints, AsciiNodeHint } from './layout-hints.ts'
 import { displayWidth } from './display-width.ts'
 import { splitLines } from './multiline-utils.ts'
@@ -178,8 +179,11 @@ export function offsetWithin(
     if (Math.sign(o.x - c.x) !== side) continue
     const [from, to] = side > 0 ? [c.x + 3, o.x - 1] : [o.x + 3, c.x - 1]
     let gap = 0
-    for (let x = from; x <= to; x++) gap += graph.columnWidth.get(x)!
-    room = Math.min(room, Math.max(0, gap - 2))
+    // A column nothing stands in has no width.
+    for (let x = from; x <= to; x++) gap += graph.columnWidth.get(x) ?? 0
+    // Less what that node has already moved this way.
+    const toward = Math.max(0, -side * (other.drawOffset ?? 0))
+    room = Math.min(room, Math.max(0, gap - 2 - toward))
   }
   return side * room
 }
@@ -221,8 +225,10 @@ function followOffsets(graph: AsciiGraph, hints?: AsciiLayoutHints): void {
 
 /**
  * Canvas room for the boxes drawn off their cells to the left: a track at the
- * left edge where one (or the hook of its self-loop, three cells out) would
- * pass it. On the right the canvas grows with what is drawn.
+ * left edge where one would pass it. A node with self-loops also keeps the
+ * cells its hooks take beside it (`nestGutter`'s sum in grid.ts), or its whole
+ * gutter column where that is wider. On the right the canvas grows with what
+ * is drawn.
  */
 function reserveOffsetRoom(graph: AsciiGraph): void {
   let left = 0
@@ -230,10 +236,20 @@ function reserveOffsetRoom(graph: AsciiGraph): void {
     const by = node.drawOffset
     if (!by) continue
     const c = requireGridCoord(node)
+    const loops = graph.edges.filter((e) => e.from === node && e.to === node)
+    const stride = nestStride(graph, node)
+    const hooks =
+      loops.length === 0
+        ? 0
+        : Math.max(
+            (stride === 2 ? 2 * loops.length + 1 : stride * loops.length) +
+              nestInset(graph, node) -
+              2,
+            graph.columnWidth.get(c.x - 1) ?? 0,
+          )
     let before = 0
     for (const [x, w] of graph.columnWidth) if (x < c.x) before += w
-    const looped = graph.edges.some((e) => e.from === node && e.to === node)
-    left = Math.max(left, (looped ? 3 : 0) - by - before)
+    left = Math.max(left, hooks - by - before)
   }
   if (left > 0) insertGridTrack(graph, 'x', 0, left)
 }

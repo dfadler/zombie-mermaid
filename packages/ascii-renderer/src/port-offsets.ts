@@ -2876,7 +2876,6 @@ function nodeOffsets(edge: AsciiEdge): Map<number, number> {
 
 function pointShifts(edge: AsciiEdge, shift: PortShift): DrawingCoord[] {
   const shifts: DrawingCoord[] = edge.path.map(() => ({ x: 0, y: 0 }))
-  for (const [i, by] of nodeOffsets(edge)) shifts[i]!.x += by
   for (const [run, by] of [
     [shift.startRun, shift.start],
     [shift.endRun, shift.end],
@@ -2891,6 +2890,9 @@ function pointShifts(edge: AsciiEdge, shift: PortShift): DrawingCoord[] {
     shifts[i]!.x += pt.x
     shifts[i]!.y += pt.y
   })
+  // After the runs, which set a point's shift outright: a stroke shifted to its
+  // own port still moves with its node (#3372).
+  for (const [i, by] of nodeOffsets(edge)) shifts[i]!.x += by
   return shifts
 }
 
