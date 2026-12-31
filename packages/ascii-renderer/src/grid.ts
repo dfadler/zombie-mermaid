@@ -83,7 +83,7 @@ import { getShapeDimensions } from './shapes/index.ts'
 import { splitLines } from './multiline-utils.ts'
 import { displayWidth } from './display-width.ts'
 import { edgeLabelPlacement, labelFit, twinLabelWidth } from './draw-arrows.ts'
-import { jogGapSizes, withPortShifts } from './port-offsets.ts'
+import { jogGapSizes, pathToDrawing, withPortShifts } from './port-offsets.ts'
 import { getAsciiLayout } from './layout-hints.ts'
 import type {
   AsciiEdgeEndHint,
@@ -3050,6 +3050,50 @@ function trackSlots(
   return slots
 }
 
+/**
+ * Whether a stroke of an edge that does not end on `node` runs through its box
+ * as drawn, or against its side walls.
+ */
+function strokeOnBox(graph: AsciiGraph, node: AsciiNode): boolean {
+  const at = node.drawingCoord!
+  const [x0, x1] = [at.x - 1, at.x + node.drawing!.length]
+  const [y0, y1] = [at.y, at.y + node.drawing![0]!.length - 1]
+  return graph.edges.some((edge) => {
+    if (edge.from === node || edge.to === node || edge.path.length < 2)
+      return false
+    const points = pathToDrawing(graph, edge)
+    return points.some((p, i) => {
+      const q = points[i + 1] ?? p
+      return (
+        Math.min(p.x, q.x) <= x1 &&
+        Math.max(p.x, q.x) >= x0 &&
+        Math.min(p.y, q.y) <= y1 &&
+        Math.max(p.y, q.y) >= y0
+      )
+    })
+  })
+}
+
+/**
+ * A box drawn off its grid cell (#3372) was placed before any edge was routed,
+ * by the nodes beside it alone. Now that every stroke has its drawn place, a
+ * moved box that stands on one, or against one, gives up a column of its
+ * offset, and again, until none does or it is back on its cell.
+ */
+function settleOffsets(graph: AsciiGraph, refresh: () => void): void {
+  while (graph.nodes.some((n) => n.drawOffset)) {
+    const hit = withPortShifts(graph, () =>
+      graph.nodes.filter((n) => n.drawOffset && strokeOnBox(graph, n)),
+    )
+    if (hit.length === 0) return
+    for (const node of hit) {
+      node.drawOffset! -= Math.sign(node.drawOffset!)
+      if (node.drawOffset === 0) delete node.drawOffset
+    }
+    refresh()
+  }
+}
+
 /** Where a node's box is drawn: its grid cell, plus the columns a fan gave its target (#3372). */
 function nodeDrawingCoord(graph: AsciiGraph, node: AsciiNode): DrawingCoord {
   const at = gridToDrawingCoord(graph, requireGridCoord(node))
@@ -3649,6 +3693,7 @@ export function createMapping(graph: AsciiGraph): void {
   widenGapsForFrameTitles(graph)
   widenFrameGutters(graph, frameAvoidingEdges, refreshBoxes)
   if (hints && slots) centreFlowOnRegionFrames(graph, hints, refreshBoxes)
+  settleOffsets(graph, refreshBoxes)
   offsetDrawingForSubgraphs(graph)
 
   // Set canvas size, now covering the offset computed above.
