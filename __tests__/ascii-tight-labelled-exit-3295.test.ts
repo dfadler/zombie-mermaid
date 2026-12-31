@@ -356,6 +356,20 @@ describe('a labelled vertical exit starts on the wall with the line on both side
     expect(lines.map((l) => l.trim())).toContain('│ │ three')
   })
 
+  // The pair would take both cells of C's facing side, and a third edge into
+  // C would share one and lose its arrowhead. mermaid@12.3.0 ends all four
+  // apart on C's top face (x 164, 190, 217, 243).
+  for (const dir of ['TD', 'BT']) {
+    it(`${dir}: every edge into a target keeps its own arrowhead beside two exits`, () => {
+      const lines = render(
+        `flowchart ${dir}\n  subgraph S\n    a\n    b\n    a --> b\n  end\n  S -->|x0| C\n  a -->|lab1| C\n  a --> C\n  S --> C\n`,
+        false,
+      )
+      // Four into C, and a --> b.
+      expect(lines.join('').match(/[▲▼◄►]/g)).toHaveLength(5)
+    })
+  }
+
   // With no room left of the first stroke its label would be drawn over the
   // wall: such a pair keeps the second exit round the frame's side.
   it('two exits keep a side lane when the first label has no room beside its stroke', () => {

@@ -1492,7 +1492,15 @@ function straightExitPair(
     edge.parallelLane?.total !== 2 ||
     hintedFaces(graph, edge) ||
     // With an edge back there are three strokes and no room for their labels.
-    graph.edges.some((o) => o.from === edge.to && o.to === edge.from)
+    graph.edges.some((o) => o.from === edge.to && o.to === edge.from) ||
+    // The pair takes two cells of the target's facing side, all a narrow box
+    // has: any other edge into the target would share one, and its arrowhead.
+    // Which side that edge takes is not known yet.
+    graph.edges.some(
+      (o) =>
+        o.to === edge.to &&
+        o.parallelLane?.usedOffsets !== edge.parallelLane!.usedOffsets,
+    )
   )
     return undefined
   const a = gridCoordDirection(requireGridCoord(edge.from), Down)
