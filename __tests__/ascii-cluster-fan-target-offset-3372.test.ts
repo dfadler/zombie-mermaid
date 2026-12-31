@@ -256,19 +256,13 @@ describe("a top-to-bottom fan's target: the limits of #3382 lifted (#3372)", () 
   })
 
   it('a stroke shifted to its own port still moves with its node: labels stay on their strokes', () => {
-    const lines = draw(
-      cluster(
-        'TD',
-        `${siblings(3)}\n  S --> U\n  T --> U\n  T -->|x| V\n  T -->|y| V`,
-      ),
-    )
-    for (const label of ['x', 'y']) {
-      const row = lines.findIndex((l) =>
-        new Set(l.trim().split(/[ │]+/)).has(label),
-      )
-      expect(row).toBeGreaterThan(0)
-      const at = lines[row]!.search(label === 'x' ? /x/ : /y/)
+    const lines = draw(`${five('TD')}\n  T -->|x| V\n  T -->|y| V`)
+    // Both labels on one row, each with its stroke above and below it.
+    const row = lines.findIndex((l) => /^ *x y *$/.test(l))
+    expect(row).toBeGreaterThan(0)
+    for (const at of [lines[row]!.indexOf('x'), lines[row]!.indexOf('y')]) {
       expect(lines[row - 1]![at]).toBe('│')
+      expect(lines[row + 1]![at]).toBe('│')
     }
   })
 
