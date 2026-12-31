@@ -246,7 +246,7 @@ function fromFrame(
 /** Draws the sample and reads node spots and edge-end faces off the grid. */
 export function readGrid(
   source: string,
-): GridRender & { direction: string; arrowGlyphs: number } {
+): GridRender & { direction: string; arrowGlyphs: number; text: string } {
   const parsed = parseMermaid(source)
   const dir = parsed.direction
   const horiz = dir === 'LR' || dir === 'RL'
@@ -325,7 +325,7 @@ export function readGrid(
     { afterDraw },
   )
   const arrowGlyphs = [...text.matchAll(/[▲▼◄►]/g)].length
-  return { ...out, direction: dir, arrowGlyphs }
+  return { ...out, direction: dir, arrowGlyphs, text }
 }
 
 /**
@@ -633,6 +633,8 @@ export interface RealCounts {
   labels: number
   /** Of those, against a path corner on their row or over the strokes of two edges. */
   labelBad: number
+  /** One-word edge labels missing from the text, plus arrowheads not drawn (`lostText`). */
+  lostText: number
 }
 
 export const emptyRealCounts = (): RealCounts => ({
@@ -647,6 +649,7 @@ export const emptyRealCounts = (): RealCounts => ({
   stacked: 0,
   labels: 0,
   labelBad: 0,
+  lostText: 0,
 })
 
 type Seg = { a: Cell; b: Cell }
@@ -777,6 +780,27 @@ export function labelProblems(grid: GridRender): {
 }
 
 /**
+ * Text the drawing lost: edge labels of the source that are not in the drawn
+ * text, and arrowheads short of the edges that carry one. Only one-word labels
+ * are looked for (a label with spaces or markup can wrap or change).
+ */
+export function lostText(
+  labels: (string | undefined)[],
+  text: string,
+  arrowsWant: number,
+  arrowGlyphs: number,
+): number {
+  const words = labels.filter((l): l is string => !!l && /^\w+$/.test(l))
+  let lost = Math.max(0, arrowsWant - arrowGlyphs)
+  for (const l of new Set(words))
+    lost += Math.max(
+      0,
+      words.filter((w) => w === l).length - (text.split(l).length - 1),
+    )
+  return lost
+}
+
+/**
  * The drawn edges against mermaid's own layout, read as hints (`buildHints` on
  * mermaid's boxes and routes, so a face and an order along it mean what they
  * mean for the provider): straight or bent, the face of each end, and the
@@ -893,6 +917,12 @@ export async function measureRealBends(
       named.filter((e) => e.from !== e.to).map(path),
     ),
     ...labelProblems(grid),
+    lostText: lostText(
+      parsed.edges.map((e) => e.label),
+      grid.text,
+      edges.reduce((n, e) => n + e.arrows, 0),
+      grid.arrowGlyphs,
+    ),
     unscored,
   }
 }
@@ -968,6 +998,7 @@ export async function realLines(
     `path crossings (pairs of edges): drawn ${t.crossings}, mermaid ${t.realCrossings}, ${above} samples above mermaid`,
     `stacked runs (two edges on the same cells): ${t.stacked} pairs in ${stackedIn} samples`,
     `edge labels against a corner or over two strokes: ${t.labelBad} of ${t.labels}`,
+    `text lost (one-word edge labels, arrowheads): ${t.lostText}`,
   ]
 }
 

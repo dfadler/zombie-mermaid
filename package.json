@@ -207,6 +207,7 @@
     "xychart:oracle": "tsx scripts/xychart-oracle.ts",
     "architecture:oracle": "tsx scripts/architecture-oracle.ts",
     "verify": "scripts/verify.sh",
+    "corpus:check": "tsx scripts/ascii-corpus.ts",
     "doctor": "scripts/doctor.sh"
   },
   "dependencies": {

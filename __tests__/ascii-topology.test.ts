@@ -29,6 +29,7 @@ import {
   compareReal,
   drawnGeometry,
   labelProblems,
+  lostText,
   realLines,
   routeCrossings,
 } from '../scripts/lib/ascii-topology.ts'
@@ -860,6 +861,26 @@ describe('measures against mermaid itself (#3346, #3269)', () => {
     })
   })
 
+  it('counts one-word labels missing from the text and arrowheads not drawn', async () => {
+    expect(lostText(['ab', 'cd', undefined], 'x ab y cd', 2, 2)).toBe(0)
+    expect(lostText(['ab', 'cd'], 'x ab y', 2, 1)).toBe(2)
+    // The same label twice needs two drawings; more arrowheads than edges is no gain.
+    expect(lostText(['ab', 'ab'], 'x ab y', 1, 3)).toBe(1)
+    // A label with a space or markup may wrap: not looked for.
+    expect(lostText(['two words', 'a<br/>b'], '', 0, 0)).toBe(0)
+    expect(
+      (
+        await measureRealBends(
+          'flowchart TD\n  A -->|yes| B',
+          { close: async () => {} } as never,
+          'x',
+          [],
+          (async () => ({ dir: 'TD', nodes: [], edges: [] })) as never,
+        )
+      ).lostText,
+    ).toBe(0)
+  })
+
   describe('compareReal', () => {
     const end = (face: 'T' | 'B' | 'L' | 'R', order = 0) => ({ face, order })
     const hint = (index: number, to: string, order: number) => ({
@@ -1045,7 +1066,7 @@ describe('measures against mermaid itself (#3346, #3269)', () => {
         async () => session,
         oracle,
       )
-      expect(lines).toHaveLength(7)
+      expect(lines).toHaveLength(8)
       expect(lines[0]).toBe(
         await realBendLine(
           [{ title: 't', source: src }],
@@ -1067,6 +1088,7 @@ describe('measures against mermaid itself (#3346, #3269)', () => {
       expect(lines[6]).toBe(
         'edge labels against a corner or over two strokes: 0 of 0',
       )
+      expect(lines[7]).toBe('text lost (one-word edge labels, arrowheads): 0')
     })
 
     it('counts the samples above mermaid and the samples with a stacked run', async () => {
