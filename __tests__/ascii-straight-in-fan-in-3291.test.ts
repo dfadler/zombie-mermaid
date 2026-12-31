@@ -92,6 +92,26 @@ describe('a straight edge in an unlabelled side fan-in has a cell of its own (#3
     ])
   })
 
+  it('a bent source in a nearer column comes in by an elbow that is not spread: the face keeps its size', () => {
+    // `C --> D` leaves C's top face one column before D, with no leg in the gap.
+    expect(draw('graph LR\nC --> D\nA --> D\nB --> C\nB --> D')).toEqual([
+      '┌───┐               ┌───┐',
+      '│   │               │   │',
+      '│ A ├─┬─────┬──────►│ D │',
+      '│   │ │     │       │   │',
+      '└───┘ │     │       └───┘',
+      '      │     │',
+      '      │     │',
+      '      │     │',
+      '      │     │',
+      '┌───┐ │   ┌─┴─┐',
+      '│   ├─┘   │   │',
+      '│ B ├────►│ C │',
+      '│   │     │   │',
+      '└───┘     └───┘',
+    ])
+  })
+
   it('with a provider the drawing is unchanged (its hints place the ends)', () => {
     const rows = draw(FAN('LR'), true)
     const b = rows.findIndex((r) => r.includes('│ B ├────►│ C │'))

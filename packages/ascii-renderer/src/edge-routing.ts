@@ -449,6 +449,7 @@ export function bentSideFanIns(
   const at = requireGridCoord(node)
   const frame = getNodeSubgraph(graph, node)
   const sources = new Set<AsciiNode>()
+  const columns = new Set<number>()
   let above = 0
   let straight = 0
   for (const e of graph.edges) {
@@ -477,11 +478,16 @@ export function bentSideFanIns(
     )
       return none
     sources.add(e.from)
+    columns.add(from.x)
     if (from.y < at.y) above++
     else if (from.y === at.y) straight++
   }
   const strokes = sources.size
-  return strokes < 3
+  // With a straight stroke the bent ones are spread only when each has a leg
+  // in the gap before the node, which a source in a nearer column has not (it
+  // comes in by an elbow `landFanIn` leaves alone): then the face keeps its
+  // size instead of growing for strokes that stay on one trunk.
+  return strokes < 3 || (straight > 0 && columns.size > 1)
     ? none
     : { strokes, legs: Math.max(above, strokes - above - straight) }
 }
