@@ -3321,9 +3321,13 @@ function routePath(graph: AsciiGraph, edge: AsciiEdge): void {
     edge.startDir = rev ? Left : Right
     edge.endDir = rev ? Right : Left
     edge.path = dip
-    // A frame's planned exit places its own label (see the cluster branch
-    // below): on the bump's run.
-    if (graph.clusterExitPlans?.get(edge.clusterSource!)?.edges.has(edge)) {
+    // `determineLabelLine` leaves a frame's planned exit and a later parallel
+    // lane to their route, so this one places the label: on the run.
+    if (
+      edge.text.length > 0 &&
+      (edge.parallelLane?.index ||
+        graph.clusterExitPlans?.get(edge.clusterSource!)?.edges.has(edge))
+    ) {
       applyLabelLine(graph, edge, [dip[2]!, dip[3]!], displayWidth(edge.text))
     }
     return

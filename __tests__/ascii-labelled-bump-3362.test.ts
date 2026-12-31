@@ -72,6 +72,16 @@ const FRAME = `flowchart LR
   S -->|lab| C
 `
 
+const LANE_PAIR = `flowchart LR
+  subgraph S
+    a
+  end
+  S -->|longer one0| E
+  D -->|longer one1| C
+  C -->|x2| D
+  S --> D
+`
+
 const TWO = `flowchart LR
   A --> B --> C
   A -->|lab| C
@@ -193,6 +203,33 @@ describe('a labelled edge past a chain is a bump with its label on the run (#336
     )
     expect(rows.find((r) => r.includes('91'))).toMatch(/└─+91─+┘/)
   })
+
+  // The back edge of a reciprocal pair on one row is a later parallel lane, so
+  // its route has to place its label. With a frame anywhere in the graph, or a
+  // two-line label on the pair, the two are lanes. mermaid@12.3.0 bumps `x2`
+  // down with its label on the run.
+  const LANE_PAIRS = [
+    [
+      'beside a frame',
+      LANE_PAIR,
+      /└─+x2─+┘/,
+    ],
+    [
+      'beside a two-line label',
+      `flowchart LR
+  A --> B --> C
+  A -->|one<br/>two| C
+  C -->|x2| A
+`,
+      /└─+x2─+┘/,
+    ],
+  ] as const
+  for (const [name, src, run] of LANE_PAIRS) {
+    it(`a later lane's bump keeps its label on the run, ${name}`, () => {
+      expect(draw(src, true).find((r) => r.includes('x2'))).toMatch(run)
+      expect(draw(src, false).join('\n')).toContain('x2')
+    })
+  }
 
   it('a back edge between neighbours has no room for a run', () => {
     const src = 'flowchart LR\n  A --> B\n  B -->|lab| A\n'
@@ -430,6 +467,7 @@ describe('snapshots: both renderers (#3362)', () => {
     ['back edge LR', back('LR')],
     ['frame exit LR', FRAME],
     ['two labelled LR', TWO],
+    ['lane pair beside a frame', LANE_PAIR],
   ] as const) {
     it(`${name} ASCII with a layout provider`, () => {
       expect(draw(src, true).join('\n')).toMatchSnapshot()
