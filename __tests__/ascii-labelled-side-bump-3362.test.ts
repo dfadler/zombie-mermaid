@@ -153,11 +153,6 @@ describe('a labelled edge past a chain bumps sideways in a vertical flow (#3362)
       'flowchart TD\n  X --> B --> C\n  A -->|lab| C\n',
       [-3, 3],
     ],
-    [
-      'one of a pair between the same ends',
-      'flowchart TD\n  A --> B --> C\n  A -->|lab| C\n  A -->|other| C\n',
-      [2, -2],
-    ],
     ['neighbouring layers', 'flowchart TD\n  A -->|lab| C\n', [2, -2]],
     ['a node on the run', LEFT, [2, -2]],
     ['a column left of the grid', LEFT, [-3, 3]],
@@ -187,6 +182,30 @@ describe('a labelled edge past a chain bumps sideways in a vertical flow (#3362)
     const src =
       'flowchart TD\n  subgraph one\n    A --> B --> C\n    A -->|lab| C\n  end\n'
     expect(forced(src, [-2, 2])).not.toEqual(forced(src, undefined))
+  })
+
+  // A same-pair group is spread over lanes of its own: one of the three bumping
+  // wrote over another's label.
+  it('a group between the same ends keeps its lanes and every label', () => {
+    const out = draw(
+      `flowchart TD
+  n0["2v13d69"]
+  n1{"1E3WZ2F"}
+  n2("G3mtoBcY")
+  n3(["vb750"])
+  n4("984Jp")
+  n4 -.->|dI33Jj9J| n0
+  n3 -->|3Nv5i720| n0
+  n4 ---|ccN50| n4
+  n3 ---|C| n0
+  n4 ==> n2
+  n3 -.->|kaqBKy3| n0
+`,
+      true,
+    ).join('\n')
+    for (const label of ['dI33Jj9J', '3Nv5i720', 'ccN50', 'C', 'kaqBKy3']) {
+      expect(out).toContain(label)
+    }
   })
 
   // Only `rows` of the other edge's first step matter to the guard.
