@@ -302,6 +302,8 @@ export interface AsciiEdge {
   hintedLane?: boolean
   /** Routed between ELK's faces (the hint held), not the grid's own. */
   hintedFaces?: boolean
+  /** A later lane of a pair between neighbouring layers, on its lead's Z (`nearZLead`, #3346). */
+  zLane?: boolean
   /** A Z whose two corners share a grid cell, between a crowded decision and the node in its column (`decisionColumnZ`, #3269). */
   cellZ?: boolean
   /** Routed round the far side of the node between its ends (`farSideBackRoute`, #3318). */

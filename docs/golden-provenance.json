@@ -714,6 +714,16 @@
     },
     {
       "paths": [
+        "__tests__/__snapshots__/ascii-duplicate-pair-z-3346.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-duplicate-pair-z-3346.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "mermaid 12.3.0 shows the line on both sides of an edge label, and draws two edges between one pair of nodes as two routes with a port each; the label-run ASCII snapshots have a stroke cell each side of the label and the provider TD and BT pair snapshots have four stems on `xECVz` and no edge over another, checked by the test; in the labelled-pair snapshot mermaid draws both edges straight where the grid, with the nodes in two columns, draws two Zs; the left-as-it-was, LR and no-provider ASCII snapshots and the SVG snapshots pin this renderer's output only"
+    },
+    {
+      "paths": [
         "__tests__/__snapshots__/ascii-decision-label-run-3345.test.ts.snap"
       ],
       "class": "b",

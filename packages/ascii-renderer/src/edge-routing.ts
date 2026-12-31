@@ -2680,6 +2680,74 @@ function hintedZLane(graph: AsciiGraph, edge: AsciiEdge): boolean {
 }
 
 /**
+ * The first edge of the same-pair group `edge` is a later lane of, when the two
+ * nodes are in neighbouring layers of a vertical flow, in different columns,
+ * and both ELK and the grid draw the first edge as a Z out of the flow face into
+ * the facing one (#3346). mermaid@12.3.0 draws every edge of such a group as a
+ * Z of its own, so the lane takes that route too (`planJogRows`,
+ * port-offsets.ts, gives each its own bend row). An offset lane has no room
+ * between neighbouring layers: it runs out along the gap's row and folds back
+ * over itself, under whichever edge runs there next. Undefined for any other
+ * edge.
+ */
+function nearZLead(graph: AsciiGraph, edge: AsciiEdge): AsciiEdge | undefined {
+  // Asked only of a hinted edge (`hintedFaces`, `determinePath`).
+  const hints = graph.edgeHints!
+  const h = hints.get(edge)
+  const lane = edge.parallelLane
+  if (
+    graph.config.graphDirection === 'LR' ||
+    !lane ||
+    lane.index === 0 ||
+    h?.start.face !== 'B' ||
+    h.end.face !== 'T' ||
+    edge.clusterSource !== undefined ||
+    // A diamond's side faces are slants: the Z's ports there are not drawn.
+    edge.from.shape === 'diamond' ||
+    edge.to.shape === 'diamond' ||
+    requireGridCoord(edge.from).x === requireGridCoord(edge.to).x ||
+    farGroup(graph, edge)
+  )
+    return undefined
+  const group = graph.edges.filter(
+    (o) => o.parallelLane?.usedOffsets === lane.usedOffsets,
+  )
+  const lead = group.find((o) => o.parallelLane!.index === 0)
+  // Not where the two bend on different sides of the middle in ELK's routes:
+  // a label on the one would lie over the other's bend. Nor where a back edge
+  // ends on the source's flow face: its port there is not placed with theirs.
+  // (An edge ELK draws straight has no bend: `undefined >= 0.5` is false.)
+  const sides = new Set(group.map((o) => Number(hints.get(o)?.bend) >= 0.5))
+  const backEnd = graph.edges.some(
+    (o) =>
+      o.to === edge.from && o.from !== o.to && hints.get(o)?.end.face === 'B',
+  )
+  // Nor where a labelled one's leg stands in the first grid column: its label,
+  // centred on the stroke, has no room on the canvas's left and is pushed onto
+  // the other's bend.
+  const atEdge = group.some(
+    (o) =>
+      o.text.length > 0 &&
+      Math.min(requireGridCoord(o.from).x, requireGridCoord(o.to).x) === 0,
+  )
+  // Nor where ELK bends one within a tenth of the middle: the rows of the gap
+  // cannot be relied on to put its bend on the side its label is laid out for.
+  const nearMiddle = group.some(
+    (o) => Math.abs(Number(hints.get(o)?.bend) - 0.5) < 0.1,
+  )
+  if (sides.size > 1 || backEnd || atEdge || nearMiddle) return undefined
+  return lead &&
+    group.length <= NEAR_Z_GROUP &&
+    lead.from === edge.from &&
+    lead.path.length === 4 &&
+    dirEquals(lead.startDir, Down) &&
+    dirEquals(lead.endDir, Up)
+    ? lead
+    : undefined
+}
+const NEAR_Z_GROUP = 2
+
+/**
  * One of a same-pair group of back edges that goes round the far side of the
  * node between its ends (#3318). That node hangs straight under the target (so
  * a vertical flow: a layered layout puts no edge inside a layer). ELK ends this
@@ -2870,6 +2938,7 @@ function hintedFaces(
     (edge.parallelLane &&
       !edge.clusterSource &&
       !farGroup(graph, edge) &&
+      !nearZLead(graph, edge) &&
       !crowdedDecision(graph, edge) &&
       !overflowsFace(graph, edge)) ||
     edge.clusterTarget
@@ -3172,6 +3241,7 @@ function routePath(graph: AsciiGraph, edge: AsciiEdge): void {
   exhaustedLaneEdges.delete(edge)
   edge.hintedFaces = false
   edge.farSideBack = false
+  edge.zLane = false
   edge.gutterBack = false
   // A planned same-pair flow-face lane (assignFlowLanes): a straight stem
   // between the facing faces; the Z is drawn from the plan (flowLanePolyline).
@@ -3866,6 +3936,12 @@ function routePath(graph: AsciiGraph, edge: AsciiEdge): void {
         )
       : undefined
   if (twin) hintedPath = [...twin.path].reverse()
+  // #3346: a lane of a pair of Zs between neighbouring layers is its lead's Z.
+  const zLead = hinted ? nearZLead(graph, edge) : undefined
+  if (zLead) {
+    hintedPath = zLead.path.map((c) => ({ ...c }))
+    edge.zLane = true
+  }
   // A labelled reciprocal pair on one route in a horizontal flow: the second
   // keeps the grid's faces only where either end is on a decision face that
   // holds more ends than its three cells (a plain node grows a cell per end,
@@ -4263,6 +4339,22 @@ export function determineLabelLine(
   }
 
   const lenLabel = displayWidth(edge.text)
+
+  // #3346: each Z of a same-pair group between neighbouring layers carries its
+  // label beside its own long vertical leg, as mermaid@12.3.0 lays it out: the
+  // drop into the target when it bends before the middle (the label is below
+  // the bend), the leg out of the source when it bends after it. `planJogRows`
+  // (port-offsets.ts) draws the bend on that side.
+  if (
+    edge.path.length === 4 &&
+    graph.edges.some((o) => o.zLane && o.from === edge.from && o.to === edge.to)
+  ) {
+    const bend = graph.edgeHints!.get(edge)!.bend
+    const late = bend !== undefined && bend >= 0.5
+    const [a, b] = edge.path.slice(late ? 0 : 2, late ? 2 : 4)
+    applyLabelLine(graph, edge, [a!, b!], lenLabel)
+    return
+  }
 
   // #3269: a Z out of or into a crowded decision's lower half, its corners in
   // one grid cell: the label goes beside the long leg at the node's face, as

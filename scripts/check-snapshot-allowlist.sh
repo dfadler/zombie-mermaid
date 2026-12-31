@@ -259,6 +259,10 @@ ALLOWLIST=(
   # repo rule is an SVG and an ASCII snapshot per case; reviewed via `git diff`
   # (`vitest -u`).
   "__tests__/ascii-ends-round-bundled-end-3318.test.ts"
+  # SVG + ASCII goldens for a label's stroke cells and a pair of Zs (#3346): the
+  # repo rule is an SVG and an ASCII snapshot per case; reviewed via `git diff`
+  # (`vitest -u`).
+  "__tests__/ascii-duplicate-pair-z-3346.test.ts"
   # SVG + ASCII goldens for a decision's column strokes (#3269): the repo rule
   # is an SVG and an ASCII snapshot per case; reviewed via `git diff`
   # (`vitest -u`).

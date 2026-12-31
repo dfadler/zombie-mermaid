@@ -1335,8 +1335,62 @@ function resolveWithClearance(graph: AsciiGraph, edge: AsciiEdge) {
   const placed = resolveLabelPlacement(graph, edge, true)
   return (
     placed &&
-    clearOfLabelClash(graph, edge, clearOfEarlierLabels(graph, edge, placed))
+    offRunEnd(
+      graph,
+      edge,
+      clearOfLabelClash(graph, edge, clearOfEarlierLabels(graph, edge, placed)),
+    )
   )
+}
+
+/**
+ * #3346: mermaid shows the line on both sides of a label. A one-line label on
+ * a horizontal run of its own edge that touches one end of the run (a corner,
+ * a node's wall or an arrowhead), or lies over the arrowhead there, moves a
+ * cell along the run where the other end has two stroke cells or more.
+ */
+function offRunEnd(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  placement: { x: number; y: number; text: string }[],
+): { x: number; y: number; text: string }[] {
+  // Only the drawn label, in a vertical flow: a horizontal flow sizes its
+  // gaps from where labels land (`labelFit`) and already widens a tight run.
+  if (
+    !drawing ||
+    graph.config.graphDirection === 'LR' ||
+    placement.length !== 1 ||
+    isClusterExitEdge(graph, edge)
+  )
+    return placement
+  const { x, y, text } = placement[0]!
+  const last = x + displayWidth(text) - 1
+  const pts = pathToDrawing(graph, edge)
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b] = [pts[i - 1]!, pts[i]!]
+    if (a.y !== y || b.y !== y || a.x === b.x) continue
+    // The run's stroke cells: between its two ends, less the arrowhead's at
+    // the target.
+    const [l, r] = a.x < b.x ? [i - 1, i] : [i, i - 1]
+    const head = (at: number): number =>
+      at === pts.length - 1 && edge.hasArrowEnd ? 1 : 0
+    const lo = pts[l]!.x + 1 + head(l)
+    const hi = pts[r]!.x - 1 - head(r)
+    // Stroke cells before and after the label: none where it touches that end
+    // of the run, -1 where it lies over the arrowhead there.
+    const [before, after] = [x - lo, hi - last]
+    const tight = (cells: number, at: number): boolean =>
+      cells === 0 || (cells === -1 && head(at) === 1)
+    // Not onto a cell another edge crosses or joins the run in: the label
+    // would break that edge's stroke.
+    const free = (cell: number): boolean =>
+      besideFree(graph, edge, [{ x: cell, y, text: ' ' }], false)
+    if (tight(before, l) && after >= 2 && free(last + 1))
+      return [{ x: x + 1, y, text }]
+    if (tight(after, r) && before >= 2 && free(x - 1))
+      return [{ x: x - 1, y, text }]
+  }
+  return placement
 }
 
 /**
