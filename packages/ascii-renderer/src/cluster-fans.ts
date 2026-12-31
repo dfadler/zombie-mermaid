@@ -160,19 +160,20 @@ export function planClusterFans(
 }
 
 /**
- * How far `node`'s box may be drawn off its grid cell towards `want` columns:
- * it keeps two cells from the nearest node that shares its rows on that side.
- * Strokes are routed later: `settleOffsets` (grid.ts) takes back what would put
- * the box on one.
+ * Room for `node`'s box to be drawn `want` columns off its grid cell: it keeps
+ * two cells from the nearest node that shares its rows on that side, and the
+ * gutter beside it grows by what is missing, so the box is centred in full
+ * (#3372). Strokes are routed later: `settleOffsets` (grid.ts) makes room for
+ * those.
  */
-export function offsetWithin(
+export function makeRoomFor(
   graph: AsciiGraph,
   node: AsciiNode,
   want: number,
-): number {
+): void {
   const c = requireGridCoord(node)
   const side = Math.sign(want)
-  let room = Math.abs(want)
+  let room = Infinity
   for (const other of graph.nodes) {
     const o = other.gridCoord
     if (!o || other === node || o.y + 2 < c.y || o.y > c.y + 2) continue
@@ -183,15 +184,18 @@ export function offsetWithin(
     for (let x = from; x <= to; x++) gap += graph.columnWidth.get(x) ?? 0
     // Less what that node has already moved this way.
     const toward = Math.max(0, -side * (other.drawOffset ?? 0))
-    room = Math.min(room, Math.max(0, gap - 2 - toward))
+    room = Math.min(room, gap - 2 - toward)
   }
-  return side * room
+  const short = Math.abs(want) - room
+  if (short <= 0) return
+  const gutter = side > 0 ? c.x + 3 : c.x - 1
+  graph.columnWidth.set(gutter, (graph.columnWidth.get(gutter) ?? 0) + short)
 }
 
 /**
  * A node straight below a fan's moved target, which the layout centres on the
  * same line (mermaid@12.3.0 keeps `T --> V` straight), is drawn off its cell by
- * as much as the nodes beside it allow, and so on down its column (#3372).
+ * as much, and so on down its column (#3372).
  */
 export function followOffsets(
   graph: AsciiGraph,
@@ -218,8 +222,9 @@ export function followOffsets(
           e.to === node && e.from.drawOffset && e.from.gridCoord!.x === c.x,
       )
       if (!aligned && !joined) continue
-      // As far as the nodes beside it allow: a frame it is in moves with it.
-      node.drawOffset = offsetWithin(graph, node, target.drawOffset!)
+      // A frame it is in moves with it.
+      node.drawOffset = target.drawOffset!
+      makeRoomFor(graph, node, node.drawOffset)
     }
   }
 }
@@ -510,12 +515,12 @@ function planStairs(graph: AsciiGraph): void {
     if (a.x !== t.x || t.y <= a.y || stairsClash(stairs, ats)) continue
     // The target is centred on its entries, as mermaid@12.3.0 has it, not under
     // the cluster (#3372): its box is drawn that many columns off its grid cell,
-    // as far as the nodes beside it allow (`offsetWithin`).
+    // with room made beside it where a node stands in the way (`makeRoomFor`).
     const entries = stairs
       .filter((s) => !s.away && !s.far)
       .map((s) => s.port + s.moves.reduce((n, m) => n + m.dx, 0))
     const middle = Math.round((Math.min(...entries) + Math.max(...entries)) / 2)
-    const offset = offsetWithin(graph, to, middle)
+    const offset = middle
     // An exit that drops beside the target leaves by the wall cell past the
     // member's box, and the target's box must lie a cell clear of it: it does
     // where the box is drawn off to the left. Its drop is drawn in the columns
@@ -551,6 +556,7 @@ function planStairs(graph: AsciiGraph): void {
     // Past the box as it is drawn: a long label makes it wider than its ports.
     if (far) far.port = Math.floor(width / 2) + 2
     if (offset !== 0) to.drawOffset = offset
+    makeRoomFor(graph, to, offset)
     // A label that reaches past the target's box keeps two cells clear of another
     // exit's drop: the gutter before that exit's target grows by the shortfall.
     const widthOf = (x: number): number => graph.columnWidth.get(x)!
