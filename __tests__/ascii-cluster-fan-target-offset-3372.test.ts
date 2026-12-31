@@ -125,8 +125,9 @@ describe("a top-to-bottom fan's target: the limits of #3382 lifted (#3372)", () 
   const siblings = (n: number): string =>
     Array.from({ length: n }, (_, i) => `  S -->|${i + 1}| T`).join('\n')
   const five = (dir: string): string => sample('Five Cluster Exit', dir)
-  const boxOf = (lines: string[], name: string): [number, number] => {
-    const re = new RegExp(`│ +${name} +│`)
+  const BOX = { T: /│ +T +│/, V: /│ +V +│/ }
+  const boxOf = (lines: string[], name: 'T' | 'V'): [number, number] => {
+    const re = BOX[name]
     const row = lines.find((l) => re.test(l))!
     const from = row.search(re)
     return [from, from + row.match(re)![0].length - 1]
