@@ -344,7 +344,13 @@ export interface AsciiEdge {
       far?: boolean
     }
     /** A `jog`'s step: down the canvas or up, beside the target (`late`) or beside the cluster. */
-    jog?: { down: boolean; late: boolean; two?: boolean }
+    jog?: {
+      down: boolean
+      late: boolean
+      two?: boolean
+      /** Where each drawn step lies along the gap (`AsciiEdgeHint.steps`), in path order (#3238). */
+      ats: number[]
+    }
     /**
      * Rows every exit of the fan is drawn off its port (negative: up), where the middle
      * sibling is a stair of two one-row steps: the exits are two rows apart, so the

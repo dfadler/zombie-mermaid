@@ -150,12 +150,13 @@ describe('a fan’s middle sibling takes a one-row step where mermaid steps it (
       expect(new Set(edges.map((e) => e.endCell)).size).toBe(5)
     })
 
-    it(`case 2 ${dir}: every exit moves two rows with the stair, none shares a row`, () => {
+    it(`case 2 ${dir}: every exit moves with the stair, none shares a row`, () => {
       const text = withHints(() =>
         renderMermaidASCII(fan(dir, CASE_2), { colorMode: 'none' }),
       )
       // Six strokes leave the wall two rows apart (`other` moves with the fan),
-      // and nothing crosses.
+      // but for the fifth, a row further on: its second leg is the longer, as
+      // mermaid's is (#3238). Nothing crosses.
       const lines = text.split('\n')
       const title = lines.findIndex((l) => l.includes('Cluster'))
       const at = lines[title]!.indexOf('Cluster')
@@ -164,7 +165,7 @@ describe('a fan’s middle sibling takes a one-row step where mermaid steps it (
       const tee = dir === 'LR' ? '├' : '┤'
       const rows = lines.flatMap((l, i) => (l[wallAt] === tee ? [i] : []))
       expect(rows).toHaveLength(6)
-      expect(rows.slice(1).map((r, i) => r - rows[i]!)).toEqual([2, 2, 2, 2, 2])
+      expect(rows.slice(1).map((r, i) => r - rows[i]!)).toEqual([2, 2, 2, 3, 2])
       expect(text).not.toContain('┼')
       expect(text.match(/[►◄]/g)).toHaveLength(6)
     })
