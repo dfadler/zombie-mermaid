@@ -1207,6 +1207,20 @@ export const allForkFixes: ForkFix[] = [
     lookFor:
       'Before (upstream): no regions are drawn, so the dot and the frame are not related. After: the dot and the arrow into the frame stand on its centre column, under the title `W`, and `Q` sits on the same column below. Before this fix the dot stood over the gap between the narrow and the wide region column.',
   },
+  {
+    id: 'architecture-group-label-fontsize',
+    group: 'features',
+    title: 'Architecture fontSize did not widen a group to its labels',
+    symptom:
+      'With a non-default `architecture.fontSize`, a group kept the width it had for small labels. mermaid 12.3.0 widens it to hold each member label at that size.',
+    source:
+      '%%{init: {"architecture": {"fontSize": 32}}}%%\narchitecture-beta\n  group api(cloud)[API]\n  service db(database)[Primary Database] in api\n  service server(server)[Server] in api\n  db:L -- R:server',
+    fixCommit: '6c7d701bb',
+    pr: 3420,
+    render: 'svg',
+    lookFor:
+      'Before: the group border sits close to the tiles. After: it reaches further out on each side, to hold the labels at the configured size.',
+  },
 ]
 
 /** Entries shown on the page: everything not parked. */
