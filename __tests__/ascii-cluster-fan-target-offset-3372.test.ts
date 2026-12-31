@@ -112,4 +112,10 @@ describe("a top-to-bottom fan's target is centred on its entries (#3372)", () =>
     )!
     expect(bottom.indexOf('┬')).toBe(middle(box))
   })
+  it("a label on the target's own exit stays on its stroke", () => {
+    const lines = draw(sample('Five Cluster Exit', 'TD') + '\n  T -->|x| V')
+    const row = lines.findIndex((l) => /^ *x *$/.test(l))
+    expect(row).toBeGreaterThan(0)
+    expect(lines[row - 1]![lines[row]!.indexOf('x')]).toBe('│')
+  })
 })

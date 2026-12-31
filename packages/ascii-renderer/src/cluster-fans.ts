@@ -235,6 +235,8 @@ interface Stair {
   moves: { at: number; dx: number }[]
   /** Another exit of the cluster: it turns once and runs to its own target, this way. */
   away?: number
+  /** Another exit, the last on the wall, to a node a layer past the target: it drops beside the target. */
+  far?: boolean
 }
 
 /**
@@ -289,7 +291,7 @@ const labelColumn = (s: Stair): number =>
  */
 export function labelsApart(stairs: readonly Stair[]): boolean {
   const spans = stairs
-    .filter((s) => !s.away && s.edge.text.length > 0)
+    .filter((s) => !s.away && !s.far && s.edge.text.length > 0)
     .map((s) => {
       const at = labelColumn(s)
       const width = displayWidth(s.edge.text)
@@ -357,6 +359,12 @@ function planStairs(graph: AsciiGraph): void {
           moves: [{ at: hint.bend, dx: 0 }],
           away: Math.sign(o.x - t.x),
         })
+      // An exit to a node a layer further on (#3373): mermaid gives it the
+      // outermost port and drops it straight past the target's edge.
+      // ponytail: the last exit only. As the first one the target snaps half a
+      // slot off the cluster's column and no fan is planned at all.
+      else if (o.y > t.y && edge === exits[exits.length - 1])
+        plans.push({ edge, moves: [], far: true })
     }
     if (plans.length !== exits.length) continue
     const place = (pitch: number, wide = false): Stair[] =>
@@ -381,7 +389,9 @@ function planStairs(graph: AsciiGraph): void {
     const bare = (list: Stair[]): boolean =>
       labelsApart(
         list.map((s) =>
-          s.away || s.edge.text ? s : { ...s, edge: { ...s.edge, text: '│' } },
+          s.away || s.far || s.edge.text
+            ? s
+            : { ...s, edge: { ...s.edge, text: '│' } },
         ),
       )
     const stepped = [0, 1, 2]
@@ -395,6 +405,43 @@ function planStairs(graph: AsciiGraph): void {
     if (!stairs) continue
     const ats = atsOf(stairs)
     if (a.x !== t.x || t.y <= a.y || stairsClash(stairs, ats)) continue
+    // The target is centred on its entries, as mermaid@12.3.0 has it, not under
+    // the cluster (#3372): its box is drawn that many columns off its grid cell.
+    // A self-loop's hook is drawn from grid cells and would not follow the box.
+    // ponytail: two columns at most, the frame's own padding either side of the
+    // stand-in, so the box stays on the canvas; more needs room reserved for it.
+    const entries = stairs
+      .filter((s) => !s.away && !s.far)
+      .map((s) => s.port + s.moves.reduce((n, m) => n + m.dx, 0))
+    const middle = Math.round((Math.min(...entries) + Math.max(...entries)) / 2)
+    const looped = graph.edges.some((e) => e.from === to && e.to === to)
+    const offset =
+      middle !== 0 && !looped && !getNodeSubgraph(graph, to)
+        ? Math.sign(middle) * Math.min(2, Math.abs(middle))
+        : 0
+    // An exit that drops beside the target leaves by the wall cell past the
+    // member's box, and the target's box must lie a cell clear of it: it does
+    // where the box is drawn off to the left. Its drop is drawn in the columns
+    // right of the target's, so no other node may stand there between the
+    // cluster and the exit's own target. Checked before anything is changed.
+    const far = stairs.find((s) => s.far)
+    if (far) {
+      const o = requireGridCoord(far.edge.to)
+      const blocked = graph.nodes.some((n) => {
+        const c = n.gridCoord
+        return (
+          c !== null &&
+          n !== from &&
+          n !== to &&
+          n !== far.edge.to &&
+          c.y + 2 > a.y + 2 &&
+          c.y < o.y &&
+          c.x + 2 > t.x + 2 &&
+          c.x <= t.x + 6
+        )
+      })
+      if (offset >= 0 || blocked) continue
+    }
     // Both boxes hold every port: the stand-in and the target share their columns.
     const reach = Math.max(
       ...stairs.flatMap((s) => [
@@ -402,38 +449,29 @@ function planStairs(graph: AsciiGraph): void {
         s.away ? 0 : Math.abs(s.port + s.moves.reduce((n, m) => n + m.dx, 0)),
       ]),
     )
-    graph.columnWidth.set(
-      t.x + 1,
-      Math.max(graph.columnWidth.get(t.x + 1)!, 2 * reach + 1),
-    )
-    // The target is centred on its entries, as mermaid@12.3.0 has it, not under
-    // the cluster (#3372): its box is drawn that many columns off its grid cell.
-    // ponytail: two columns at most, the frame's own padding either side of the
-    // stand-in, so the box stays on the canvas; more needs room reserved for it.
-    const entries = stairs
-      .filter((s) => !s.away)
-      .map((s) => s.port + s.moves.reduce((n, m) => n + m.dx, 0))
-    const middle = Math.round((Math.min(...entries) + Math.max(...entries)) / 2)
-    if (middle !== 0 && !getNodeSubgraph(graph, to))
-      to.drawOffset = Math.sign(middle) * Math.min(2, Math.abs(middle))
+    const width = Math.max(graph.columnWidth.get(t.x + 1)!, 2 * reach + 1)
+    graph.columnWidth.set(t.x + 1, width)
+    // Past the box as it is drawn: a long label makes it wider than its ports.
+    if (far) far.port = Math.floor(width / 2) + 2
+    if (offset !== 0) to.drawOffset = offset
     // A label that reaches past the target's box keeps two cells clear of another
     // exit's drop: the gutter before that exit's target grows by the shortfall.
-    const width = (x: number): number => graph.columnWidth.get(x)!
+    const widthOf = (x: number): number => graph.columnWidth.get(x)!
     for (const other of stairs) {
       const side = other.away
       if (!side) continue
       const o = requireGridCoord(other.edge.to)
       const extent = Math.max(
         ...stairs
-          .filter((s) => !s.away)
+          .filter((s) => !s.away && !s.far)
           .map((s) => side * labelColumn(s) + displayWidth(s.edge.text) / 2),
       )
       const [from, upTo] = side > 0 ? [t.x + 2, o.x] : [o.x + 2, t.x]
-      let apart = (width(t.x + 1) + width(o.x + 1)) / 2
-      for (let x = from; x <= upTo; x++) apart += width(x)
+      let apart = (widthOf(t.x + 1) + widthOf(o.x + 1)) / 2
+      for (let x = from; x <= upTo; x++) apart += widthOf(x)
       const gutter = side > 0 ? o.x - 1 : o.x + 3
       const short = Math.ceil(extent + 3 - apart)
-      if (short > 0) graph.columnWidth.set(gutter, width(gutter) + short)
+      if (short > 0) graph.columnWidth.set(gutter, widthOf(gutter) + short)
     }
     // The strokes and labels that step out past the boxes need room on the
     // canvas: a column past the target on the right, a track at the left edge.
@@ -441,13 +479,13 @@ function planStairs(graph: AsciiGraph): void {
     for (const side of [1, -1]) {
       const extent = Math.max(
         ...stairs
-          .filter((s) => !s.away)
+          .filter((s) => !s.away && !s.far)
           .map((s) => side * labelColumn(s) + displayWidth(s.edge.text) / 2),
       )
       const beside = columns
         .filter((x) => (side > 0 ? x > t.x + 1 : x < t.x + 1))
-        .reduce((sum, x) => sum + width(x), 0)
-      const short = Math.ceil(extent + 1 - width(t.x + 1) / 2 - beside)
+        .reduce((sum, x) => sum + widthOf(x), 0)
+      const short = Math.ceil(extent + 1 - widthOf(t.x + 1) / 2 - beside)
       if (short <= 0) continue
       if (side > 0)
         graph.columnWidth.set(
@@ -456,14 +494,14 @@ function planStairs(graph: AsciiGraph): void {
         )
       else insertGridTrack(graph, 'x', 0, short)
     }
-    for (const { edge, port, moves } of stairs) {
+    for (const { edge, port, moves, far: side } of stairs) {
       edge.clusterFan = {
         side: 'stair',
         slot: 0,
         count: 1,
         bias: 0,
         target: to,
-        stair: { port, moves, ats },
+        stair: { port, moves, ats, ...(side ? { far: true } : {}) },
       }
     }
   }
@@ -717,6 +755,28 @@ export function buildClusterFanRoute(edge: AsciiEdge): ClusterFanRoute {
       { x: start.x, y: end.y - 1 },
       { x: end.x, y: end.y - 1 },
     ]
+    if (fan.stair.far) {
+      // Down to the gap under the cluster, across to the gutter beside the fan's
+      // target (drawn with no length: port-offsets.ts keeps the stroke in its
+      // port's column), down that gutter, and into its own target from the row
+      // above it.
+      const f = requireGridCoord(fan.target)
+      const gutter = f.x + 3
+      const path = [
+        start,
+        { x: start.x, y: f.y - 1 },
+        { x: gutter, y: f.y - 1 },
+        { x: gutter, y: end.y - 1 },
+        { x: end.x, y: end.y - 1 },
+        end,
+      ]
+      return {
+        path,
+        startDir: Down,
+        endDir: Up,
+        labelSegment: [path[2]!, path[3]!],
+      }
+    }
     const early = fan.stair.moves.filter((m) => m.at < 0.5)
     const late = fan.stair.moves.filter((m) => m.at >= 0.5)
     // Another exit's label stays on its drop; a sibling's goes on one row
