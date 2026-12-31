@@ -161,8 +161,18 @@ describe('a labelled edge past a chain bumps sideways in a vertical flow (#3362)
   })
 
   it.each([
-    ['out of a frame', 'S', 'C', 'subgraph S\n    A\n  end\n  A --> B --> C\n  S'],
-    ['into a frame', 'A', 'S', 'subgraph S\n    C\n  end\n  A --> B --> C\n  A'],
+    [
+      'out of a frame',
+      'S',
+      'C',
+      'subgraph S\n    A\n  end\n  A --> B --> C\n  S',
+    ],
+    [
+      'into a frame',
+      'A',
+      'S',
+      'subgraph S\n    C\n  end\n  A --> B --> C\n  A',
+    ],
   ])('an edge %s is not a bump', (_, from, to, body) => {
     const src = `flowchart TD\n  ${body} -->|lab| ${to}\n`
     expect(forced(src, [2, -2], from, to)).toEqual(
@@ -214,28 +224,31 @@ describe('a labelled edge past a chain bumps sideways in a vertical flow (#3362)
     ['into the same target', 'B>C', 3, false],
     ['on the other side', 'B', -3, true],
     ['on the same column', 'B', 2, true],
-  ])('another edge %s that steps %s by %i rows: bumps %s', (_, other, n, ok) => {
-    const [from, to] = other === 'B' ? ['A', 'B'] : ['B', 'C']
-    registerAsciiLayout({
-      graph: (g) => {
-        const h = asciiLayoutProvider.graph!(g)!
-        return {
-          ...h,
-          edges: h.edges.map((e) =>
-            e.from === from && e.to === to
-              ? { ...e, steps: [{ at: 0.5, rows: n }] }
-              : e,
-          ),
-        }
-      },
-    })
-    try {
-      const rows = render(chain('TD'))
-      expect(rows.includes('   ┌───┘ └┐')).toBe(ok)
-    } finally {
-      registerAsciiLayout(undefined)
-    }
-  })
+  ])(
+    'another edge %s that steps %s by %i rows: bumps %s',
+    (_, other, n, ok) => {
+      const [from, to] = other === 'B' ? ['A', 'B'] : ['B', 'C']
+      registerAsciiLayout({
+        graph: (g) => {
+          const h = asciiLayoutProvider.graph!(g)!
+          return {
+            ...h,
+            edges: h.edges.map((e) =>
+              e.from === from && e.to === to
+                ? { ...e, steps: [{ at: 0.5, rows: n }] }
+                : e,
+            ),
+          }
+        },
+      })
+      try {
+        const rows = render(chain('TD'))
+        expect(rows.includes('   ┌───┘ └┐')).toBe(ok)
+      } finally {
+        registerAsciiLayout(undefined)
+      }
+    },
+  )
 })
 
 describe('snapshots: both renderers (#3362, vertical)', () => {

@@ -1673,9 +1673,8 @@ function hintedSideBump(
 
 /** Whether `edge` was routed as `path`, undefined for no such route. */
 const isPath = (edge: AsciiEdge, path: GridCoord[] | undefined): boolean =>
-  path?.every(
-    (p, i) => p.x === edge.path[i]?.x && p.y === edge.path[i]?.y,
-  ) === true
+  path?.every((p, i) => p.x === edge.path[i]?.x && p.y === edge.path[i]?.y) ===
+  true
 
 /** Whether a node sits between `edge`'s ends on the same grid row (LR). */
 function jumpsNodeOnRow(graph: AsciiGraph, edge: AsciiEdge): boolean {

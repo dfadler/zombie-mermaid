@@ -504,6 +504,16 @@
     },
     {
       "paths": [
+        "__tests__/__snapshots__/ascii-labelled-side-bump-3362.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-labelled-side-bump-3362.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "mermaid 12.3.0 routes A -->|lab| C past A --> B --> C (TD) as a sideways bump ([174,60] [174,80] [216,80] [216,168] [174,168] [174,188], lab at (211,120)) and BT as its mirror; the provider ASCII snapshots draw it on the ends' border column with lab on the run, checked by the test; the snapshots without a provider and the SVG snapshots pin this renderer's output only"
+    },
+    {
+      "paths": [
         "__tests__/__snapshots__/ascii-lane-sibling-label-3103.test.ts.snap"
       ],
       "class": "b",
