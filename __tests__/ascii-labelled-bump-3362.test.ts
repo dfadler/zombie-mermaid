@@ -172,6 +172,28 @@ describe('a labelled edge past a chain is a bump with its label on the run (#336
     ])
   })
 
+  // Generator seed 19, sample 39. mermaid@12.3.0 dips `91` 33 px under the
+  // row. The dotted `55` into the same node makes the style-conflict pass
+  // route `91` again with cells blocked; the bump must survive that.
+  it('a bump survives the style-conflict reroute', () => {
+    const rows = draw(
+      `flowchart LR
+  n0("v2BMGx")
+  n1("6X54Q")
+  n2["XdbLP9d"]
+  n3(["a9Ed6H8K"])
+  n4["6je51eZ"]
+  n4 -.->|6108186| n3
+  n0 ---|40AiWa| n2
+  n3 ---|z9S0L| n0
+  n2 -.->|55| n1
+  n1 ---|91| n0
+`,
+      true,
+    )
+    expect(rows.find((r) => r.includes('91'))).toMatch(/└─+91─+┘/)
+  })
+
   it('a back edge between neighbours has no room for a run', () => {
     const src = 'flowchart LR\n  A --> B\n  B -->|lab| A\n'
     const of = (rows?: number[]) => (h: AsciiEdgeHint) =>

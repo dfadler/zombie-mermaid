@@ -1557,7 +1557,9 @@ const dipPath = (
  * [396,79]`, a bump of 34 px, the label on the low run. The provider gives
  * the two steps (`AsciiEdgeHint.steps`: a row one way beside the source, a
  * row back beside the target); the grid draws the run on the border row of
- * the two ends, as `bypassDip` does. The path in grid cells, or undefined.
+ * the two ends, as `bypassDip` does. A back edge (`C -->|lab| A`) is the same
+ * bump the other way, and a frame's exit (`S -->|lab| C`) is one that turns
+ * outside the wall. The path in grid cells, or undefined.
  */
 function hintedBump(
   graph: AsciiGraph,
