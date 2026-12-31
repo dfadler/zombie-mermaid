@@ -180,9 +180,7 @@ describe('bare package: a self-loop is mermaid’s hook (#3364)', () => {
       const src = `flowchart ${dir}\n  x --> n0["a"]\n  y --> n0\n  n0 ---|VES| n0\n  n0 -->|again| n0\n`
       const rows = draw(src)
       expect(rows).toContain('             │ x │   │ y │'.slice(2))
-      expect(rows.find((r) => r.includes('VES'))).toBe(
-        'again    VES   │ a │',
-      )
+      expect(rows.find((r) => r.includes('VES'))).toBe('again    VES   │ a │')
     },
   )
 
@@ -239,10 +237,7 @@ describe('bare package: a self-loop is mermaid’s hook (#3364)', () => {
     const rows = draw(
       'flowchart TD\n  x --> n0["a"]\n  y --> n0\n  n0 --> n0\n  n0 --> n0\n  n0 --> n0\n',
     )
-    expect(rows.slice(-12, -10)).toEqual([
-      '┌─────┤   │',
-      '│     │   │',
-    ])
+    expect(rows.slice(-12, -10)).toEqual(['┌─────┤   │', '│     │   │'])
   })
 
   it('labelled nested hooks that would widen another node’s box keep the grid’s loop', () => {
