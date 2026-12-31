@@ -671,27 +671,27 @@ exports[`a labelled vertical exit starts on the wall with the line on both sides
 `;
 
 exports[`a labelled vertical exit starts on the wall with the line on both sides of its label (#3295) > snapshots SVG and ASCII: two exits to one target, BT > ascii-grid 1`] = `
-"  ┌─────────┐
-  │         │
-  │    C    │◄─────┐
-  │         │      │
-  └─────────┘      │
-       ▲           │
-       │           │
-      one          │
-      two        three
-       │         four
-┌──────┴──────┐    │
-│      S      │    │
-│             │    │
-│             │    │
-│ ┌─────────┐ │    │
-│ │         │ │    │
-│ │    a    ├─┼────┘
-│ │         │ │
-│ └─────────┘ │
-│             │
-└─────────────┘"
+"  ┌────────────┐
+  │            │
+  │     C      │
+  │            │
+  └────────────┘
+        ▲ ▲
+        │ │
+    one │ │ three
+    two │ │ four
+        │ │
+┌───────┴─┴──────┐
+│        S       │
+│                │
+│                │
+│ ┌────────────┐ │
+│ │            │ │
+│ │     a      │ │
+│ │            │ │
+│ └────────────┘ │
+│                │
+└────────────────┘"
 `;
 
 exports[`a labelled vertical exit starts on the wall with the line on both sides of its label (#3295) > snapshots SVG and ASCII: two exits to one target, BT > ascii-hints 1`] = `
@@ -782,27 +782,27 @@ four">
 `;
 
 exports[`a labelled vertical exit starts on the wall with the line on both sides of its label (#3295) > snapshots SVG and ASCII: two exits to one target, TD > ascii-grid 1`] = `
-"┌─────────────┐
-│      S      │
-│             │
-│             │
-│ ┌─────────┐ │
-│ │         │ │
-│ │    a    ├─┼────┐
-│ │         │ │    │
-│ └─────────┘ │    │
-│             │    │
-└──────┬──────┘    │
-       │           │
-      one        three
-      two        four
-       │           │
-       ▼           │
-  ┌─────────┐      │
-  │         │      │
-  │    C    │◄─────┘
-  │         │
-  └─────────┘"
+"┌────────────────┐
+│        S       │
+│                │
+│                │
+│ ┌────────────┐ │
+│ │            │ │
+│ │     a      │ │
+│ │            │ │
+│ └────────────┘ │
+│                │
+└───────┬─┬──────┘
+        │ │
+    one │ │ three
+    two │ │ four
+        │ │
+        ▼ ▼
+  ┌────────────┐
+  │            │
+  │     C      │
+  │            │
+  └────────────┘"
 `;
 
 exports[`a labelled vertical exit starts on the wall with the line on both sides of its label (#3295) > snapshots SVG and ASCII: two exits to one target, TD > ascii-hints 1`] = `

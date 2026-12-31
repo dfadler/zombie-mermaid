@@ -2484,6 +2484,14 @@ function shapeOf(f: FaceEnd) {
 type Held = ReturnType<typeof shapeOf> & { at: number }
 
 /**
+ * #3295: one of a cluster's two straight exits routed without layout hints
+ * (`straightExitPair`, edge-routing.ts): one route, but a stroke of its own.
+ */
+function unhintedExitLane(e: AsciiEdge): boolean {
+  return Boolean(e.clusterSource && e.hintedLane && !e.hintedFaces)
+}
+
+/**
  * Cells for the lane and loop ends on one face, as offsets from each end's
  * port centre, or undefined when the face is too short. Ends heading one way
  * along the face sit on that side, the deeper (outer) lane farther from where
@@ -2516,7 +2524,7 @@ function placeFace(
       // A dense facing pair (#2645) gives every edge a row of its own.
       key:
         f.rank === undefined
-          ? `${shape.role}|${shape.heading}|${shape.depth}|${fixed.get(f.edge)}|${denseFacingPair(graph, f.edge) ? graph.edges.indexOf(f.edge) : ''}`
+          ? `${shape.role}|${shape.heading}|${shape.depth}|${fixed.get(f.edge)}|${denseFacingPair(graph, f.edge) || unhintedExitLane(f.edge) ? graph.edges.indexOf(f.edge) : ''}`
           : `${graph.edges.indexOf(f.edge)}|${f.role}`,
       rank: f.rank,
       // A straight lane: the #1284 pair side (down-travelling right).

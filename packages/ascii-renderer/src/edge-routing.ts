@@ -1476,6 +1476,42 @@ function buildParallelLanePath(
 // ============================================================================
 
 /**
+ * #3295: the straight stroke of one of two exits from a cluster to a target
+ * below it in a vertical flow, without layout hints. mermaid@12.3.0 draws the
+ * two side by side from the cluster's wall to the target's facing side, not
+ * the second round the frame. Three or more engage the cluster's exit plan
+ * (`planClusterExits`). Undefined for any other edge.
+ */
+function straightExitPair(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+): [GridCoord, GridCoord] | undefined {
+  if (
+    graph.config.graphDirection === 'LR' ||
+    !edge.clusterSource ||
+    edge.parallelLane?.total !== 2 ||
+    hintedFaces(graph, edge) ||
+    // With an edge back there are three strokes and no room for their labels.
+    graph.edges.some((o) => o.from === edge.to && o.to === edge.from)
+  )
+    return undefined
+  const a = gridCoordDirection(requireGridCoord(edge.from), Down)
+  const b = gridCoordDirection(requireGridCoord(edge.to), Up)
+  // ponytail: the first stroke's label goes on its left, and one wider than
+  // this can be left no room there and drawn over the wall, so such a pair
+  // keeps the side lane. Lift when the columns are sized for it.
+  const [lead] = graph.edges.filter(
+    (e) => e.parallelLane?.usedOffsets === edge.parallelLane!.usedOffsets,
+  )
+  return a.x === b.x &&
+    a.y < b.y &&
+    maxLineWidth(lead!.text) <= 4 &&
+    interiorCellsClearOfNodes(graph, pathCells([a, b]), [edge.from, edge.to])
+    ? [a, b]
+    : undefined
+}
+
+/**
  * Route for a lane sibling (`parallelLane.index > 0`) of an engaged cluster
  * exit: the shared stub to the gutter, then a leg that ends on the target's
  * side face (see `clusterLaneSideRoute`), so the lane's drop and label lie
@@ -3645,6 +3681,24 @@ function routePath(graph: AsciiGraph, edge: AsciiEdge): void {
   // re-derive that from the finished path alone). determineLabelLine
   // itself skips lane edges for exactly this reason — see its own guard.
   if (leadWentRound(graph, edge)) edge.parallelLane = undefined
+  // #3295: both strokes take the flow faces, each on cells of its own
+  // (`allocateFaces`, port-offsets.ts), as they do with layout hints.
+  const straight = straightExitPair(graph, edge)
+  if (straight) {
+    edge.startDir = Down
+    edge.endDir = Up
+    edge.hintedLane = true
+    edge.path = straight
+    if (edge.text.length > 0) {
+      applyLabelLine(
+        graph,
+        edge,
+        [straight[0]!, straight[1]!],
+        displayWidth(edge.text),
+      )
+    }
+    return
+  }
   const laneSibling =
     edge.parallelLane !== undefined && edge.parallelLane.index > 0
   const routeAsLane = (): void => {

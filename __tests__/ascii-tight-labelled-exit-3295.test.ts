@@ -326,37 +326,47 @@ describe('a labelled vertical exit starts on the wall with the line on both side
   }
 
   // mermaid@12.3.0, two exits to one target: `[82,135] ... [90,263]` and
-  // `[142,135] ... [134,263]`, labels at (82, 199) and (142, 199). Our strokes
-  // are two cells apart, too close for a label on each, so each label sits
-  // beside its own stroke on the same rows. (Without a provider the second
-  // exit is routed round the frame's side: one stroke in the gap.)
-  for (const dir of ['TD', 'BT']) {
-    it(`${dir}: two labelled exits to one target have their labels side by side with a layout provider`, () => {
-      const lines = render(
-        `flowchart ${dir}\n  subgraph S\n    a\n  end\n  S -->|one<br/>two| C\n  S -->|three<br/>four| C\n`,
-        true,
-      )
-      const at = lines.findIndex((l) => l.includes('one'))
-      expect(lines[at]!.trim()).toBe('one │ │ three')
-      expect(lines[at + 1]!.trim()).toBe('two │ │ four')
-      expect(lines[at - 1]!.trim()).toBe('│ │')
-      expect(lines[at + 2]!.trim()).toBe('│ │')
-      expect(lines.some((l) => /^[└┌]─+[┬┴]─[┬┴]─+[┘┐]$/.test(l))).toBe(true)
-    })
+  // `[142,135] ... [134,263]`, both from the bottom wall to C's top face, labels
+  // at (78, 195) and (138, 195). Our strokes are two cells apart, too close for
+  // a label on each, so each label sits beside its own stroke on the same rows.
+  const PAIR =
+    '  subgraph S\n    a\n  end\n  S -->|one<br/>two| C\n  S -->|three<br/>four| C\n'
+  for (const hints of [false, true]) {
+    for (const dir of ['TD', 'BT']) {
+      it(`${dir}: two labelled exits to one target leave the wall side by side ${hints ? 'with' : 'without'} a layout provider`, () => {
+        const lines = render(`flowchart ${dir}\n${PAIR}`, hints)
+        const at = lines.findIndex((l) => l.includes('one'))
+        expect(lines[at]!.trim()).toBe('one │ │ three')
+        expect(lines[at + 1]!.trim()).toBe('two │ │ four')
+        expect(lines[at - 1]!.trim()).toBe('│ │')
+        expect(lines[at + 2]!.trim()).toBe('│ │')
+        // Both on the wall, nothing out of the member's side.
+        expect(lines.some((l) => /^[└┌]─+[┬┴]─[┬┴]─+[┘┐]$/.test(l))).toBe(true)
+        expect(lines.join('\n')).not.toMatch(/[├┤┼]/)
+      })
+    }
   }
 
-  it('two labelled exits to one target without a layout provider: the straight one has its label on the stroke', () => {
+  it('two exits, one of them unlabelled, leave the wall side by side', () => {
     const lines = render(
-      'flowchart TD\n  subgraph S\n    a\n  end\n  S -->|one<br/>two| C\n  S -->|three<br/>four| C\n',
+      'flowchart TD\n  subgraph S\n    a\n  end\n  S --> C\n  S -->|three| C\n',
       false,
     )
-    expect(below(lines, /^└─+┬─+┘/).map((l) => l.split(/\s+/)[0])).toEqual([
-      '│',
-      'one',
-      'two',
-      '│',
-      '▼',
-    ])
+    expect(lines.some((l) => /^└─+┬─┬─+┘$/.test(l))).toBe(true)
+    expect(lines.map((l) => l.trim())).toContain('│ │ three')
+  })
+
+  // With no room left of the first stroke its label would be drawn over the
+  // wall: such a pair keeps the second exit round the frame's side.
+  it('two exits keep a side lane when the first label has no room beside its stroke', () => {
+    const lines = render(
+      'flowchart TD\n  subgraph S\n    a\n  end\n  S -->|a much longer label| C\n  S -->|another long one here| C\n',
+      false,
+    )
+    expect(lines.find((l) => l.startsWith('└'))).not.toMatch(/[a-z]/)
+    expect(lines.join('\n')).toContain('a much longer label')
+    expect(lines.join('\n')).toContain('another long one here')
+    expect(lines.join('\n')).toContain('◄')
   })
 
   // Three exits to one target fan out below the wall: the first leg of each is
