@@ -1368,8 +1368,14 @@ function offRunEnd(
     const [before, after] = [x - lo, hi - last]
     const tight = (cells: number, at: number): boolean =>
       cells === 0 || (cells === -1 && head(at) === 1)
-    if (tight(before, l) && after >= 2) return [{ x: x + 1, y, text }]
-    if (tight(after, r) && before >= 2) return [{ x: x - 1, y, text }]
+    // Not onto a cell another edge crosses or joins the run in: the label
+    // would break that edge's stroke.
+    const free = (cell: number): boolean =>
+      besideFree(graph, edge, [{ x: cell, y, text: ' ' }], false)
+    if (tight(before, l) && after >= 2 && free(last + 1))
+      return [{ x: x + 1, y, text }]
+    if (tight(after, r) && before >= 2 && free(x - 1))
+      return [{ x: x - 1, y, text }]
   }
   return placement
 }

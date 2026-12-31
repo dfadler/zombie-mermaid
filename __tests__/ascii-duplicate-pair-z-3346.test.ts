@@ -6,7 +6,8 @@
  *    midpoint, which put both spare cells on its far side: it touched the run's
  *    start, a corner (`└Vw3cJj4T┄┄┐`) or a node's wall, where it could cover an
  *    arrowhead. It now sits a cell along, a stroke cell each side. With and
- *    without a layout provider, in every direction.
+ *    without a layout provider, in a vertical flow (TD/BT), and never onto a
+ *    cell where another edge crosses or joins the run.
  *
  * 2. Two edges between one pair of nodes in neighbouring layers and different
  *    columns are each a Z of their own. With a layout provider in a vertical
@@ -75,6 +76,26 @@ describe('a label on a horizontal run keeps a stroke cell each side (#3346)', ()
     const out = render(src, false)
     expect(out).toContain('┌─y1WOT2─┘')
     expect(out).toMatchSnapshot('ascii')
+    expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
+  })
+
+  it('another edge crosses the run beside the label: the label stays, the crossing shows', () => {
+    const src = `flowchart TD
+ N5-->|aaa|N1
+ N4-->|cccc|N1
+ N1-->|dddddddd|N4
+ N6-->|eeeeeeee|N3
+ N0-->|fffffff|N2
+ N2-->|gggg|N4
+ N4-->|hhhhhh|N6
+ N4-->|iiiiiiiii|N1
+ N2-->|jjjjj|N1
+ N3-->|kkkkkkkkk|N1
+`
+    const out = render(src, true)
+    expect(out).toContain('└dddddddd┼─┐')
+    expect(out).toMatchSnapshot('ascii')
+    expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
   })
 
   it('a run that starts at a node wall: the arrowhead there is no longer covered', () => {
@@ -226,6 +247,44 @@ describe('two edges between one pair of nodes are each a Z of their own (#3346)'
     expect(out).toMatch(/9s71K2i1 │ +┃/)
     expect(out).toMatchSnapshot('ascii')
     expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
+  })
+
+  it('a provider that bends the pair near the middle: left as it was', () => {
+    // The rows of a gap cannot be relied on to put a bend at 0.52 on the side
+    // its label is laid out for. The bundled provider bends these two late.
+    const src = `flowchart TD
+  n0("3I75")
+  n1("c0a")
+  n2{"b1qaMCA"}
+  n3["9"]
+  n4{"4oyU"}
+  n4 -->|9Qk3qq3| n2
+  n4 -->|Z8V6kZ0L| n1
+  n1 ==>|O| n0
+  n2 ---|e8| n0
+  n1 ==>|40uECz41| n0
+`
+    registerAsciiLayout({
+      graph: (g) => {
+        const hints = asciiLayoutProvider.graph!(g)!
+        return {
+          ...hints,
+          edges: hints.edges.map((e) =>
+            e.from === 'n1' && e.to === 'n0' ? { ...e, bend: 0.52 } : e,
+          ),
+        }
+      },
+    })
+    let out: string
+    try {
+      out = renderMermaidASCII(src, { colorMode: 'none' })
+    } finally {
+      registerAsciiLayout(undefined)
+    }
+    // The first of the pair keeps its label on its horizontal run; the second
+    // keeps its lane.
+    expect(out).toMatch(/┌━+O━+/)
+    expect(out).toMatchSnapshot('ascii')
   })
 
   it('a pair that bends on both sides of the middle: left as it was', () => {

@@ -2702,7 +2702,12 @@ function nearZLead(graph: AsciiGraph, edge: AsciiEdge): AsciiEdge | undefined {
       o.text.length > 0 &&
       Math.min(requireGridCoord(o.from).x, requireGridCoord(o.to).x) === 0,
   )
-  if (sides.size > 1 || backEnd || atEdge) return undefined
+  // Nor where ELK bends one within a tenth of the middle: the rows of the gap
+  // cannot be relied on to put its bend on the side its label is laid out for.
+  const nearMiddle = group.some(
+    (o) => Math.abs(Number(hints.get(o)?.bend) - 0.5) < 0.1,
+  )
+  if (sides.size > 1 || backEnd || atEdge || nearMiddle) return undefined
   return lead &&
     group.length <= NEAR_Z_GROUP &&
     lead.from === edge.from &&
