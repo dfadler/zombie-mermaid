@@ -43,6 +43,21 @@ describe("an exit beside a member's edge (#3295)", () => {
     }
   }
 
+  // An exit into another frame keeps the routed column: its drawn path starts
+  // there, so a tee moved over would have no stroke under it.
+  for (const dir of ['TD', 'BT']) {
+    it(`${dir}: an exit into another frame leaves no tee without a stroke`, () => {
+      const lines = render(
+        `flowchart ${dir}\n  subgraph S\n    a\n  end\n  subgraph T\n    c\n  end\n  a --> B\n  B --> T\n  S -->|x| T\n`,
+        false,
+      )
+      // S's flow-side wall: only the member edge's crossing is on it.
+      const walls = lines.filter((l) => /^[└┌].*┼.*[┘┐]$/.test(l))
+      expect(walls).toHaveLength(1)
+      expect(walls[0]).not.toMatch(/[┬┴]/)
+    })
+  }
+
   for (const dir of ['TD', 'BT']) {
     it(`snapshots SVG and ASCII, ${dir}`, () => {
       const src = `flowchart ${dir}\n  ${BESIDE}\n`

@@ -301,7 +301,7 @@ const OWN_EXIT_GAP = 2
  * of an edge of the member inside (`S --> C` beside `a --> B`), starts a port
  * over, to the side it turns: mermaid@12.3.0 gives it a point of its own on
  * the border. `clusterExitDrop` draws the leg from there. 0 when the two
- * already have cells of their own, or the exit does not turn. (A horizontal
+ * already have cells of their own, the exit does not turn or it ends on a frame. (A horizontal
  * flow's wall is a column right of every member's port, so none is shared.)
  */
 function ownExitColumn(
@@ -310,7 +310,9 @@ function ownExitColumn(
   at: DrawingCoord,
 ): number {
   const turn = edge.path[2]
-  if (!turn) return 0
+  // An edge into another frame is drawn from its entry drop, which starts on
+  // the routed column: a tee moved off it would hang on nothing.
+  if (!turn || edge.clusterTarget) return 0
   const column = (e: AsciiEdge): number =>
     gridToDrawingCoord(graph, e.path[0]!).x +
     (edgePointShifts(graph, e)?.[0]?.x ?? 0)
