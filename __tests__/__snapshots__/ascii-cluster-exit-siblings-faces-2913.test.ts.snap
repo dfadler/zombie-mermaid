@@ -70,11 +70,11 @@ exports[`cluster exit siblings take ELK’s faces (#2913) > Five: snapshots SVG 
    │  │  │  │  ┌┘             │    
    │  │  │  │  │              │    
    ▼  ▼  ▼  ▼  ▼              ▼    
-  ┌─────────────────┐     ┌───────┐
-  │                 │     │       │
-  │        T        │     │   U   │
-  │                 │     │       │
-  └─────────────────┘     └───────┘"
+┌─────────────────┐       ┌───────┐
+│                 │       │       │
+│        T        │       │   U   │
+│                 │       │       │
+└─────────────────┘       └───────┘"
 `;
 
 exports[`cluster exit siblings take ELK’s faces (#2913) > Five: snapshots SVG and ASCII (grid and ELK hints) > svg 1`] = `
@@ -243,11 +243,11 @@ exports[`cluster exit siblings take ELK’s faces (#2913) > Nine: snapshots SVG 
    │ │ ││ │ │ │ │ ┌─┘           │    
    │ │ ││ │ │ │ │ │             │    
    ▼ ▼ ▼▼ ▼ ▼ ▼ ▼ ▼             ▼    
-  ┌───────────────────┐     ┌───────┐
-  │                   │     │       │
-  │         T         │     │   U   │
-  │                   │     │       │
-  └───────────────────┘     └───────┘"
+ ┌───────────────────┐      ┌───────┐
+ │                   │      │       │
+ │         T         │      │   U   │
+ │                   │      │       │
+ └───────────────────┘      └───────┘"
 `;
 
 exports[`cluster exit siblings take ELK’s faces (#2913) > Nine: snapshots SVG and ASCII (grid and ELK hints) > svg 1`] = `
@@ -431,11 +431,11 @@ exports[`cluster exit siblings take ELK’s faces (#2913) > Six: snapshots SVG a
    │ │ │ │ │ ┌─┘            │    
    │ │ │ │ │ │              │    
    ▼ ▼ ▼ ▼ ▼ ▼              ▼    
-  ┌───────────────┐     ┌───────┐
-  │               │     │       │
-  │       T       │     │   U   │
-  │               │     │       │
-  └───────────────┘     └───────┘"
+┌───────────────┐       ┌───────┐
+│               │       │       │
+│       T       │       │   U   │
+│               │       │       │
+└───────────────┘       └───────┘"
 `;
 
 exports[`cluster exit siblings take ELK’s faces (#2913) > Six: snapshots SVG and ASCII (grid and ELK hints) > svg 1`] = `

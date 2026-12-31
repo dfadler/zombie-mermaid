@@ -58,8 +58,10 @@ describe('bare package: a self-loop is mermaid’s hook (#3364)', () => {
   })
 
   it.each(['LR', 'RL'])('%s: a hook on the top face', (dir) => {
-    expect(draw(LONE(dir)).slice(1)).toEqual([
-      ' ┌VES┐',
+    // #3365: the label is on the row over the run.
+    expect(draw(LONE(dir))).toEqual([
+      '  VES',
+      ' ┌───┐',
       ' │   │',
       '┌┴───┴┐',
       '│     │',

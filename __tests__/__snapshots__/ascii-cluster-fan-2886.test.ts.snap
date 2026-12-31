@@ -1,11 +1,11 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`cluster exit siblings go round the target (#2886) > Five Cluster Exit BT: snapshots SVG and ASCII > ascii-hints 1`] = `
-"  ┌─────────────────┐     ┌───────┐
-  │                 │     │       │
-  │        T        │     │   U   │
-  │                 │     │       │
-  └─────────────────┘     └───────┘
+"┌─────────────────┐       ┌───────┐
+│                 │       │       │
+│        T        │       │   U   │
+│                 │       │       │
+└─────────────────┘       └───────┘
    ▲  ▲  ▲  ▲  ▲              ▲    
    │  │  │  │  │              │    
    │  │  │  │  └┐             │    
@@ -403,11 +403,11 @@ exports[`cluster exit siblings go round the target (#2886) > Five Cluster Exit T
    │  │  │  │  ┌┘             │    
    │  │  │  │  │              │    
    ▼  ▼  ▼  ▼  ▼              ▼    
-  ┌─────────────────┐     ┌───────┐
-  │                 │     │       │
-  │        T        │     │   U   │
-  │                 │     │       │
-  └─────────────────┘     └───────┘"
+┌─────────────────┐       ┌───────┐
+│                 │       │       │
+│        T        │       │   U   │
+│                 │       │       │
+└─────────────────┘       └───────┘"
 `;
 
 exports[`cluster exit siblings go round the target (#2886) > Five Cluster Exit TD: snapshots SVG and ASCII > svg 1`] = `
@@ -499,11 +499,11 @@ exports[`cluster exit siblings go round the target (#2886) > Five Cluster Exit T
 `;
 
 exports[`cluster exit siblings go round the target (#2886) > Nine Cluster Exit BT: snapshots SVG and ASCII > ascii-hints 1`] = `
-"  ┌───────────────────┐     ┌───────┐
-  │                   │     │       │
-  │         T         │     │   U   │
-  │                   │     │       │
-  └───────────────────┘     └───────┘
+" ┌───────────────────┐      ┌───────┐
+ │                   │      │       │
+ │         T         │      │   U   │
+ │                   │      │       │
+ └───────────────────┘      └───────┘
    ▲ ▲ ▲▲ ▲ ▲ ▲ ▲ ▲             ▲    
    │ │ ││ │ │ │ │ │             │    
    │ │ ││ │ │ │ │ └─┐           │    
@@ -1007,11 +1007,11 @@ exports[`cluster exit siblings go round the target (#2886) > Nine Cluster Exit T
    │ │ ││ │ │ │ │ ┌─┘           │    
    │ │ ││ │ │ │ │ │             │    
    ▼ ▼ ▼▼ ▼ ▼ ▼ ▼ ▼             ▼    
-  ┌───────────────────┐     ┌───────┐
-  │                   │     │       │
-  │         T         │     │   U   │
-  │                   │     │       │
-  └───────────────────┘     └───────┘"
+ ┌───────────────────┐      ┌───────┐
+ │                   │      │       │
+ │         T         │      │   U   │
+ │                   │      │       │
+ └───────────────────┘      └───────┘"
 `;
 
 exports[`cluster exit siblings go round the target (#2886) > Nine Cluster Exit TD: snapshots SVG and ASCII > svg 1`] = `
@@ -1505,11 +1505,11 @@ exports[`cluster exit siblings go round the target (#2886) > No Other Exit TD: s
 `;
 
 exports[`cluster exit siblings go round the target (#2886) > Six Cluster Exit BT: snapshots SVG and ASCII > ascii-hints 1`] = `
-"  ┌───────────────┐     ┌───────┐
-  │               │     │       │
-  │       T       │     │   U   │
-  │               │     │       │
-  └───────────────┘     └───────┘
+"┌───────────────┐       ┌───────┐
+│               │       │       │
+│       T       │       │   U   │
+│               │       │       │
+└───────────────┘       └───────┘
    ▲ ▲ ▲ ▲ ▲ ▲              ▲    
    │ │ │ │ │ │              │    
    │ │ │ │ │ └─┐            │    
@@ -1944,11 +1944,11 @@ exports[`cluster exit siblings go round the target (#2886) > Six Cluster Exit TD
    │ │ │ │ │ ┌─┘            │    
    │ │ │ │ │ │              │    
    ▼ ▼ ▼ ▼ ▼ ▼              ▼    
-  ┌───────────────┐     ┌───────┐
-  │               │     │       │
-  │       T       │     │   U   │
-  │               │     │       │
-  └───────────────┘     └───────┘"
+┌───────────────┐       ┌───────┐
+│               │       │       │
+│       T       │       │   U   │
+│               │       │       │
+└───────────────┘       └───────┘"
 `;
 
 exports[`cluster exit siblings go round the target (#2886) > Six Cluster Exit TD: snapshots SVG and ASCII > svg 1`] = `
@@ -2077,11 +2077,11 @@ exports[`cluster exit siblings go round the target (#2886) > a top-to-bottom fan
 `;
 
 exports[`cluster exit siblings go round the target (#2886) > a top-to-bottom fan with wide labels, BT: snapshots SVG and ASCII, with and without a provider (#3374) > ascii-hints 1`] = `
-"           ┌─────────────────────┐            ┌───────┐
-           │                     │            │       │
-           │          T          │            │   U   │
-           │                     │            │       │
-           └─────────────────────┘            └───────┘
+"            ┌─────────────────────┐           ┌───────┐
+            │                     │           │       │
+            │          T          │           │   U   │
+            │                     │           │       │
+            └─────────────────────┘           └───────┘
                 ▲   ▲  ▲   ▲  ▲                   ▲    
                 │   │  │   │  │                   │    
       ┌─────────┘   │  │   │  └─────────┐         │    
@@ -2238,11 +2238,11 @@ exports[`cluster exit siblings go round the target (#2886) > a top-to-bottom fan
       └─────────┐   │  │   │  ┌─────────┘         │    
                 │   │  │   │  │                   │    
                 ▼   ▼  ▼   ▼  ▼                   ▼    
-           ┌─────────────────────┐            ┌───────┐
-           │                     │            │       │
-           │          T          │            │   U   │
-           │                     │            │       │
-           └─────────────────────┘            └───────┘"
+            ┌─────────────────────┐           ┌───────┐
+            │                     │           │       │
+            │          T          │           │   U   │
+            │                     │           │       │
+            └─────────────────────┘           └───────┘"
 `;
 
 exports[`cluster exit siblings go round the target (#2886) > a top-to-bottom fan with wide labels, TD: snapshots SVG and ASCII, with and without a provider (#3374) > svg 1`] = `

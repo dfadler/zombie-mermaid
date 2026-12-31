@@ -1779,6 +1779,17 @@ export function isPlainLeftHook(edge: AsciiEdge): boolean {
   )
 }
 
+/** A lone self-loop hooked out of the top face and back into it (#3365). */
+export function isPlainTopHook(edge: AsciiEdge): boolean {
+  return (
+    edge.from === edge.to &&
+    !edge.loopNest &&
+    edge.path.length === 4 &&
+    dirEquals(edge.startDir, Up) &&
+    dirEquals(edge.endDir, Up)
+  )
+}
+
 /**
  * The face a self-loop hooks out of and back into: ELK's (#2888), or with no
  * layout hints the one mermaid@12.3.0 uses, the left face in a vertical flow
