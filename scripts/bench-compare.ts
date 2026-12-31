@@ -24,6 +24,10 @@
  * baseline after an intentional perf change: push a commit, let the `bench`
  * CI job run, download its `bench-result` artifact (`gh run download <run-id>
  * --name bench-result`), and commit that file as the new bench-baseline.json.
+ * One run can be an outlier, and every later PR is judged against it: re-run
+ * the job a few times and commit the run whose (svgTotalMs + asciiTotalMs) /
+ * referenceMs is in the middle. The #3348 baseline is the per-sample median
+ * of 60 runs. A baseline without `referenceMs` puts the gate back on raw times.
  */
 
 import { readFile } from 'node:fs/promises'

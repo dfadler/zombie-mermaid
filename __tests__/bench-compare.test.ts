@@ -142,7 +142,7 @@ describe('compareBench with a reference workload', () => {
   })
 
   it.each([
-    ['is exactly 3x slower', { s7: 30 }, even(10)],
+    ['is exactly 3x slower', { s7: 60 }, even(10, { s7: 20 })],
     ['adds under 3% of the total', { s7: 9 }, even(10, { s7: 1 })],
   ])('passes a sample that %s', (_, now, before) => {
     const result = compareBench(
