@@ -747,6 +747,8 @@ export interface RealCounts {
   realCrossings: number
   /** Pairs of drawn edges, not of one bundle, that share a run of a cell or more: one hides the other. */
   stacked: number
+  /** Drawn edges hidden along their whole length (`hiddenEdges`). */
+  hidden: number
   /** Edge labels drawn. */
   labels: number
   /** Of those, against a path corner on their row or over the strokes of two edges. */
@@ -765,6 +767,7 @@ export const emptyRealCounts = (): RealCounts => ({
   crossings: 0,
   realCrossings: 0,
   stacked: 0,
+  hidden: 0,
   labels: 0,
   labelBad: 0,
   lostText: 0,
@@ -841,6 +844,43 @@ export function drawnGeometry(edges: GridRender['edges']): {
   return { crossings, stacked }
 }
 
+/** Every cell a path runs through, as `x,y`. */
+function cellsOf(pts: Cell[]): Set<string> {
+  const out = new Set<string>()
+  for (const { a, b } of segsOf(pts)) {
+    const [dx, dy] = [b.x - a.x, b.y - a.y]
+    // Counted, not "until it meets b": a slanted stroke would never meet it.
+    const steps = Math.max(Math.abs(dx), Math.abs(dy))
+    for (let k = 0; k <= steps; k++)
+      out.add(
+        `${a.x + Math.round((dx * k) / steps)},${a.y + Math.round((dy * k) / steps)}`,
+      )
+  }
+  return out
+}
+
+/**
+ * Edges hidden along their whole length: every cell of the path is also another
+ * edge's (one or several), so no reader can tell the edge is there. An edge that
+ * shares only a stub or a trunk is a stacked run (`drawnGeometry`), not hidden.
+ * Self-loops and the edges of one bundle are left out, as there.
+ */
+export function hiddenEdges(edges: GridRender['edges']): number {
+  const drawn = edges
+    .filter((e) => e.pts && e.from !== e.to)
+    .map((e) => ({ bundle: e.bundle, cells: cellsOf(e.pts!) }))
+  return drawn.filter(
+    (e) =>
+      e.cells.size > 0 &&
+      [...e.cells].every((at) =>
+        drawn.some(
+          (o) =>
+            o !== e && !(e.bundle && e.bundle === o.bundle) && o.cells.has(at),
+        ),
+      ),
+  ).length
+}
+
 /** Pairs of mermaid's routes (px, any angle) that cross; a shared port is no crossing. */
 export function routeCrossings(routes: Cell[][]): number {
   const side = (p: Cell, q: Cell, r: Cell): number =>
@@ -887,18 +927,8 @@ export function labelProblems(grid: GridRender): {
       if ((a.x === p.x) !== (p.x === b.x) || (a.y === p.y) !== (p.y === b.y))
         corners.add(key(p.x, p.y))
     })
-    for (const { a, b } of segsOf(e.pts)) {
-      const [dx, dy] = [b.x - a.x, b.y - a.y]
-      // Counted, not "until it meets b": a slanted stroke would never meet it.
-      const steps = Math.max(Math.abs(dx), Math.abs(dy))
-      for (let k = 0; k <= steps; k++) {
-        const at = key(
-          a.x + Math.round((dx * k) / steps),
-          a.y + Math.round((dy * k) / steps),
-        )
-        owners.set(at, (owners.get(at) ?? new Set()).add(i))
-      }
-    }
+    for (const at of cellsOf(e.pts))
+      owners.set(at, (owners.get(at) ?? new Set()).add(i))
   })
   const rects = grid.labels ?? []
   let labelBad = 0
@@ -1108,6 +1138,7 @@ export async function measureRealBends(
     ...c,
     ...compareReal(edges, realHints, named.map(path), direction),
     ...drawnGeometry(edges),
+    hidden: hiddenEdges(edges),
     realCrossings: routeCrossings(
       named.filter((e) => e.from !== e.to).map(path),
     ),
@@ -1192,7 +1223,7 @@ export async function realLines(
     `edge-end faces (real) ${pct(t.realFaceOk, t.realFaceEnds)}`,
     `port order (real, pairs of ends on one face) ${pct(t.portOk, t.portPairs)}`,
     `path crossings (pairs of edges): drawn ${t.crossings}, mermaid ${t.realCrossings}, ${above} samples above mermaid`,
-    `stacked runs (two edges on the same cells): ${t.stacked} pairs in ${stackedIn} samples`,
+    `stacked runs (two edges on the same cells): ${t.stacked} pairs in ${stackedIn} samples, ${t.hidden} edges hidden whole`,
     `edge labels against a corner or over two strokes: ${t.labelBad} of ${t.labels}`,
     `text lost (words of edge labels, arrowheads): ${t.lostText}`,
   ]

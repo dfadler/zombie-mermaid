@@ -21,9 +21,11 @@ import {
 } from '../scripts/lib/ascii-topology.ts'
 import { subgraphSources } from '../scripts/lib/flowchart-arb.ts'
 
-// Classes in order: lost, stacked, crossings, faces, ports, shape, side, labels.
+// Classes in order: lost, hidden, stacked, crossings, faces, ports, shape, side, labels.
 const score = (o: Partial<Record<(typeof CLASSES)[number], number>> = {}) =>
   CLASSES.map((c) => o[c] ?? 0)
+
+const STACKED = CLASSES.indexOf('stacked')
 
 describe('farther (corpus check)', () => {
   it('is not farther when nothing moved or something only got better', () => {
@@ -40,8 +42,18 @@ describe('farther (corpus check)', () => {
     expect(farther(score({ side: 1 }), score({ shape: 1 }))).toBe(true)
   })
 
-  it('takes a hidden edge traded for a visible crossing as closer, and the reverse as farther', () => {
-    expect(farther(score({ stacked: 1 }), score({ crossings: 2 }))).toBe(false)
+  it('lets only an edge that was hidden whole pay for a new crossing', () => {
+    expect(farther(score({ hidden: 1 }), score({ crossings: 2 }))).toBe(false)
+    expect(farther(score({ crossings: 2 }), score({ hidden: 1 }))).toBe(true)
+    // Two edges that stop sharing a stretch do not (`s445` under PR 3425), nor does regained text.
+    expect(farther(score({ stacked: 7 }), score({ crossings: 1 }))).toBe(true)
+    expect(farther(score({ lost: 1 }), score({ crossings: 1 }))).toBe(true)
+    // One edge shown and another hidden is no gain.
+    expect(
+      farther(score({ hidden: 1 }), score({ hidden: 1, crossings: 1 })),
+    ).toBe(true)
+    // Without a new crossing, unstacking is closer as before.
+    expect(farther(score({ stacked: 2 }), score({ labels: 1 }))).toBe(false)
     expect(farther(score({ crossings: 2 }), score({ stacked: 1 }))).toBe(true)
   })
 
@@ -60,7 +72,7 @@ describe('compareScores', () => {
       {
         scores: {
           a: score(),
-          b: score({ stacked: 1 }),
+          b: score({ hidden: 1, stacked: 1 }),
           c: score({ faces: 1 }),
           d: score({ labels: 1 }),
           e: score(),
@@ -83,8 +95,8 @@ describe('compareScores', () => {
     // The picture is the same, so it cannot be farther (`s620` under PR 3425).
     expect(v.unseen).toEqual(['e'])
     expect(v.farther).toEqual(['a: ports 0->1'])
-    // Closer by the order, but it adds a crossing: listed apart.
-    expect(v.traded).toEqual(['b: stacked 1->0, crossings 0->1'])
+    // A hidden edge came into view, but with a crossing: listed apart.
+    expect(v.traded).toEqual(['b: hidden 1->0, stacked 1->0, crossings 0->1'])
     expect(v.closer).toEqual(['d: labels 1->0'])
     expect(v.unmatched.sort()).toEqual(['added', 'gone'])
   })
@@ -96,6 +108,7 @@ describe('scoreOf', () => {
       ...emptyCounts(),
       ...emptyRealCounts(),
       lostText: 1,
+      hidden: 4,
       stacked: 2,
       crossings: 5,
       realCrossings: 2,
@@ -109,9 +122,9 @@ describe('scoreOf', () => {
       realBendOk: 1,
       labelBad: 1,
     }
-    expect(scoreOf(c)).toEqual([1, 2, 3, 1, 2, 0, 1, 1])
+    expect(scoreOf(c)).toEqual([1, 4, 2, 3, 1, 2, 0, 1, 1])
     // Fewer crossings than mermaid is not a negative miss.
-    expect(scoreOf({ ...c, crossings: 1 })[2]).toBe(0)
+    expect(scoreOf({ ...c, crossings: 1 })[3]).toBe(0)
   })
 })
 
@@ -256,7 +269,8 @@ describe('slim', () => {
   })
 })
 
-describe('runCorpus', () => {
+// Each case scores the list several times: room for a loaded machine.
+describe('runCorpus', { timeout: 60_000 }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'corpus-'))
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
   const base = [
@@ -303,7 +317,7 @@ describe('runCorpus', () => {
     const made = await run('--update')
     expect(made.code).toBe(0)
     expect(made.lines[0]).toMatch(
-      /^32 renders scored\. .*lost \d+ in \d+; stacked /,
+      /^32 renders scored\. .*lost \d+ in \d+; hidden \d+ in \d+; stacked /,
     )
     const written = JSON.parse(readFileSync(baseline, 'utf8')) as Baseline
     expect(Object.keys(written.scores)).toHaveLength(32)
@@ -322,7 +336,7 @@ describe('runCorpus', () => {
   it('fails with the render named when one is farther, and offers --update when some are only closer', async () => {
     // The baseline says the first render had one more stacked run: it is closer now.
     edit((b) => {
-      b['8:0:TD']![1]! += 1
+      b['8:0:TD']![STACKED]! += 1
     })
     const closer = await run()
     expect(closer.code).toBe(0)
@@ -336,7 +350,7 @@ describe('runCorpus', () => {
     // The baseline says another render had one stacked run fewer: it is farther now.
     await run('--update')
     edit((b) => {
-      b['8:6:TD'] = b['8:6:TD']!.map((n, i) => (i === 1 ? n - 1 : n))
+      b['8:6:TD'] = b['8:6:TD']!.map((n, i) => (i === STACKED ? n - 1 : n))
     })
     const farther = await run()
     expect(farther.code).toBe(1)
@@ -462,6 +476,6 @@ describe('runCorpus', () => {
         process.argv[1] = cli
         process.execArgv = exec
       }
-    }, 60_000)
+    })
   })
 })

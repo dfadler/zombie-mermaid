@@ -30,6 +30,7 @@ import {
   drawnGeometry,
   labelProblems,
   fromWall,
+  hiddenEdges,
   hookSides,
   leaveFrame,
   lostText,
@@ -795,6 +796,34 @@ describe('measures against mermaid itself (#3346, #3269)', () => {
     ).toBe(0)
   })
 
+  it('tells an edge hidden along its whole length from one that shares a stretch', () => {
+    const long = edge('A', 'B', P([0, 5], [20, 5]))
+    const under = edge('C', 'D', P([3, 5], [9, 5]))
+    expect(hiddenEdges([long, under])).toBe(1)
+    // One cell in the open is enough to be seen.
+    const leaves = edge('C', 'D', P([3, 5], [9, 5], [9, 6]))
+    expect(hiddenEdges([long, leaves])).toBe(0)
+    expect(drawnGeometry([long, leaves]).stacked).toBe(1)
+    // Two of the same cells hide each other, and two may hide a third between them.
+    expect(hiddenEdges([under, { ...under, to: 'E' }])).toBe(2)
+    const halves = [
+      edge('A', 'B', P([0, 5], [6, 5])),
+      edge('E', 'F', P([7, 5], [20, 5])),
+    ]
+    expect(hiddenEdges([...halves, under])).toBe(1)
+    // Not in one bundle, not a self-loop, not an edge that is not drawn.
+    const b = { bundle: 'fan-in:B' }
+    expect(
+      hiddenEdges([
+        { ...long, ...b },
+        { ...under, ...b },
+      ]),
+    ).toBe(0)
+    expect(hiddenEdges([long, edge('C', 'C', P([3, 5], [9, 5]))])).toBe(0)
+    expect(hiddenEdges([long, { ...under, pts: undefined }])).toBe(0)
+    expect(hiddenEdges([long, edge('C', 'D', [])])).toBe(0)
+  })
+
   it('counts a crossing at a point in the middle of a run', () => {
     const h = edge('A', 'B', P([0, 5], [5, 5], [10, 5]))
     const v = edge('C', 'D', P([5, 0], [5, 5], [5, 10]))
@@ -1376,7 +1405,7 @@ describe('measures against mermaid itself (#3346, #3269)', () => {
         'path crossings (pairs of edges): drawn 0, mermaid 0, 0 samples above mermaid',
       )
       expect(lines[5]).toBe(
-        'stacked runs (two edges on the same cells): 0 pairs in 0 samples',
+        'stacked runs (two edges on the same cells): 0 pairs in 0 samples, 0 edges hidden whole',
       )
       expect(lines[6]).toBe(
         'edge labels against a corner or over two strokes: 0 of 0',

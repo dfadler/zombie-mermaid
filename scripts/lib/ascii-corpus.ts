@@ -32,12 +32,13 @@ import { oracleLayout, startRealMermaid, type Layout } from './oracle-layout.ts'
 
 /**
  * The classes of a score, most severe first:
- * text lost; an edge hidden under another; crossings above mermaid's; an end on
+ * text lost; an edge hidden along its whole length; two edges sharing a stretch; crossings above mermaid's; an end on
  * another face; port order on a face; straight where mermaid bends (or the
  * reverse); a bend on the other side of its gap's middle; a label against a corner.
  */
 export const CLASSES = [
   'lost',
+  'hidden',
   'stacked',
   'crossings',
   'faces',
@@ -58,6 +59,7 @@ export interface Baseline {
 /** The score of one render: a count of misses per class, in `CLASSES` order. */
 export const scoreOf = (c: Counts & RealCounts): Score => [
   c.lostText,
+  c.hidden,
   c.stacked,
   Math.max(0, c.crossings - c.realCrossings),
   c.realFaceEnds - c.realFaceOk,
@@ -69,11 +71,17 @@ export const scoreOf = (c: Counts & RealCounts): Score => [
 
 /**
  * Whether `now` is farther from mermaid than `base`: some class is worse, and
- * neither it nor any more severe class is better. So a hidden edge traded for a
- * visible crossing is closer, and a new crossing with nothing gained above it
- * is farther.
+ * neither it nor any more severe class is better. A new crossing is stricter: only
+ * an edge that was hidden along its whole length and now shows pays for it (the
+ * maintainer's rule), not two edges that stop sharing a stretch.
  */
 export function farther(base: Score, now: Score): boolean {
+  const [hidden, crossings] = [
+    CLASSES.indexOf('hidden'),
+    CLASSES.indexOf('crossings'),
+  ]
+  if (now[crossings]! > base[crossings]! && now[hidden]! >= base[hidden]!)
+    return true
   let better = false
   for (let i = 0; i < CLASSES.length; i++) {
     if (now[i]! < base[i]!) better = true
@@ -85,7 +93,7 @@ export function farther(base: Score, now: Score): boolean {
 export interface Verdicts {
   farther: string[]
   closer: string[]
-  /** Closer by the class order, at the price of a new crossing: worth a look. */
+  /** Closer, at the price of a new crossing: a hidden edge came into view. Worth a look. */
   traded: string[]
   /**
    * Another score for the same drawing: an edge took another route under the strokes
