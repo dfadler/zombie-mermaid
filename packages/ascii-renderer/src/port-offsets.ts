@@ -2516,7 +2516,7 @@ function placeFace(
       // A dense facing pair (#2645) gives every edge a row of its own.
       key:
         f.rank === undefined
-          ? `${shape.role}|${shape.heading}|${shape.depth}|${fixed.get(f.edge)}|${denseFacingPair(graph, f.edge) ? graph.edges.indexOf(f.edge) : ''}`
+          ? `${shape.role}|${shape.heading}|${shape.depth}|${fixed.get(f.edge)}|${denseFacingPair(graph, f.edge) || f.edge.straightExit ? graph.edges.indexOf(f.edge) : ''}`
           : `${graph.edges.indexOf(f.edge)}|${f.role}`,
       rank: f.rank,
       // A straight lane: the #1284 pair side (down-travelling right).

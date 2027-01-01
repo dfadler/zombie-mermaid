@@ -13,6 +13,7 @@ import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
 import { renderMermaidASCII } from '../packages/ascii-renderer/src/index.ts'
 import { renderMermaidSVG } from '../packages/svg-renderer/src/index.ts'
 import { asciiLayoutProvider } from '../src/ascii-layout-provider.ts'
+import { crossingCount } from '../packages/ascii-renderer/src/stroke-crossings.ts'
 
 const render = (src: string, hints: boolean, paddingY = 5): string[] => {
   if (hints) registerAsciiLayout(asciiLayoutProvider)
@@ -326,37 +327,109 @@ describe('a labelled vertical exit starts on the wall with the line on both side
   }
 
   // mermaid@12.3.0, two exits to one target: `[82,135] ... [90,263]` and
-  // `[142,135] ... [134,263]`, labels at (82, 199) and (142, 199). Our strokes
-  // are two cells apart, too close for a label on each, so each label sits
-  // beside its own stroke on the same rows. (Without a provider the second
-  // exit is routed round the frame's side: one stroke in the gap.)
+  // `[142,135] ... [134,263]`, both from the bottom wall to C's top face, labels
+  // at (78, 195) and (138, 195). Our strokes are two cells apart, too close for
+  // a label on each, so each label sits beside its own stroke on the same rows.
+  const PAIR =
+    '  subgraph S\n    a\n  end\n  S -->|one<br/>two| C\n  S -->|three<br/>four| C\n'
+  for (const hints of [false, true]) {
+    for (const dir of ['TD', 'BT']) {
+      it(`${dir}: two labelled exits to one target leave the wall side by side ${hints ? 'with' : 'without'} a layout provider`, () => {
+        const lines = render(`flowchart ${dir}\n${PAIR}`, hints)
+        const at = lines.findIndex((l) => l.includes('one'))
+        expect(lines[at]!.trim()).toBe('one │ │ three')
+        expect(lines[at + 1]!.trim()).toBe('two │ │ four')
+        expect(lines[at - 1]!.trim()).toBe('│ │')
+        expect(lines[at + 2]!.trim()).toBe('│ │')
+        // Both on the wall, nothing out of the member's side.
+        expect(lines.some((l) => /^[└┌]─+[┬┴]─[┬┴]─+[┘┐]$/.test(l))).toBe(true)
+        expect(lines.join('\n')).not.toMatch(/[├┤┼]/)
+      })
+    }
+  }
+
+  it('two exits, one of them unlabelled, leave the wall side by side', () => {
+    const lines = render(
+      'flowchart TD\n  subgraph S\n    a\n  end\n  S --> C\n  S -->|three| C\n',
+      false,
+    )
+    expect(lines.some((l) => /^└─+┬─┬─+┘$/.test(l))).toBe(true)
+    expect(lines.map((l) => l.trim())).toContain('│ │ three')
+  })
+
+  // The pair would take both cells of C's facing side, and a third edge into
+  // C would share one and lose its arrowhead. mermaid@12.3.0 ends all four
+  // apart on C's top face (x 164, 190, 217, 243).
   for (const dir of ['TD', 'BT']) {
-    it(`${dir}: two labelled exits to one target have their labels side by side with a layout provider`, () => {
+    it(`${dir}: every edge into a target keeps its own arrowhead beside two exits`, () => {
       const lines = render(
-        `flowchart ${dir}\n  subgraph S\n    a\n  end\n  S -->|one<br/>two| C\n  S -->|three<br/>four| C\n`,
-        true,
+        `flowchart ${dir}\n  subgraph S\n    a\n    b\n    a --> b\n  end\n  S -->|x0| C\n  a -->|lab1| C\n  a --> C\n  S --> C\n`,
+        false,
       )
-      const at = lines.findIndex((l) => l.includes('one'))
-      expect(lines[at]!.trim()).toBe('one │ │ three')
-      expect(lines[at + 1]!.trim()).toBe('two │ │ four')
-      expect(lines[at - 1]!.trim()).toBe('│ │')
-      expect(lines[at + 2]!.trim()).toBe('│ │')
-      expect(lines.some((l) => /^[└┌]─+[┬┴]─[┬┴]─+[┘┐]$/.test(l))).toBe(true)
+      // Four into C, and a --> b.
+      expect(lines.join('').match(/[▲▼◄►]/g)).toHaveLength(5)
     })
   }
 
-  it('two labelled exits to one target without a layout provider: the straight one has its label on the stroke', () => {
+  it('counts a crossing at a point a straight run passes through, not a fork', () => {
+    const down = [
+      { x: 2, y: 0 },
+      { x: 2, y: 2 },
+      { x: 2, y: 4 },
+    ]
+    const across = [
+      { x: 0, y: 2 },
+      { x: 4, y: 2 },
+    ]
+    expect(crossingCount(down, across)).toBe(1)
+    expect(crossingCount(across, down)).toBe(1)
+    // A run that forks off the stroke.
+    expect(
+      crossingCount(down, [
+        { x: 2, y: 2 },
+        { x: 4, y: 2 },
+      ]),
+    ).toBe(0)
+  })
+
+  // Where the two strokes would add a crossing mermaid@12.3.0 does not have
+  // (it orders the ports so that it does not), the grid's route stays.
+  const REFUSED: [string, string][] = [
+    [
+      'a stroke would cross a member edge',
+      'S -->|x0| E\n  S --> E\n  C --> D\n  a -->|longer one3| D',
+    ],
+    [
+      'a stroke would cross a fan beside an exit and a member edge',
+      'S --> C\n  a -->|x1| C\n  S --> D\n  S --> D\n  S -->|lab4| D',
+    ],
+  ]
+  for (const [name, edges] of REFUSED) {
+    for (const dir of ['TD', 'BT']) {
+      it(`${dir}: no straight pair where ${name}`, () => {
+        const out = render(
+          `flowchart ${dir}\n  subgraph S\n    a\n  end\n  ${edges}\n`,
+          false,
+        ).join('\n')
+        // Two exit tees on the frame's flow-side wall.
+        expect(out).not.toMatch(
+          dir === 'TD' ? /└─*┬[─┼]*┬[─┼]*┘/ : /┌─*┴[─┼]*┴[─┼]*┐/,
+        )
+      })
+    }
+  }
+
+  // With no room left of the first stroke its label would be drawn over the
+  // wall: such a pair keeps the second exit round the frame's side.
+  it('two exits keep a side lane when the first label has no room beside its stroke', () => {
     const lines = render(
-      'flowchart TD\n  subgraph S\n    a\n  end\n  S -->|one<br/>two| C\n  S -->|three<br/>four| C\n',
+      'flowchart TD\n  subgraph S\n    a\n  end\n  S -->|a much longer label| C\n  S -->|another long one here| C\n',
       false,
     )
-    expect(below(lines, /^└─+┬─+┘/).map((l) => l.split(/\s+/)[0])).toEqual([
-      '│',
-      'one',
-      'two',
-      '│',
-      '▼',
-    ])
+    expect(lines.find((l) => l.startsWith('└'))).not.toMatch(/[a-z]/)
+    expect(lines.join('\n')).toContain('a much longer label')
+    expect(lines.join('\n')).toContain('another long one here')
+    expect(lines.join('\n')).toContain('◄')
   })
 
   // Three exits to one target fan out below the wall: the first leg of each is
