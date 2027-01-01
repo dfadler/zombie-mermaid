@@ -8,6 +8,7 @@
     "!packages/mermaid-parser/src/**/__tests__/**",
     "packages/ascii-renderer/src/pathfinder.ts"
   ],
+  "ignorePatterns": ["/evals"],
   "incremental": true,
   "incrementalFile": ".stryker-tmp/incremental.json",
   "reporters": ["clear-text", "html", "json"],

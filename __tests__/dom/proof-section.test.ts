@@ -8,7 +8,7 @@
  * fixes-teaser link — renders correctly in isolation.
  */
 import { createElement } from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import dashboardData from '../../demo/dashboard-data.json' with { type: 'json' }
 import { daysSince } from '../../demo/dashboard-model.ts'
@@ -18,16 +18,29 @@ describe('ProofSection', () => {
   it('renders both repos’ labels and the real snapshot numbers as accessible text', () => {
     render(createElement(ProofSection))
 
-    expect(screen.getByText('zombie-mermaid (this fork)')).toBeInTheDocument()
-    expect(screen.getByText('beautiful-mermaid (upstream)')).toBeInTheDocument()
-
     const { fork, upstream, generatedAt } = dashboardData
-    expect(screen.getByText(String(fork.mergedPRs))).toBeInTheDocument()
-    expect(
-      screen.getByText(String(daysSince(upstream.lastPushedAt, generatedAt))),
-    ).toBeInTheDocument()
-    expect(screen.getByText(String(upstream.mergedPRs))).toBeInTheDocument()
-    expect(screen.getByText(String(upstream.openPRs))).toBeInTheDocument()
+    const cards = [
+      ['zombie-mermaid (this fork)', fork],
+      ['beautiful-mermaid (upstream)', upstream],
+    ] as const
+
+    for (const [label, repo] of cards) {
+      // Two stats can share a value (fork.openPRs === upstream.mergedPRs in
+      // #3263 and #3324), so look each one up in its own repo's card and cell.
+      const card = screen.getByText(label).parentElement as HTMLElement
+      for (const [caption, value] of [
+        ['since last commit', daysSince(repo.lastPushedAt, generatedAt)],
+        ['merged PRs', repo.mergedPRs],
+        ['open PRs', repo.openPRs],
+      ] as const) {
+        const cell = within(card).getByText(caption)
+          .parentElement as HTMLElement
+        // The aria-hidden slot reels repeat the digits 0-9, so skip them.
+        expect(
+          within(cell).getByText(String(value), { ignore: '[aria-hidden] *' }),
+        ).toBeInTheDocument()
+      }
+    }
   })
 
   it('renders the fixes-teaser card linking to fork-fixes.html', () => {

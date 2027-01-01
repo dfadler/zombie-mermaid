@@ -12,6 +12,7 @@ import {
   pathScope,
   portShifts,
 } from './port-offsets.ts'
+import { crossingCount } from './stroke-crossings.ts'
 import type {
   Canvas,
   DrawingCoord,
@@ -282,7 +283,12 @@ function clusterWallStart(
   const sg = edge.clusterSource
   if (!sg) return undefined
   if (graph.clusterExitPlans?.get(sg)?.edges.has(edge) !== true) {
-    return unplannedWallStart(graph, edge, sg)
+    const at = unplannedWallStart(graph, edge, sg)
+    if (!at) return undefined
+    const dx = ownExitColumn(graph, edge, at)
+    if (!dx) return at
+    const own = { x: at.x + dx, y: at.y }
+    return addsCrossing(graph, edge, at, own) ? at : own
   }
   // An engaged exit's path is the stub then the outside leg: >= 2 points.
   const start = gridToDrawingCoord(graph, edge.path[0]!)
@@ -290,6 +296,90 @@ function clusterWallStart(
   return graph.config.graphDirection === 'LR'
     ? { x: sg.maxX, y: landing ?? start.y }
     : { x: landing ?? start.x, y: sg.maxY }
+}
+
+/** An exit's drawn strokes when it leaves the wall at `start`. */
+function exitStrokes(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  start: DrawingCoord,
+): DrawingCoord[] {
+  return (
+    clusterExitDrop(graph, edge, start)?.points ?? [
+      start,
+      ...pathToDrawing(graph, edge).slice(1),
+    ]
+  )
+}
+
+/** Any edge's drawn strokes, an exit's from its wall (no column of its own). */
+function drawnStrokes(graph: AsciiGraph, edge: AsciiEdge): DrawingCoord[] {
+  const sg = edge.clusterSource
+  const start =
+    sg &&
+    (graph.clusterExitPlans?.get(sg)?.edges.has(edge)
+      ? clusterWallStart(graph, edge)
+      : unplannedWallStart(graph, edge, sg))
+  return start ? exitStrokes(graph, edge, start) : pathToDrawing(graph, edge)
+}
+
+/**
+ * #3295: whether moving an exit from `at` to `own` makes it cross an edge more
+ * often. mermaid@12.3.0 orders the ports so that it does not; without that
+ * order the exit keeps the shared stroke.
+ */
+function addsCrossing(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  at: DrawingCoord,
+  own: DrawingCoord,
+): boolean {
+  const [before, after] = [
+    exitStrokes(graph, edge, at),
+    exitStrokes(graph, edge, own),
+  ]
+  return graph.edges.some((o) => {
+    if (o === edge || o.path.length < 2) return false
+    const other = drawnStrokes(graph, o)
+    return crossingCount(after, other) > crossingCount(before, other)
+  })
+}
+
+/** Columns between an exit and the member's edge it would leave beside. */
+const OWN_EXIT_GAP = 2
+
+/**
+ * #3295: an exit that turns under the wall, and would leave it down the stroke
+ * of an edge of the member inside (`S --> C` beside `a --> B`), starts a port
+ * over, to the side it turns: mermaid@12.3.0 gives it a point of its own on
+ * the border. `clusterExitDrop` draws the leg from there. 0 when the two
+ * already have cells of their own, the exit does not turn or it ends on a frame. (A horizontal
+ * flow's wall is a column right of every member's port, so none is shared.)
+ */
+function ownExitColumn(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  at: DrawingCoord,
+): number {
+  const turn = edge.path[2]
+  // An edge into another frame is drawn from its entry drop, which starts on
+  // the routed column: a tee moved off it would hang on nothing.
+  if (!turn || edge.clusterTarget) return 0
+  const column = (e: AsciiEdge): number =>
+    gridToDrawingCoord(graph, e.path[0]!).x +
+    (edgePointShifts(graph, e)?.[0]?.x ?? 0)
+  const shared = graph.edges.some(
+    (o) =>
+      o !== edge &&
+      !o.clusterSource &&
+      o.from === edge.from &&
+      o.path.length > 1 &&
+      o.path[1]!.x === edge.path[0]!.x &&
+      column(o) === at.x,
+  )
+  return shared
+    ? Math.sign(gridToDrawingCoord(graph, turn).x - at.x) * OWN_EXIT_GAP
+    : 0
 }
 
 /**

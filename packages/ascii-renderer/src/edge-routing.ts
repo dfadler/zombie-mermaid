@@ -29,6 +29,7 @@ import {
   dirEquals,
   gridKey,
   requireCardinalDirection,
+  exitGutter,
 } from './types.ts'
 import type { AsciiFace } from './layout-hints.ts'
 import { routeEdge, mergePath } from './pathfinder.ts'
@@ -281,7 +282,7 @@ const PARALLEL_LANE_STEP = 2
 const MAX_LANE_OFFSET_SEARCH = 200
 
 /** Whether `cell` falls inside `node`'s own reserved 3x3 block. */
-function isCellInNodeBlock(node: AsciiNode, cell: GridCoord): boolean {
+export function isCellInNodeBlock(node: AsciiNode, cell: GridCoord): boolean {
   const gc = node.gridCoord
   if (!gc) return false
   return (
@@ -1530,14 +1531,24 @@ function bypassDip(
 }
 
 /** Out of `a`'s right face, one gap column on, along `row`, back into `c`'s left face. */
-const dipPath = (a: GridCoord, c: GridCoord, row: number): GridCoord[] => [
-  { x: a.x + 2, y: a.y + 1 },
-  { x: a.x + 3, y: a.y + 1 },
-  { x: a.x + 3, y: row },
-  { x: c.x - 1, y: row },
-  { x: c.x - 1, y: c.y + 1 },
-  { x: c.x, y: c.y + 1 },
-]
+const dipPath = (
+  a: GridCoord,
+  c: GridCoord,
+  row: number,
+  outX = a.x + 3,
+  inX = c.x - 1,
+): GridCoord[] => {
+  // A back edge leaves by the left face and enters by the right one.
+  const back = c.x < a.x
+  return [
+    { x: back ? a.x : a.x + 2, y: a.y + 1 },
+    { x: outX, y: a.y + 1 },
+    { x: outX, y: row },
+    { x: inX, y: row },
+    { x: inX, y: c.y + 1 },
+    { x: back ? c.x + 2 : c.x, y: c.y + 1 },
+  ]
+}
 
 /**
  * #3362: a labelled edge past a chain (`A --> B --> C`, `A -->|lab| C`).
@@ -1546,7 +1557,9 @@ const dipPath = (a: GridCoord, c: GridCoord, row: number): GridCoord[] => [
  * [396,79]`, a bump of 34 px, the label on the low run. The provider gives
  * the two steps (`AsciiEdgeHint.steps`: a row one way beside the source, a
  * row back beside the target); the grid draws the run on the border row of
- * the two ends, as `bypassDip` does. The path in grid cells, or undefined.
+ * the two ends, as `bypassDip` does. A back edge (`C -->|lab| A`) is the same
+ * bump the other way, and a frame's exit (`S -->|lab| C`) is one that turns
+ * outside the wall. The path in grid cells, or undefined.
  */
 function hintedBump(
   graph: AsciiGraph,
@@ -1562,37 +1575,157 @@ function hintedBump(
     // Ponytail: one- and two-row bumps only (the border row, the gap row past it); deeper ones keep the search
     Math.abs(out!.rows) > 2 ||
     out!.rows + back!.rows !== 0 ||
-    // A frame's exits and entries are planned with the frame (cluster-fans.ts,
-    // the exit plans).
-    (edge.clusterSource ?? edge.clusterTarget) ||
     // Out and back to one row: ends on different rows are a Z, not a bump.
     a.y !== c.y ||
-    // Neighbours have one gap column: no room for the run between two corners.
-    c.x - a.x <= 4 ||
+    // Ponytail: an entry into a frame has no steps: the frame's hint is keyed
+    // by its own id (`gridEdgeHints`), and keying it here merges two entries.
+    edge.clusterTarget !== undefined ||
     // Ponytail: a decision's ends are slants, with ports of their own; not drawn as bumps yet
     edge.from.shape === 'diamond' ||
     edge.to.shape === 'diamond'
   ) {
     return undefined
   }
+  const rev = c.x < a.x
+  let outX = rev ? a.x - 1 : a.x + 3
+  // A frame's exit turns in its plan's gutter, outside the wall.
+  if (edge.clusterSource) {
+    const plan = graph.clusterExitPlans?.get(edge.clusterSource)
+    if (!plan || rev) return undefined
+    outX = exitGutter(plan, edge).x
+  }
+  const inX = rev ? c.x + 3 : c.x - 1
+  // Neighbours have one gap column: no room for the run between two corners.
+  if (rev ? inX >= outX : inX <= outX) return undefined
   // Ponytail: an edge that bumps further out on the same side from or into one
   // of this edge's nodes comes back through this bump's corner cell (mermaid
   // draws the two descents 20 px apart; the grid has one gap column). This one
   // stays straight then; lift when `planJogRows` can place two descents in a gap.
+  // Not so where the source's edges differ in line style: the bump's stub then
+  // sends a sibling round the style conflict, off its face.
+  const mixed = graph.edges.some(
+    (o) => o.from === edge.from && o.style !== edge.style,
+  )
   const outer = graph.edges.some((o) => {
-    const first = graph.edgeHints!.get(o)?.steps?.[0]?.rows ?? 0
+    const theirs = graph.edgeHints!.get(o)?.steps
+    if (o === edge || !theirs?.length) return false
+    // Out of a shared node: where `o` first steps to. Into one: a bump's two
+    // ends agree, while a Z that only comes in from the other side (`B --> C`
+    // down into C) is not further out on this one.
+    const further = (rows: number): boolean =>
+      rows * out!.rows > 0 && Math.abs(rows) > Math.abs(out!.rows)
     return (
-      o !== edge &&
-      (o.from === edge.from || o.to === edge.to) &&
-      first * out!.rows > 0 &&
-      Math.abs(first) > Math.abs(out!.rows)
+      ((o.from === edge.from || (rev && o.from === edge.to)) &&
+        further(theirs[0]!.rows)) ||
+      ((o.to === edge.to || (rev && o.to === edge.from)) &&
+        further(theirs[0]!.rows) &&
+        (mixed || further(-theirs[theirs.length - 1]!.rows)))
     )
   })
   // One row: the ends' border row. Two: the gap row past it.
   const row = a.y + 1 + out!.rows
   if (outer || row < 0) return undefined
+  const path = dipPath(a, c, row, outX, inX)
+  // A node on the ends' own row has its border on the run's row. Read from the
+  // nodes, not the grid: a style-conflict reroute (grid.ts) blocks cells for one
+  // call, and the bump would give way to a straight stroke.
+  const hit = pathCells(path).some((p) =>
+    graph.nodes.some((n) => {
+      const g = requireGridCoord(n)
+      return (
+        n !== edge.from &&
+        n !== edge.to &&
+        p.x >= g.x &&
+        p.x <= g.x + 2 &&
+        p.y >= g.y &&
+        p.y <= g.y + 2
+      )
+    }),
+  )
+  return hit ? undefined : path
+}
+
+/**
+ * #3317: an edge mermaid@12.3.0 takes down (or up) in two steps, one beside
+ * each end, its label on the long run between them: `[974,133]
+ * [954,133] [954,163] [764,163] [764,198] [744,198]`. The provider gives two
+ * steps of one sign (`AsciiEdgeHint.steps`); the grid draws the run on a row
+ * between the ends' rows, split as the steps are. The path in grid cells, or
+ * undefined.
+ */
+function hintedStairs(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+): GridCoord[] | undefined {
+  const steps = graph.edgeHints?.get(edge)?.steps ?? []
+  const [out, back] = steps
+  const a = requireGridCoord(edge.from)
+  const c = requireGridCoord(edge.to)
+  const drop = c.y - a.y
+  if (
+    steps.length !== 2 ||
+    // Both steps the way of the target.
+    out!.rows * drop <= 0 ||
+    back!.rows * drop <= 0 ||
+    // One grid row between the ends' rows, for the run.
+    Math.abs(drop) < 2 ||
+    // Neighbours have one gap column: no room for the run between two corners.
+    c.x - a.x <= 4 ||
+    // A frame's exits and entries are planned with the frame (cluster-fans.ts).
+    (edge.clusterSource ?? edge.clusterTarget) ||
+    // Ponytail: a decision's ends are slants, with ports of their own.
+    edge.from.shape === 'diamond' ||
+    edge.to.shape === 'diamond' ||
+    // A frame beside the run that holds neither end: the run would lie along
+    // its wall, into the labels of the edges leaving it.
+    graph.subgraphs.some(
+      (g) =>
+        !g.nodes.includes(edge.from) &&
+        !g.nodes.includes(edge.to) &&
+        g.nodes.some((n) => {
+          const x = requireGridCoord(n).x
+          return x >= a.x && x <= c.x
+        }),
+    )
+  ) {
+    return undefined
+  }
+  // An edge of another line style that turns once, the same way, beside this
+  // source (or this target) runs down the corner's gap column: the style
+  // conflict then sends it the long way round (grid.ts).
+  const clash = graph.edges.some((o) => {
+    const theirs = graph.edgeHints!.get(o)?.steps
+    if (o.style === edge.style || theirs?.length !== 1) return false
+    const beside = theirs[0]!.at < 0.5 ? o.from === edge.from : o.to === edge.to
+    return beside && theirs[0]!.rows * drop > 0
+  })
+  if (clash) return undefined
+  const share = Math.round((drop * out!.rows) / (out!.rows + back!.rows))
+  // Never on an end's own row: that is one turn, not two.
+  const off = Math.min(Math.abs(drop) - 1, Math.max(1, Math.abs(share)))
+  const row = a.y + 1 + Math.sign(drop) * off
+  // Two edges that would cross this one's run. One into the same target from
+  // beyond the run rises through it (a second edge of the same pair among
+  // them): mermaid orders the two rises so they miss, the grid has one column
+  // for both. One out of the same source to beyond the run and further along,
+  // turning once and climbing at least as far: the search takes it up through
+  // the run.
+  const beyond = (end: AsciiNode, mine: GridCoord): boolean =>
+    (requireGridCoord(end).y + 1 - row) * (mine.y + 1 - row) < 0
+  const crossed = graph.edges.some((o) => {
+    if (o === edge) return false
+    const theirs = graph.edgeHints!.get(o)?.steps
+    return (
+      (o.to === edge.to && beyond(o.from, c)) ||
+      (o.from === edge.from &&
+        requireGridCoord(o.to).x > c.x &&
+        beyond(o.to, a) &&
+        theirs?.length === 1 &&
+        theirs[0]!.rows / (out!.rows + back!.rows) >= 1)
+    )
+  })
+  if (crossed) return undefined
   const path = dipPath(a, c, row)
-  // A node on the ends' own row has its border on the run's row.
   return interiorCellsClearOfNodes(graph, pathCells(path), [edge.from, edge.to])
     ? path
     : undefined
@@ -1675,6 +1808,12 @@ function hintedSideBump(
 const isPath = (edge: AsciiEdge, path: GridCoord[] | undefined): boolean =>
   path?.every((p, i) => p.x === edge.path[i]?.x && p.y === edge.path[i]?.y) ===
   true
+
+/** Whether `edge` was routed as `hintedStairs` draws it. */
+const onStairs = (graph: AsciiGraph, edge: AsciiEdge): boolean =>
+  hintedStairs(graph, edge)?.every(
+    (p, i) => p.x === edge.path[i]?.x && p.y === edge.path[i]?.y,
+  ) === true
 
 /** Whether a node sits between `edge`'s ends on the same grid row (LR). */
 function jumpsNodeOnRow(graph: AsciiGraph, edge: AsciiEdge): boolean {
@@ -1949,6 +2088,62 @@ export function isPlainTopHook(edge: AsciiEdge): boolean {
 }
 
 /**
+ * #3364, without a layout: whether the grid line beside `node`'s loop face (the
+ * column to its left, or `lr` the row above it) is part of another node's box:
+ * a node centred between two neighbours is half a node off their rows.
+ */
+export function loopLineTaken(
+  graph: AsciiGraph,
+  node: AsciiNode,
+  lr: boolean,
+): boolean {
+  if (graph.edgeHints) return false
+  const axis = lr ? 'y' : 'x'
+  const c = requireGridCoord(node)[axis]
+  return graph.nodes.some((n) => {
+    const before = c - requireGridCoord(n)[axis]
+    return before >= 1 && before <= 3
+  })
+}
+
+/**
+ * #3364: whether a hook beside a taken line has only empty space past it: no
+ * node in the node's own rows (columns) on that side. Its legs and labels then
+ * run out there and the canvas grows to hold them; widening the line would
+ * widen the other node's box. Not in a graph with subgraphs, whose frame walls
+ * may stand there.
+ */
+export function hookRunsOut(
+  graph: AsciiGraph,
+  node: AsciiNode,
+  lr: boolean,
+): boolean {
+  if (graph.subgraphs.length > 0 || !loopLineTaken(graph, node, lr))
+    return false
+  const c = requireGridCoord(node)
+  return !graph.nodes.some((n) => {
+    const at = requireGridCoord(n)
+    return lr
+      ? at.y < c.y && Math.abs(at.x - c.x) <= 2
+      : at.x < c.x && Math.abs(at.y - c.y) <= 2
+  })
+}
+
+/**
+ * Whether labelled nested hooks beside `node` would have to widen a column
+ * another node's box spans by a label and two legs per hook, and that box with
+ * it: a node stands in the node's rows, so they cannot run out past it.
+ */
+function widensNeighbour(graph: AsciiGraph, node: AsciiNode): boolean {
+  const loops = graph.edges.filter((e) => e.from === node && e.to === node)
+  return (
+    loops.length > 1 &&
+    loops.some((e) => e.text !== '') &&
+    !hookRunsOut(graph, node, false)
+  )
+}
+
+/**
  * The face a self-loop hooks out of and back into: ELK's (#2888), or with no
  * layout hints the one mermaid@12.3.0 uses, the left face in a vertical flow
  * and the top face in a horizontal one (#3364).
@@ -1960,18 +2155,16 @@ export function hintedLoopFace(
   if (edge.from !== edge.to) return undefined
   if (!graph.edgeHints) {
     const lr = getEffectiveDirection(graph, edge.from) === 'LR'
-    // The hook lies in the grid line beside that face. The grid may stand
-    // another node in that line (a node centred between two neighbours is half
-    // a node off their rows): no room for a hook there, so the loop keeps the
-    // grid's own route.
-    const c = requireGridCoord(edge.from)
-    const line = lr ? c.y - 1 : c.x - 1
-    const taken = graph.nodes.some((n) => {
-      const at = requireGridCoord(n)
-      const lo = lr ? at.y : at.x
-      return n !== edge.from && line >= lo && line <= lo + 2
-    })
-    return taken ? undefined : lr ? 'T' : 'L'
+    // The hook lies in the two cells of the grid line beside that face that
+    // the node's own content spans. Another node's box may include that line
+    // (a node centred between two neighbours is half a node off their rows),
+    // half a layer away.
+    const off =
+      loopLineTaken(graph, edge.from, lr) &&
+      // An edge can only be routed through the hook's cells.
+      (graph.hookOff?.has(edge.from.name) ||
+        (!lr && widensNeighbour(graph, edge.from)))
+    return off ? undefined : lr ? 'T' : 'L'
   }
   const h = graph.edgeHints.get(edge)
   // A diamond's apex is one cell, too narrow for a hook's two legs.
@@ -3345,7 +3538,9 @@ function routePath(graph: AsciiGraph, edge: AsciiEdge): void {
 
   const dip =
     effectiveDir === 'LR'
-      ? (bypassDip(graph, edge) ?? hintedBump(graph, edge))
+      ? (bypassDip(graph, edge) ??
+        hintedBump(graph, edge) ??
+        hintedStairs(graph, edge))
       : undefined
   const sideBump =
     effectiveDir === 'TD' ? hintedSideBump(graph, edge) : undefined
@@ -3356,9 +3551,19 @@ function routePath(graph: AsciiGraph, edge: AsciiEdge): void {
     return
   }
   if (dip) {
-    edge.startDir = Right
-    edge.endDir = Left
+    const rev = dip[1]!.x < dip[0]!.x
+    edge.startDir = rev ? Left : Right
+    edge.endDir = rev ? Right : Left
     edge.path = dip
+    // `determineLabelLine` leaves a frame's planned exit and a later parallel
+    // lane to their route, so this one places the label: on the run.
+    if (
+      edge.text.length > 0 &&
+      (edge.parallelLane?.index ||
+        graph.clusterExitPlans?.get(edge.clusterSource!)?.edges.has(edge))
+    ) {
+      applyLabelLine(graph, edge, [dip[2]!, dip[3]!], displayWidth(edge.text))
+    }
     return
   }
 
@@ -4436,6 +4641,12 @@ export function determineLabelLine(
     return
   }
 
+  // #3317: the label of a two-step route is on the run between the steps.
+  if (onStairs(graph, edge)) {
+    applyLabelLine(graph, edge, [edge.path[2]!, edge.path[3]!], lenLabel)
+    return
+  }
+
   // #3346: each Z of a same-pair group between neighbouring layers carries its
   // label beside its own long vertical leg, as mermaid@12.3.0 lays it out: the
   // drop into the target when it bends before the middle (the label is below
@@ -5013,7 +5224,17 @@ function applyLabelLine(
   const spilled =
     (horizontal ? gapStretch(graph, edge, line, lenLabel) : undefined) ??
     layerStretch(graph, edge, line, lenLabel, true)
-  if (!wideEnough && !spilled) {
+  // #3364: a left hook's label with nothing but empty space to its left is
+  // drawn out into it (the canvas grows), so the gap column, which another
+  // node's box may span, keeps its width.
+  const runsOut =
+    edge.from === edge.to &&
+    dirEquals(edge.startDir, Left) &&
+    dirEquals(edge.endDir, Left) &&
+    splitLines(edge.text).length === 1 &&
+    minX > 0 &&
+    hookRunsOut(graph, edge.from, false)
+  if (!wideEnough && !spilled && !runsOut) {
     const current = graph.columnWidth.get(middleX) ?? 0
     graph.columnWidth.set(middleX, Math.max(current, need, pairWidth))
   }
@@ -5058,7 +5279,8 @@ function layerStretch(
   // wherever `planJogRows` (port-offsets.ts) puts the bend: no room is known.
   // Not so the run of a bump (#3362): its corners stand at their columns'
   // centres, so half of an end column is the run's.
-  const bump = isPath(edge, hintedBump(graph, edge))
+  // The same for the run between two steps (#3317).
+  const bump = onStairs(graph, edge) || isPath(edge, hintedBump(graph, edge))
   const pad = spill ? (bump ? 1 : 2) : 0
   const lo = Math.min(line[0].x, line[1].x)
   const hi = Math.max(line[0].x, line[1].x)
@@ -5082,7 +5304,10 @@ function layerStretch(
   if (spill) {
     // The run passes both gap columns, so each has a width already.
     for (const gap of [col - 1, col + 3]) {
-      const need = gap === lo || gap === hi ? 2 * past + 1 : past
+      // Between two steps (#3317) an even label, centred a cell to the left,
+      // takes a cell more, or it would touch the corner.
+      const slack = lenLabel % 2 === 0 && onStairs(graph, edge) ? 3 : 1
+      const need = gap === lo || gap === hi ? 2 * past + slack : past
       graph.columnWidth.set(gap, Math.max(graph.columnWidth.get(gap)!, need))
     }
   }

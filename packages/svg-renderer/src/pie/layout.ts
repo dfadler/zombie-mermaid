@@ -88,9 +88,11 @@ function textWidth(text: string, size: number, font: string | undefined) {
   if (font !== undefined) return estimateTextWidth(text, size, PIE.fontWeight)
   let width = 0
   for (const ch of text) {
+    // Two minus one: the estimate pads each string in some fonts, not each character.
     width +=
       trebuchetAdvance(ch, size) ??
-      estimateTextWidth(ch, size, PIE.fontWeight) - size * 0.15
+      estimateTextWidth(ch + ch, size, PIE.fontWeight) -
+        estimateTextWidth(ch, size, PIE.fontWeight)
   }
   return width
 }

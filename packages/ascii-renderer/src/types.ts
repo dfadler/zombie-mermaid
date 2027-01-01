@@ -579,6 +579,9 @@ export interface AsciiGraph {
   wantsTopMargin?: boolean
   /** Layout keeps a free grid column left of the first node column (TD loops on a left face, #2888). */
   leftMargin?: boolean
+  /** Nodes whose self-loop hook an edge had to cross, and those left unhooked for it (#3364). */
+  hookRejected?: Set<string>
+  hookOff?: Set<string>
   /** A TD self-loop wanted a left face but the first column has no room beside it. */
   wantsLeftMargin?: boolean
   nodes: AsciiNode[]

@@ -61,6 +61,33 @@ const drawWithSteps = (
 const chain = (dir: string): string =>
   `flowchart ${dir}\n  A --> B --> C\n  A -->|lab| C\n`
 
+const back = (dir: string): string =>
+  `flowchart ${dir}\n  A --> B --> C\n  C -->|lab| A\n`
+
+const FRAME = `flowchart LR
+  subgraph S
+    a
+  end
+  S --> B --> C
+  S -->|lab| C
+`
+
+const LANE_PAIR = `flowchart LR
+  subgraph S
+    a
+  end
+  S -->|longer one0| E
+  D -->|longer one1| C
+  C -->|x2| D
+  S --> D
+`
+
+const TWO = `flowchart LR
+  A --> B --> C
+  A -->|lab| C
+  A -->|second| C
+`
+
 /** mermaid@12.3.0: `Z65r` dips 18 px and `n0Gd5` 58 px, both below the row, out of `nbD` into `valueOf`. */
 const NESTED = `flowchart LR
   n0("valueOf")
@@ -101,6 +128,112 @@ describe('a labelled edge past a chain is a bump with its label on the run (#336
       '│   │◄┐          ┌──┤   │',
       '└───┘ └────lab───┘  └───┘',
     ])
+  })
+
+  // mermaid@12.3.0: `[396,79] [376,79] [376,113] [184,113] [184,79] [164,79]`,
+  // out of C's left face, along under B, into A's right face.
+  it('a back edge is the same bump the other way, LR and RL', () => {
+    expect(draw(back('LR'), true).slice(4)).toEqual([
+      '┌───┐  │  └───┘  │  ┌───┐',
+      '│   ├──┘         └─►│   │',
+      '│ A │               │ C │',
+      '│   │◄─┐         ┌──┤   │',
+      '└───┘  └───lab───┘  └───┘',
+    ])
+    expect(draw(back('RL'), true).slice(4)).toEqual([
+      '┌───┐  │  └───┘  │  ┌───┐',
+      '│   │◄─┘         └──┤   │',
+      '│ C │               │ A │',
+      '│   ├──┐         ┌─►│   │',
+      '└───┘  └───lab───┘  └───┘',
+    ])
+  })
+
+  // mermaid@12.3.0: `[212,91] [232,91] [232,113] [424,113] [424,79] [444,79]`,
+  // out of the frame, along under B; `B --> C` keeps its own port.
+  it("a frame's exit is a bump outside the wall, apart from the edge through B", () => {
+    expect(draw(FRAME, true)).toEqual([
+      '┌───────┐    ┌───┐',
+      '│   S   │    │   │',
+      '│       ├───►│ B ├──┐',
+      '│       │    │   │  │',
+      '│ ┌───┐ │    └───┘  │  ┌───┐',
+      '│ │   │ │           │  │   │',
+      '│ │ a │ ├───┐       ├─►│ C │',
+      '│ │   │ │   │       │  │   │',
+      '│ └───┘ │   └─lab───┘  └───┘',
+      '│       │',
+      '└───────┘',
+    ])
+  })
+
+  // mermaid@12.3.0: `lab` straight, `second` `[164,120] [184,120] [184,158]
+  // [376,158] [376,120] [396,120]`, a row past the border row. `B --> C` comes
+  // down into C from above, which is not a bump further out below.
+  it('a second labelled edge past the chain runs on the gap row past the border', () => {
+    expect(draw(TWO, true).slice(4)).toEqual([
+      '┌───┐  │  └───┘  │  ┌───┐',
+      '│   ├──┘         └─►│   │',
+      '│ A ├──────lab─────►│ C │',
+      '│   ├──┐         ┌─►│   │',
+      '└───┘  │         │  └───┘',
+      '       │         │',
+      '       └─second──┘',
+    ])
+  })
+
+  // Generator seed 19, sample 39. mermaid@12.3.0 dips `91` 33 px under the
+  // row. The dotted `55` into the same node makes the style-conflict pass
+  // route `91` again with cells blocked; the bump must survive that.
+  it('a bump survives the style-conflict reroute', () => {
+    const rows = draw(
+      `flowchart LR
+  n0("v2BMGx")
+  n1("6X54Q")
+  n2["XdbLP9d"]
+  n3(["a9Ed6H8K"])
+  n4["6je51eZ"]
+  n4 -.->|6108186| n3
+  n0 ---|40AiWa| n2
+  n3 ---|z9S0L| n0
+  n2 -.->|55| n1
+  n1 ---|91| n0
+`,
+      true,
+    )
+    expect(rows.find((r) => r.includes('91'))).toMatch(/└─+91─+┘/)
+  })
+
+  // The back edge of a reciprocal pair on one row is a later parallel lane, so
+  // its route has to place its label. With a frame anywhere in the graph, or a
+  // two-line label on the pair, the two are lanes. mermaid@12.3.0 bumps `x2`
+  // down with its label on the run.
+  const LANE_PAIRS = [
+    ['beside a frame', LANE_PAIR, /└─+x2─+┘/],
+    [
+      'beside a two-line label',
+      `flowchart LR
+  A --> B --> C
+  A -->|one<br/>two| C
+  C -->|x2| A
+`,
+      /└─+x2─+┘/,
+    ],
+  ] as const
+  for (const [name, src, run] of LANE_PAIRS) {
+    it(`a later lane's bump keeps its label on the run, ${name}`, () => {
+      expect(draw(src, true).find((r) => r.includes('x2'))).toMatch(run)
+      expect(draw(src, false).join('\n')).toContain('x2')
+    })
+  }
+
+  it('a back edge between neighbours has no room for a run', () => {
+    const src = 'flowchart LR\n  A --> B\n  B -->|lab| A\n'
+    const of = (rows?: number[]) => (h: AsciiEdgeHint) =>
+      h.from === 'B'
+        ? rows?.map((r, i) => ({ at: i === 0 ? 0.1 : 0.9, rows: r }))
+        : h.steps
+    expect(drawWithSteps(src, of([1, -1]))).toEqual(drawWithSteps(src, of()))
   })
 
   it('the provider gives the two steps: a row out beside the source, a row back beside the target', () => {
@@ -292,7 +425,7 @@ describe('a labelled edge past a chain is a bump with its label on the run (#336
     expect(rows.find((r) => r.includes('8BGFKE'))).toContain('└━━8BGFKE━►│')
   })
 
-  it("a frame's exit and an edge into a frame are not bumps", () => {
+  it("a frame's exit with a lane sibling and an edge into a frame keep their routes", () => {
     const exits = draw(
       `flowchart LR
   subgraph S
@@ -321,6 +454,10 @@ describe('snapshots: both renderers (#3362)', () => {
     ['chain LR', chain('LR')],
     ['chain RL', chain('RL')],
     ['nested LR', NESTED],
+    ['back edge LR', back('LR')],
+    ['frame exit LR', FRAME],
+    ['two labelled LR', TWO],
+    ['lane pair beside a frame', LANE_PAIR],
   ] as const) {
     it(`${name} ASCII with a layout provider`, () => {
       expect(draw(src, true).join('\n')).toMatchSnapshot()
