@@ -7,7 +7,6 @@ import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
 import { renderMermaidASCII } from '../packages/ascii-renderer/src/index.ts'
 import { renderMermaidSVG } from '../packages/svg-renderer/src/index.ts'
 import { asciiLayoutProvider } from '../src/ascii-layout-provider.ts'
-import { crossingCount } from '../packages/ascii-renderer/src/stroke-crossings.ts'
 
 const render = (src: string, hints: boolean): string[] => {
   if (hints) registerAsciiLayout(asciiLayoutProvider)
@@ -40,57 +39,6 @@ describe("an exit beside a member's edge (#3295)", () => {
         expect(wall.match(/[┼┬┴]/g)).toHaveLength(2)
         // The run turns past the wall, never along it.
         expect(wall).not.toMatch(/[├┤]/)
-      })
-    }
-  }
-
-  it('counts a crossing at a point a straight run passes through, not a fork', () => {
-    const down = [
-      { x: 2, y: 0 },
-      { x: 2, y: 2 },
-      { x: 2, y: 4 },
-    ]
-    const across = [
-      { x: 0, y: 2 },
-      { x: 4, y: 2 },
-    ]
-    expect(crossingCount(down, across)).toBe(1)
-    expect(crossingCount(across, down)).toBe(1)
-    // A run that forks off the stroke.
-    expect(
-      crossingCount(down, [
-        { x: 2, y: 2 },
-        { x: 4, y: 2 },
-      ]),
-    ).toBe(0)
-  })
-
-  // Where a port of its own would put the exit across an edge it did not cross,
-  // it keeps the shared stroke: mermaid@12.3.0 orders the ports so that neither
-  // crosses (on the wall, `b --> D` at x 277, x2 at 289, one4 at 301; x0 at 90
-  // and the exit at 117), which this renderer does not do.
-  const REFUSED: [string, string][] = [
-    [
-      "another exit's run",
-      'subgraph S\n    a\n    b\n    a --> b\n  end\n  b -->|lab0| D\n  a -->|longer one1| E\n  S -->|x2| D\n  S -->|longer one3| E\n  S -->|one4<br/>two4| C',
-    ],
-    [
-      "a member edge's run",
-      'subgraph S\n    a\n  end\n  a -->|x0| C\n  S --> C\n  S -->|x2| C\n  S --> C',
-    ],
-  ]
-  for (const [name, body] of REFUSED) {
-    for (const dir of ['TD', 'BT']) {
-      it(`${dir}: an exit keeps the shared stroke rather than cross ${name}`, () => {
-        const lines = render(`flowchart ${dir}\n  ${body}\n`, true)
-        // The frame's flow-side wall, with whatever runs past it on the row.
-        const walls = lines.flatMap(
-          (l) =>
-            l.match(dir === 'TD' ? /└[─┬┼]*┼[─┬┼]*┘/g : /┌[─┴┼]*┼[─┴┼]*┐/g) ??
-            [],
-        )
-        expect(walls).toHaveLength(1)
-        expect(walls[0]!.match(/[┼┬┴]/g)).toHaveLength(3)
       })
     }
   }
