@@ -27,10 +27,8 @@
  * Usage: tsx scripts/bench.ts [--json=<path>]
  *   --json   Also write a machine-readable summary (totals + per-category
  *            breakdown, including parseTotalMs/parseMs) to this path.
- *            Consumed by scripts/bench-compare.ts to gate CI against
- *            bench-baseline.json (which reads the SVG/ASCII times and
- *            `referenceMs`, the interleaved reference workload; the parse
- *            fields don't affect that gate).
+ *            scripts/bench-compare.ts gates CI on its SVG/ASCII times
+ *            relative to `referenceMs`, against bench-baseline.json.
  */
 
 import { writeFile } from 'node:fs/promises'
@@ -41,7 +39,7 @@ import { diagramRegistry } from '../packages/svg-renderer/src/registry.ts'
 import { detectDiagramType, splitStatements } from '@zombie-mermaid/core'
 import { renderMermaidASCII } from '@zombie-mermaid/ascii-renderer'
 import { toSampleTimings } from './lib/bench-compare.ts'
-import { createReferenceWorkload } from './lib/bench-reference.ts'
+import { startReferenceTimer } from './lib/bench-reference.ts'
 
 const jsonArg = process.argv.find((a) => a.startsWith('--json='))
 const JSON_OUTPUT_PATH = jsonArg ? jsonArg.slice('--json='.length) : null
@@ -130,12 +128,7 @@ for (const sample of samples) {
   }
 }
 
-// Same reason as the warm-up above: time the reference only once V8 has optimized it.
-const referenceChunk = createReferenceWorkload()
-let referenceChecksum = 0
-for (let i = 0; i < 150; i++) referenceChecksum += referenceChunk()
-
-let referenceMs = 0
+const reference = startReferenceTimer()
 const results: Result[] = []
 const totalStart = performance.now()
 
@@ -149,9 +142,7 @@ console.log('─'.repeat(106))
 for (let i = 0; i < samples.length; i++) {
   const sample = samples[i]!
   const category = sample.category ?? 'Other'
-  const referenceStart = performance.now()
-  referenceChecksum += referenceChunk()
-  referenceMs += performance.now() - referenceStart
+  reference.timeChunk()
   let parseMs = 0
   let svgMs = 0
   let asciiMs = 0
@@ -231,9 +222,7 @@ const asciiTotal = asciiTimes.reduce((a, b) => a + b, 0)
 console.log(
   `Total: ${fmtMs(totalElapsed)}ms (Parse: ${fmtMs(parseTotal)}ms, SVG: ${fmtMs(svgTotal)}ms, ASCII: ${fmtMs(asciiTotal)}ms)`,
 )
-console.log(
-  `Reference workload: ${fmtMs(referenceMs)}ms (${results.length} chunks, interleaved, checksum ${referenceChecksum})`,
-)
+console.log(`Reference workload: ${fmtMs(reference.totalMs())}ms`)
 console.log(
   `Average: ${fmtMs((svgTotal + asciiTotal) / results.length)}ms per sample`,
 )
@@ -342,8 +331,7 @@ if (JSON_OUTPUT_PATH) {
     parseTotalMs: parseTotal,
     svgTotalMs: svgTotal,
     asciiTotalMs: asciiTotal,
-    // What the gate divides by, see scripts/lib/bench-reference.ts (#3348).
-    referenceMs,
+    referenceMs: reference.totalMs(),
     categories,
     samples: toSampleTimings(results),
   }

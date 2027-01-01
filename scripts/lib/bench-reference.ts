@@ -78,3 +78,21 @@ export function createReferenceWorkload(): () => number {
     return hotStrings() + coldCode(chunk) + churnHeap(heap, chunk)
   }
 }
+
+/** Warms the workload up untimed, so V8 has optimized its hot part, then times one chunk per call. */
+export function startReferenceTimer(): {
+  timeChunk: () => void
+  totalMs: () => number
+} {
+  const runChunk = createReferenceWorkload()
+  for (let i = 0; i < 150; i++) runChunk()
+  let total = 0
+  return {
+    timeChunk: () => {
+      const t0 = performance.now()
+      runChunk()
+      total += performance.now() - t0
+    },
+    totalMs: () => total,
+  }
+}

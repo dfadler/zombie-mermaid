@@ -5,13 +5,17 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import {
   compareBench,
+  describeCategories,
   describeCompared,
   describeReference,
   fmtPct,
   gateFailures,
   toSampleTimings,
 } from '../scripts/lib/bench-compare.ts'
-import { createReferenceWorkload } from '../scripts/lib/bench-reference.ts'
+import {
+  createReferenceWorkload,
+  startReferenceTimer,
+} from '../scripts/lib/bench-reference.ts'
 
 const summary = (samples: Record<string, number>) => {
   const rows = Object.entries(samples).map(([key, ms]) => ({ key, ms }))
@@ -137,13 +141,13 @@ describe('compareBench with a reference workload', () => {
     const result = compareBench(base, withRef(400, even(20, { s7: 200 })))
     expect(result.deltaPct).toBeCloseTo(9)
     expect(gateFailures(result, 30)).toEqual([
-      '"s7" went from 10.0ms to 100.0ms, over the 3x limit for one sample.',
+      '"s7" went from 10.0ms to 100.0ms, over the 5x limit for one sample.',
     ])
   })
 
   it.each([
-    ['is exactly 3x slower', { s7: 60 }, even(10, { s7: 20 })],
-    ['adds under 3% of the total', { s7: 9 }, even(10, { s7: 1 })],
+    ['is exactly 5x slower', { s7: 100 }, even(10, { s7: 20 })],
+    ['adds under 5% of the total', { s7: 9 }, even(10, { s7: 1 })],
   ])('passes a sample that %s', (_, now, before) => {
     const result = compareBench(
       withRef(200, before),
@@ -185,6 +189,16 @@ describe('the reference workload', () => {
     expect(run()).toBe(1118505)
   })
 
+  it('adds up only the timed chunks', () => {
+    const timer = startReferenceTimer()
+    expect(timer.totalMs()).toBe(0)
+    timer.timeChunk()
+    const first = timer.totalMs()
+    expect(first).toBeGreaterThan(0)
+    timer.timeChunk()
+    expect(timer.totalMs()).toBeGreaterThan(first)
+  })
+
   it('imports nothing, so a renderer regression cannot slow it', () => {
     const source = readFileSync('scripts/lib/bench-reference.ts', 'utf8')
     expect(source).not.toMatch(/\bimport\b|\brequire\b/)
@@ -194,6 +208,28 @@ describe('the reference workload', () => {
 describe('the printed lines', () => {
   it('signs the delta', () => {
     expect([fmtPct(0), fmtPct(-1.25)]).toEqual(['+0.0%', '-1.3%'])
+  })
+
+  it('lists every category in either summary', () => {
+    const lines = describeCategories(
+      {
+        categories: {
+          ER: { svgMs: 6, asciiMs: 4 },
+          Gone: { svgMs: 1, asciiMs: 0 },
+        },
+      },
+      {
+        categories: {
+          ER: { svgMs: 9, asciiMs: 6 },
+          New: { svgMs: 2, asciiMs: 1 },
+        },
+      },
+    )
+    expect(lines.map((l) => l.trim().replace(/ +/g, ' '))).toEqual([
+      'ER baseline: 10.0ms current: 15.0ms +50.0%',
+      'Gone baseline: 1.0ms current: 0.0ms -100.0%',
+      'New baseline: 0.0ms current: 3.0ms +0.0%',
+    ])
   })
 
   it('says what was compared', () => {

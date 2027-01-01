@@ -34,6 +34,7 @@ import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import {
   compareBench,
+  describeCategories,
   describeCompared,
   describeReference,
   fmtMs,
@@ -41,21 +42,16 @@ import {
   gateFailures,
   RAW_THRESHOLD_PCT,
   REFERENCE_THRESHOLD_PCT,
+  type CategoryTiming,
   type SampleTiming,
 } from './lib/bench-compare.ts'
-
-interface BenchCategorySummary {
-  sampleCount: number
-  svgMs: number
-  asciiMs: number
-}
 
 interface BenchSummary {
   generatedAt: string
   sampleCount: number
   svgTotalMs: number
   asciiTotalMs: number
-  categories: Record<string, BenchCategorySummary>
+  categories: Record<string, CategoryTiming>
   samples?: SampleTiming[]
   referenceMs?: number
 }
@@ -116,20 +112,7 @@ console.log(describeCompared(compared))
 console.log(`Delta:    ${fmtPct(deltaPct)} (threshold: +${thresholdPct}%)`)
 
 console.log('\nBy category (raw times):')
-const allCategories = new Set([
-  ...Object.keys(baseline.categories),
-  ...Object.keys(current.categories),
-])
-for (const cat of allCategories) {
-  const b = baseline.categories[cat]
-  const c = current.categories[cat]
-  const bTotal = b ? b.svgMs + b.asciiMs : 0
-  const cTotal = c ? c.svgMs + c.asciiMs : 0
-  const catDelta = bTotal > 0 ? ((cTotal - bTotal) / bTotal) * 100 : 0
-  console.log(
-    `  ${cat.padEnd(16)} baseline: ${fmtMs(bTotal).padStart(8)}ms  current: ${fmtMs(cTotal).padStart(8)}ms  ${fmtPct(catDelta)}`,
-  )
-}
+for (const line of describeCategories(baseline, current)) console.log(line)
 
 const failures = gateFailures(compared, thresholdPct)
 if (failures.length > 0) {

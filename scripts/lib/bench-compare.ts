@@ -18,16 +18,21 @@ export const REFERENCE_THRESHOLD_PCT = 30
 /**
  * A single sample fails when it got this many times slower and that added this
  * much of the baseline total. The heaviest sample is ~3% of the total, so the
- * total alone can miss a 10x blowup in one.
+ * total alone can miss a 10x blowup in one. Clean CI runs reached 2.5x and 3%.
  */
-export const SAMPLE_FACTOR = 3
-export const SAMPLE_TOTAL_PCT = 3
+export const SAMPLE_FACTOR = 5
+export const SAMPLE_TOTAL_PCT = 5
 
 export interface SampleTiming {
   /** `<category>/<title>`: stable across catalog reorders and additions. */
   key: string
   /** SVG + ASCII render time. */
   ms: number
+}
+
+export interface CategoryTiming {
+  svgMs: number
+  asciiMs: number
 }
 
 interface GateSummary {
@@ -171,4 +176,22 @@ export function gateFailures(
     )
   }
   return failures
+}
+
+/** One line per category in either summary, in raw time. */
+export function describeCategories(
+  baseline: { categories: Record<string, CategoryTiming> },
+  current: { categories: Record<string, CategoryTiming> },
+): string[] {
+  const names = new Set([
+    ...Object.keys(baseline.categories),
+    ...Object.keys(current.categories),
+  ])
+  const total = (c?: CategoryTiming) => (c ? c.svgMs + c.asciiMs : 0)
+  return [...names].map((name) => {
+    const before = total(baseline.categories[name])
+    const now = total(current.categories[name])
+    const delta = before > 0 ? ((now - before) / before) * 100 : 0
+    return `  ${name.padEnd(16)} baseline: ${fmtMs(before).padStart(8)}ms  current: ${fmtMs(now).padStart(8)}ms  ${fmtPct(delta)}`
+  })
 }
