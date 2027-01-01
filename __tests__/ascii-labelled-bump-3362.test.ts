@@ -209,11 +209,7 @@ describe('a labelled edge past a chain is a bump with its label on the run (#336
   // two-line label on the pair, the two are lanes. mermaid@12.3.0 bumps `x2`
   // down with its label on the run.
   const LANE_PAIRS = [
-    [
-      'beside a frame',
-      LANE_PAIR,
-      /└─+x2─+┘/,
-    ],
+    ['beside a frame', LANE_PAIR, /└─+x2─+┘/],
     [
       'beside a two-line label',
       `flowchart LR
