@@ -24,6 +24,7 @@ import { renderGraphAscii } from '../../packages/ascii-renderer/src/flowchart.ts
 import type { AsciiGraph } from '../../packages/ascii-renderer/src/types.ts'
 import {
   asciiLayoutProvider,
+  buildHints,
   LAYER_TOLERANCE,
 } from '../../src/ascii-layout-provider.ts'
 import { oracleLayout } from './oracle-layout.ts'
@@ -211,7 +212,15 @@ export interface GridRender {
     bend?: number
     /** Every drawn cross-axis run in path order (`runsOf`), for the real-mermaid score. */
     runs?: Run[]
+    /** The drawn path in canvas cells, after port shifts (`drawnGeometry`). */
+    pts?: Cell[]
+    /** For an edge from or to a subgraph id: where its stroke meets the frame (`wallEnds`). */
+    wall?: WallEnds
+    /** Set on the edges of one fan bundle: they share a trunk by design, so it is no stacked run. */
+    bundle?: string
   }[]
+  /** Edge-label rectangles on the canvas (inclusive), node labels left out. */
+  labels?: { x0: number; y0: number; x1: number; y1: number }[]
   /** Arrowhead glyphs in the drawn text. */
 }
 
@@ -236,10 +245,127 @@ function fromFrame(
   return [{ ...pts[0]!, [m]: wall }, ...pts.slice(1)]
 }
 
+/**
+ * `pts` with its first leg starting at the drawn cell `at`: cut there when the leg
+ * runs through it, moved sideways onto it when the stroke is drawn beside the leg.
+ * Unchanged when `at` is not alongside the first leg.
+ */
+export function startAt(pts: Cell[], at: Cell): Cell[] {
+  const [a, b, c] = pts
+  if (!a || !b) return pts
+  const [m, x] = a.x === b.x ? (['y', 'x'] as const) : (['x', 'y'] as const)
+  if ((at[m] - a[m]) * (b[m] - at[m]) < 0) return pts
+  const head = { x: at.x, y: at.y }
+  if (at[x] === b[x]) return [head, ...pts.slice(1)]
+  const turn = { ...b, [x]: at[x] }
+  // A run across the leg at its far end is met where the moved leg reaches it.
+  return [head, turn, ...pts.slice(c && c[m] !== b[m] ? 1 : 2)]
+}
+
+interface Rect {
+  minX: number
+  minY: number
+  maxX: number
+  maxY: number
+}
+
+/**
+ * `pts` started on the wall of `r` when its first cell is beside it: `ends` names the
+ * cell under the wall's junction, and a run crossing the stroke there would be missed.
+ */
+export function fromWall(pts: Cell[], r: Rect): Cell[] {
+  const at = pts[0]
+  if (!at) return pts
+  const wall = {
+    x: Math.min(r.maxX, Math.max(r.minX, at.x)),
+    y: Math.min(r.maxY, Math.max(r.minY, at.y)),
+  }
+  const gap = Math.abs(wall.x - at.x) + Math.abs(wall.y - at.y)
+  return gap === 1 ? [wall, ...pts] : pts
+}
+
+/**
+ * The drawn path of `e`. An edge from or to a subgraph id is routed from a member
+ * node, but its stroke starts at a wall cell of its own (`e.ends`): on the routed
+ * path several exits share the part inside the frame, which would read as a
+ * stacked run nobody can see.
+ */
+function drawnPart(g: AsciiGraph, e: AsciiGraph['edges'][number]): Cell[] {
+  const pts = pathToDrawing(g, e)
+  if (!e.ends || !(e.clusterSource || e.clusterTarget)) return pts
+  const from = startAt(pts, e.ends.start)
+  const head = e.clusterSource ? fromWall(from, e.clusterSource) : from
+  return startAt(head.toReversed(), e.ends.end).toReversed()
+}
+
+export interface WallEnds {
+  start?: { face: AsciiFace; cell: Cell }
+  end?: { face: AsciiFace; cell: Cell }
+  /** The path between the two: what is drawn outside the frames. */
+  pts: Cell[]
+}
+
+/**
+ * Where a path that starts in (or just outside) `r` leaves it: the wall, the cell
+ * on that wall, and the path from there. `undefined` when it never leaves.
+ */
+export function leaveFrame(
+  pts: Cell[],
+  r: Rect,
+): { face: AsciiFace; cell: Cell; pts: Cell[] } | undefined {
+  const side = (p: Cell): AsciiFace | undefined =>
+    p.y > r.maxY
+      ? 'B'
+      : p.y < r.minY
+        ? 'T'
+        : p.x > r.maxX
+          ? 'R'
+          : p.x < r.minX
+            ? 'L'
+            : undefined
+  const first = pts[0] && side(pts[0])
+  if (first) return { face: first, cell: pts[0]!, pts }
+  const i = pts.findIndex(side)
+  if (i < 0) return undefined
+  const face = side(pts[i]!)!
+  const cell = {
+    x: Math.min(r.maxX, Math.max(r.minX, pts[i]!.x)),
+    y: Math.min(r.maxY, Math.max(r.minY, pts[i]!.y)),
+  }
+  return { face, cell, pts: [cell, ...pts.slice(i)] }
+}
+
+/** `leaveFrame` at each end of `e` that is a subgraph id, faces on the SVG side as `facesOf` gives them. */
+function frameEnds(
+  g: AsciiGraph,
+  e: AsciiGraph['edges'][number],
+  dir: string,
+): WallEnds | undefined {
+  if (!(e.clusterSource || e.clusterTarget) || e.path.length === 0)
+    return undefined
+  const face = (f: AsciiFace): AsciiFace =>
+    dir === 'RL' ? MIRROR_H[f] : dir === 'BT' ? MIRROR_V[f] : f
+  const out: WallEnds = { pts: drawnPart(g, e) }
+  const from = e.clusterSource && leaveFrame(out.pts, e.clusterSource)
+  if (from) {
+    out.start = { face: face(from.face), cell: from.cell }
+    out.pts = from.pts
+  }
+  const to =
+    e.clusterTarget && leaveFrame(out.pts.toReversed(), e.clusterTarget)
+  if (to) {
+    out.end = { face: face(to.face), cell: to.cell }
+    out.pts = to.pts.toReversed()
+  }
+  return out
+}
+
 /** Draws the sample and reads node spots and edge-end faces off the grid. */
 export function readGrid(
   source: string,
-): GridRender & { direction: string; arrowGlyphs: number } {
+  /** Draw without the layout provider, as the bare package does. */
+  bare = process.argv.includes('--no-hints'),
+): GridRender & { direction: string; arrowGlyphs: number; text: string } {
   const parsed = parseMermaid(source)
   const dir = parsed.direction
   const horiz = dir === 'LR' || dir === 'RL'
@@ -282,12 +408,36 @@ export function readGrid(
         arrows: Number(e.hasArrowStart) + Number(e.hasArrowEnd),
         bend: bendOf(fromFrame(g, e, horiz), horiz),
         runs: runsOf(fromFrame(g, e, horiz), horiz),
+        // An invisible link (`~~~`) has a path and no stroke.
+        pts:
+          e.path.length > 0 && e.style !== 'invisible'
+            ? drawnPart(g, e)
+            : undefined,
+        bundle: e.bundle && `${e.bundle.type}:${e.bundle.sharedNode.name}`,
+        wall: frameEnds(g, e, dir),
       })
     }
+    const inNode = (r: { x0: number; y0: number }): boolean =>
+      g.nodes.some(
+        (n) =>
+          n.drawingCoord &&
+          n.drawing &&
+          r.x0 >= n.drawingCoord.x &&
+          r.x0 < n.drawingCoord.x + n.drawing.length &&
+          r.y0 >= n.drawingCoord.y &&
+          r.y0 < n.drawingCoord.y + (n.drawing[0]?.length ?? 0),
+      )
+    // `drawGraph` records the frames' titles after every other label.
+    const titles = g.subgraphs.filter(
+      (sg) => sg.nodes.length > 0 && !sg.region && sg.name.trim() !== '',
+    ).length
+    const rects = g.labelRects ?? []
+    out.labels = rects
+      .slice(0, rects.length - titles)
+      .filter((r) => !inNode(r))
+      .map(({ x0, y0, x1, y1 }) => ({ x0, y0, x1, y1 }))
   }
-  registerAsciiLayout(
-    process.argv.includes('--no-hints') ? undefined : asciiLayoutProvider,
-  )
+  registerAsciiLayout(bare ? undefined : asciiLayoutProvider)
   const text = renderGraphAscii(
     parsed,
     {
@@ -303,7 +453,7 @@ export function readGrid(
     { afterDraw },
   )
   const arrowGlyphs = [...text.matchAll(/[▲▼◄►]/g)].length
-  return { ...out, direction: dir, arrowGlyphs }
+  return { ...out, direction: dir, arrowGlyphs, text }
 }
 
 /**
@@ -432,6 +582,19 @@ export interface Run {
   len: number
 }
 
+/** A canvas cell, or a point of mermaid's route in px. */
+export interface Cell {
+  x: number
+  y: number
+}
+
+/**
+ * A cross-axis run of mermaid's shorter than this (px) is no bend: half a cell is the
+ * least a grid can show (the provider's `MIN_FAN_RUN`). mermaid@12.3.0 draws many
+ * straight strokes with a jog of under a pixel, which read as bends without it.
+ */
+export const MIN_REAL_RUN = 8
+
 const RUN_TOLERANCE = 0.5
 
 /**
@@ -441,6 +604,8 @@ const RUN_TOLERANCE = 0.5
 export function runsOf(
   points: { x: number; y: number }[],
   horizontal: boolean,
+  /** Runs shorter than this are left out (`MIN_REAL_RUN` for mermaid's routes). */
+  minLen = 0,
 ): Run[] | undefined {
   const [m, c] = horizontal ? (['x', 'y'] as const) : (['y', 'x'] as const)
   const from = points[0]![m]
@@ -451,7 +616,7 @@ export function runsOf(
     const a = points[i - 1]!
     const b = points[i]!
     const len = Math.abs(b[c] - a[c])
-    if (Math.abs(b[m] - a[m]) < RUN_TOLERANCE && len > 0)
+    if (Math.abs(b[m] - a[m]) < RUN_TOLERANCE && len > 0 && len >= minLen)
       runs.push({
         at: Math.min(1, Math.max(0, (a[m] - from) / span)),
         len,
@@ -497,7 +662,7 @@ export function compareRealBends(
     if (i < 0) continue
     used.add(i)
     if (h.from === h.to) continue
-    const rr = real[h.index] && runsOf(real[h.index]!, horizontal)
+    const rr = real[h.index] && runsOf(real[h.index]!, horizontal, MIN_REAL_RUN)
     const dr = grid[i]!.runs
     if (!rr || !dr) continue
     const want = rr.reduce((b, x) => (x.len > b.len ? x : b)).at
@@ -573,10 +738,370 @@ export function routesByHint(
   return routes
 }
 
+/** Counts against mermaid's own layout that the hint-based `Counts` cannot give (see `compareReal`). */
+export interface RealCounts {
+  /** Non-loop edges with a route in both drawings. */
+  shapes: number
+  /** Of those, straight in both or bent in both (mermaid's runs of `MIN_REAL_RUN` or more). */
+  shapeOk: number
+  /** Edge ends whose face mermaid's route gives. */
+  realFaceEnds: number
+  realFaceOk: number
+  /** Pairs of ends on one face that mermaid puts at two positions. */
+  portPairs: number
+  /** Of those, drawn on two cells in mermaid's order. */
+  portOk: number
+  /** Pairs of drawn edges whose paths cross. */
+  crossings: number
+  /** Pairs of mermaid's routes that cross. */
+  realCrossings: number
+  /** Pairs of drawn edges, not of one bundle, that share a run of a cell or more: one hides the other. */
+  stacked: number
+  /** Drawn edges hidden along their whole length (`hiddenEdges`). */
+  hidden: number
+  /** Edge labels drawn. */
+  labels: number
+  /** Of those, against a path corner on their row or over the strokes of two edges. */
+  labelBad: number
+  /** Words of edge labels missing from the text, plus arrowheads not drawn (`lostText`). */
+  lostText: number
+}
+
+export const emptyRealCounts = (): RealCounts => ({
+  shapes: 0,
+  shapeOk: 0,
+  realFaceEnds: 0,
+  realFaceOk: 0,
+  portPairs: 0,
+  portOk: 0,
+  crossings: 0,
+  realCrossings: 0,
+  stacked: 0,
+  hidden: 0,
+  labels: 0,
+  labelBad: 0,
+  lostText: 0,
+})
+
+type Seg = { a: Cell; b: Cell }
 /**
- * `compareRealBends` for one flowchart source, with the routes read from real
- * mermaid (`session`, headless Chromium). `unscored` counts hint edges real
- * has no route for, so a shortfall is visible rather than silently passing.
+ * The straight runs of a path. A point in the middle of a run is dropped: a
+ * crossing at that very point is inside neither half, and would go uncounted.
+ */
+const segsOf = (pts: Cell[]): Seg[] => {
+  const out: Seg[] = []
+  for (const [i, b] of pts.slice(1).entries()) {
+    const a = pts[i]!
+    if (a.x === b.x && a.y === b.y) continue
+    const last = out.at(-1)
+    const on =
+      last &&
+      Math.sign(last.b.x - last.a.x) === Math.sign(b.x - a.x) &&
+      Math.sign(last.b.y - last.a.y) === Math.sign(b.y - a.y) &&
+      (a.x === b.x || a.y === b.y)
+    if (on) last.b = b
+    else out.push({ a, b })
+  }
+  return out
+}
+
+/**
+ * Crossings and stacked runs of the drawn paths, as pairs of edges, from the
+ * cells the paths run through and not from the text: a crossing of two line
+ * styles is often drawn with no `┼`, and an edge under another has no glyph
+ * at all. Self-loops and the edges of one bundle are left out.
+ */
+export function drawnGeometry(edges: GridRender['edges']): {
+  crossings: number
+  stacked: number
+} {
+  let crossings = 0
+  let stacked = 0
+  const drawn = edges.filter((e) => e.pts && e.from !== e.to)
+  for (let i = 0; i < drawn.length; i++) {
+    for (let j = i + 1; j < drawn.length; j++) {
+      const [p, q] = [drawn[i]!, drawn[j]!]
+      if (p.bundle && p.bundle === q.bundle) continue
+      let cross = false
+      let over = false
+      for (const s of segsOf(p.pts!)) {
+        for (const u of segsOf(q.pts!)) {
+          const sh = s.a.y === s.b.y
+          if (sh !== (u.a.y === u.b.y)) {
+            const [h, v] = sh ? [s, u] : [u, s]
+            const x = v.a.x
+            const y = h.a.y
+            if (
+              x > Math.min(h.a.x, h.b.x) &&
+              x < Math.max(h.a.x, h.b.x) &&
+              y > Math.min(v.a.y, v.b.y) &&
+              y < Math.max(v.a.y, v.b.y)
+            )
+              cross = true
+          } else if (sh ? s.a.y === u.a.y : s.a.x === u.a.x) {
+            const k = sh ? 'x' : 'y'
+            const shared =
+              Math.min(Math.max(s.a[k], s.b[k]), Math.max(u.a[k], u.b[k])) -
+              Math.max(Math.min(s.a[k], s.b[k]), Math.min(u.a[k], u.b[k]))
+            if (shared >= 1) over = true
+          }
+        }
+      }
+      if (cross) crossings++
+      if (over) stacked++
+    }
+  }
+  return { crossings, stacked }
+}
+
+/** Every cell a path runs through, as `x,y`. */
+function cellsOf(pts: Cell[]): Set<string> {
+  const out = new Set<string>()
+  for (const { a, b } of segsOf(pts)) {
+    const [dx, dy] = [b.x - a.x, b.y - a.y]
+    // Counted, not "until it meets b": a slanted stroke would never meet it.
+    const steps = Math.max(Math.abs(dx), Math.abs(dy))
+    for (let k = 0; k <= steps; k++)
+      out.add(
+        `${a.x + Math.round((dx * k) / steps)},${a.y + Math.round((dy * k) / steps)}`,
+      )
+  }
+  return out
+}
+
+/**
+ * Edges hidden along their whole length: every cell of the path is also another
+ * edge's (one or several), so no reader can tell the edge is there. An edge that
+ * shares only a stub or a trunk is a stacked run (`drawnGeometry`), not hidden.
+ * Self-loops and the edges of one bundle are left out, as there.
+ */
+export function hiddenEdges(edges: GridRender['edges']): number {
+  const drawn = edges
+    .filter((e) => e.pts && e.from !== e.to)
+    .map((e) => ({ bundle: e.bundle, cells: cellsOf(e.pts!) }))
+  return drawn.filter(
+    (e) =>
+      e.cells.size > 0 &&
+      [...e.cells].every((at) =>
+        drawn.some(
+          (o) =>
+            o !== e && !(e.bundle && e.bundle === o.bundle) && o.cells.has(at),
+        ),
+      ),
+  ).length
+}
+
+/** Pairs of mermaid's routes (px, any angle) that cross; a shared port is no crossing. */
+export function routeCrossings(routes: Cell[][]): number {
+  const side = (p: Cell, q: Cell, r: Cell): number =>
+    Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x))
+  const toward = (a: Cell, b: Cell): Cell => {
+    const l = Math.hypot(b.x - a.x, b.y - a.y)
+    const by = Math.min(1, l / 2) / l
+    return { x: a.x + (b.x - a.x) * by, y: a.y + (b.y - a.y) * by }
+  }
+  // A route is shortened by a pixel (half a short leg) where it meets its nodes, so two
+  // that share a port do not count. Not at its corners: a sub-pixel jog would turn over.
+  const trimmed = (route: Cell[]): Seg[] => {
+    const legs = segsOf(route)
+    return legs.map(({ a, b }, i) => ({
+      a: i === 0 ? toward(a, b) : a,
+      b: i === legs.length - 1 ? toward(b, a) : b,
+    }))
+  }
+  const hit = (s: Seg, u: Seg): boolean =>
+    side(s.a, s.b, u.a) * side(s.a, s.b, u.b) < 0 &&
+    side(u.a, u.b, s.a) * side(u.a, u.b, s.b) < 0
+  let n = 0
+  for (let i = 0; i < routes.length; i++)
+    for (let j = i + 1; j < routes.length; j++) {
+      const us = trimmed(routes[j]!)
+      if (trimmed(routes[i]!).some((s) => us.some((u) => hit(s, u)))) n++
+    }
+  return n
+}
+
+/**
+ * Edge labels that touch a path corner on their own row (`lb3└`, `└call━`: no
+ * stroke cell between, #3346) or lie over the strokes of two edges. It does not
+ * see a label beside the wrong edge's stroke: a label rectangle names no edge.
+ */
+export function labelProblems(grid: GridRender): {
+  labels: number
+  labelBad: number
+} {
+  const key = (x: number, y: number): string => `${x},${y}`
+  const corners = new Set<string>()
+  const owners = new Map<string, Set<number>>()
+  grid.edges.forEach((e, i) => {
+    if (!e.pts) return
+    e.pts.slice(1, -1).forEach((p, k) => {
+      const [a, b] = [e.pts![k]!, e.pts![k + 2]!]
+      if ((a.x === p.x) !== (p.x === b.x) || (a.y === p.y) !== (p.y === b.y))
+        corners.add(key(p.x, p.y))
+    })
+    for (const at of cellsOf(e.pts))
+      owners.set(at, (owners.get(at) ?? new Set()).add(i))
+  })
+  const rects = grid.labels ?? []
+  let labelBad = 0
+  for (const r of rects) {
+    const under = new Set<number>()
+    let corner = false
+    for (let y = r.y0; y <= r.y1; y++) {
+      if (corners.has(key(r.x0 - 1, y)) || corners.has(key(r.x1 + 1, y)))
+        corner = true
+      for (let x = r.x0; x <= r.x1; x++)
+        for (const o of owners.get(key(x, y)) ?? []) under.add(o)
+    }
+    if (corner || under.size > 1) labelBad++
+  }
+  return { labels: rects.length, labelBad }
+}
+
+/**
+ * Text the drawing lost: edge labels of the source that are not in the drawn
+ * text, and arrowheads short of the edges that carry one. Labels are looked for
+ * word by word, as a label can wrap or break (`<br/>`): tags, entities and icon
+ * names are not text, and a word is what `\w+` matches.
+ */
+export function lostText(
+  labels: (string | undefined)[],
+  text: string,
+  arrowsWant: number,
+  arrowGlyphs: number,
+  /** Node labels: not counted when missing, but a word inside one is not an edge's. */
+  nodeLabels: string[] = [],
+): number {
+  const wordsOf = (l = ''): string[] =>
+    l.replace(/<[^>]*>|[&#]\w+;|\bfa[a-z]?:[\w-]+/g, ' ').match(/\w+/g) ?? []
+  const words = [
+    ...labels.flatMap(wordsOf).map((word) => ({ word, edge: true })),
+    ...nodeLabels.flatMap(wordsOf).map((word) => ({ word, edge: false })),
+  ].sort((a, b) => b.word.length - a.word.length)
+  let lost = Math.max(0, arrowsWant - arrowGlyphs)
+  // Longest first, each taking its place in the text: `ab` is not drawn because `abcd`
+  // is, while two labels drawn end to end (`abcd` for `ab` and `cd`) are both there.
+  let left = text
+  for (const { word, edge } of words) {
+    const at = left.indexOf(word)
+    if (at >= 0) left = `${left.slice(0, at)}\0${left.slice(at + word.length)}`
+    else if (edge) lost++
+  }
+  return lost
+}
+
+/**
+ * The sides a self-loop leaves its node by and comes back from, by the way its first
+ * and last legs run. Not by where they end: on a decision both ends are on slants,
+ * which belong to two sides each.
+ */
+export function hookSides(route: Cell[]): [AsciiFace, AsciiFace] | undefined {
+  const legs = segsOf(route)
+  const first = legs[0]
+  const last = legs.at(-1)
+  if (!first || !last) return undefined
+  const side = (from: Cell, to: Cell): AsciiFace => {
+    const [dx, dy] = [to.x - from.x, to.y - from.y]
+    return Math.abs(dx) >= Math.abs(dy)
+      ? dx < 0
+        ? 'L'
+        : 'R'
+      : dy < 0
+        ? 'T'
+        : 'B'
+  }
+  return [side(first.a, first.b), side(last.b, last.a)]
+}
+
+/**
+ * The drawn edges against mermaid's own layout, read as hints (`buildHints` on
+ * mermaid's boxes and routes, so a face and an order along it mean what they
+ * mean for the provider): straight or bent, the face of each end, and the
+ * order of the ends on a face. `grid` ends are in the drawn frame, which is
+ * mirrored along x for RL and along y for BT.
+ */
+export function compareReal(
+  grid: GridRender['edges'],
+  real: AsciiLayoutHints,
+  routes: (Cell[] | undefined)[],
+  dir: string,
+): RealCounts {
+  const c = emptyRealCounts()
+  const horizontal = dir === 'LR' || dir === 'RL'
+  const used = new Set<number>()
+  const faces = new Map<string, { order: number; at: number }[]>()
+  for (const h of real.edges) {
+    const i = grid.findIndex(
+      (g, k) => !used.has(k) && g.from === h.from && g.to === h.to,
+    )
+    if (i < 0) continue
+    used.add(i)
+    const g = grid[i]!
+    if (h.from === h.to) {
+      // A hook has no flow, so no shape or order; the side it hangs on is read.
+      const hook = routes[h.index] && hookSides(routes[h.index]!)
+      if (!hook) continue
+      c.realFaceEnds += 2
+      c.realFaceOk +=
+        Number(g.start.includes(hook[0])) + Number(g.end.includes(hook[1]))
+      continue
+    }
+    const route = routes[h.index]
+    if (route) {
+      c.shapes++
+      const bent = runsOf(route, horizontal, MIN_REAL_RUN) !== undefined
+      // A frame edge's shape is what shows outside the frame, where mermaid's route starts.
+      const runs = g.wall ? runsOf(g.wall.pts, horizontal) : g.runs
+      if (bent === (runs !== undefined)) c.shapeOk++
+    }
+    const cells = g.path
+      ? (JSON.parse(g.path) as { start?: Cell; end?: Cell } | undefined)
+      : undefined
+    for (const [want, got, node, cell] of [
+      [
+        h.start,
+        g.wall?.start ? [g.wall.start.face] : g.start,
+        h.from,
+        g.wall?.start?.cell ?? cells?.start,
+      ],
+      [
+        h.end,
+        g.wall?.end ? [g.wall.end.face] : g.end,
+        h.to,
+        g.wall?.end?.cell ?? cells?.end,
+      ],
+    ] as const) {
+      c.realFaceEnds++
+      if (!got.includes(want.face)) continue
+      c.realFaceOk++
+      if (!cell) continue
+      const along = want.face === 'T' || want.face === 'B'
+      const mirrored = along ? dir === 'RL' : dir === 'BT'
+      const at = (along ? cell.x : cell.y) * (mirrored ? -1 : 1)
+      const key = `${node}|${want.face}`
+      faces.set(key, [...(faces.get(key) ?? []), { order: want.order, at }])
+    }
+  }
+  for (const ends of faces.values())
+    for (let a = 0; a < ends.length; a++)
+      for (let b = a + 1; b < ends.length; b++) {
+        if (ends[a]!.order === ends[b]!.order) continue
+        c.portPairs++
+        if (
+          Math.sign(ends[a]!.order - ends[b]!.order) ===
+          Math.sign(ends[a]!.at - ends[b]!.at)
+        )
+          c.portOk++
+      }
+  return c
+}
+
+/**
+ * Every measure against real mermaid for one flowchart source (`session`,
+ * headless Chromium): `compareRealBends`, `compareReal`, and the drawn paths'
+ * crossings against mermaid's. `unscored` counts hint edges real has no route
+ * for, so a shortfall is visible rather than silently passing.
  */
 export async function measureRealBends(
   source: string,
@@ -585,12 +1110,16 @@ export async function measureRealBends(
   misses: string[] = [],
   /** Test seam: where the real routes come from. */
   oracle: typeof oracleLayout = oracleLayout,
-): Promise<Counts & { unscored: number }> {
-  const { edges, direction } = readGrid(source)
+  /** As `readGrid`'s. */
+  bare?: boolean,
+): Promise<Counts & RealCounts & { unscored: number; text: string }> {
+  const grid = readGrid(source, bare)
+  const { edges, direction } = grid
   const parsed = parseMermaid(source)
   const hints = asciiLayoutProvider.graph!(parsed)!
   const real = await oracle(session, source, id)
-  const routes = routesByHint(hints, realEnds(real.edges, parsed.edges))
+  const named = realEnds(real.edges, parsed.edges)
+  const routes = routesByHint(hints, named)
   const c = compareRealBends(
     edges,
     hints,
@@ -598,36 +1127,82 @@ export async function measureRealBends(
     direction === 'LR' || direction === 'RL',
     misses,
   )
-  const unscored = hints.edges.filter(
-    (h) => h.from !== h.to && !routes[h.index],
-  ).length
-  return { ...c, unscored }
+  // A self-loop's route too: the side it hangs on is scored from it.
+  const unscored = hints.edges.filter((h) => !routes[h.index]).length
+  const path = (e: { pts: [number, number][] }): Cell[] =>
+    e.pts.map(([x, y]) => ({ x, y }))
+  // mermaid's layout in the provider's hint shape: `index` is the position in `named`.
+  const realHints = buildHints(
+    real.nodes.map((n) => ({
+      id: n.id,
+      cx: n.x,
+      cy: n.y,
+      w: n.w,
+      h: n.h,
+      diamond: parsed.nodes.get(n.id)?.shape === 'diamond',
+    })),
+    named.map((e) => ({ from: e.from, to: e.to, points: path(e) })),
+    parsed.direction,
+    // mermaid@12.3.0 ends such a route on the frame, so its face and order are the frame's.
+    (real.groups ?? []).map((f) => ({
+      id: f.id,
+      cx: f.x,
+      cy: f.y,
+      w: f.w,
+      h: f.h,
+    })),
+  )
+  return {
+    ...c,
+    ...compareReal(edges, realHints, named.map(path), direction),
+    ...drawnGeometry(edges),
+    hidden: hiddenEdges(edges),
+    realCrossings: routeCrossings(
+      named.filter((e) => e.from !== e.to).map(path),
+    ),
+    ...labelProblems(grid),
+    lostText: lostText(
+      parsed.edges.map((e) => e.label),
+      grid.text,
+      edges.reduce((n, e) => n + e.arrows, 0),
+      grid.arrowGlyphs,
+      [...parsed.nodes.values()].map((n) => n.label),
+    ),
+    unscored,
+    text: grid.text,
+  }
 }
 
 export const pct = (a: number, b: number): string =>
   `${a}/${b} (${b ? ((100 * a) / b).toFixed(1) : '-'}%)`
 
 /**
- * The `bend sides (real)` gate line for flowchart `list` entries. Real mermaid
- * needs headless Chromium; without it the line says SKIPPED, it never reads as
- * a pass. `unscored` and render failures are shown on the line.
+ * The gate lines scored against real mermaid for flowchart `list` entries,
+ * `bend sides (real)` first. Real mermaid needs headless Chromium; without it
+ * the one line says SKIPPED, it never reads as a pass. `unscored` and render
+ * failures are shown on the first line.
  */
-export async function realBendLine(
+export async function realLines(
   list: { title: string; source: string }[],
   /** Test seams: how the real session starts and where its routes come from. */
   start: () => Promise<RealMermaidSession> = startRealMermaid,
   oracle: typeof oracleLayout = oracleLayout,
-): Promise<string> {
+): Promise<string[]> {
   let session: RealMermaidSession
   try {
     session = await start()
   } catch (err) {
-    return `bend sides (real) SKIPPED: headless Chromium unavailable (${String(err).split('\n')[0]}); run \`pnpm exec playwright install chromium\``
+    return [
+      `bend sides (real) SKIPPED: headless Chromium unavailable (${String(err).split('\n')[0]}); run \`pnpm exec playwright install chromium\``,
+    ]
   }
   let ok = 0
   let n = 0
   let unscored = 0
   let failed = 0
+  const t = emptyRealCounts()
+  let above = 0
+  let stackedIn = 0
   for (const [k, e] of list.filter((e) => isFlowchart(e.source)).entries()) {
     const misses: string[] = []
     try {
@@ -641,6 +1216,9 @@ export async function realBendLine(
       ok += c.realBendOk
       n += c.realBends
       unscored += c.unscored
+      for (const f of Object.keys(t) as (keyof RealCounts)[]) t[f] += c[f]
+      if (c.crossings > c.realCrossings) above++
+      if (c.stacked > 0) stackedIn++
     } catch (err) {
       failed++
       console.error(
@@ -655,12 +1233,26 @@ export async function realBendLine(
       console.log(l)
   }
   await session.close()
-  return (
+  return [
     `bend sides (real, mermaid@12.3.0, flowcharts, self-loops excluded) ${pct(ok, n)}` +
-    (unscored || failed
-      ? ` [UNSCORED: ${unscored} edges without a real route, ${failed} samples failed to render]`
-      : '')
-  )
+      (unscored || failed
+        ? ` [UNSCORED: ${unscored} edges without a real route, ${failed} samples failed to render]`
+        : ''),
+    `straight or bent (real, runs of ${MIN_REAL_RUN}px or more) ${pct(t.shapeOk, t.shapes)}`,
+    `edge-end faces (real) ${pct(t.realFaceOk, t.realFaceEnds)}`,
+    `port order (real, pairs of ends on one face) ${pct(t.portOk, t.portPairs)}`,
+    `path crossings (pairs of edges): drawn ${t.crossings}, mermaid ${t.realCrossings}, ${above} samples above mermaid`,
+    `stacked runs (two edges on the same cells): ${t.stacked} pairs in ${stackedIn} samples, ${t.hidden} edges hidden whole`,
+    `edge labels against a corner or over two strokes: ${t.labelBad} of ${t.labels}`,
+    `text lost (words of edge labels, arrowheads): ${t.lostText}`,
+  ]
+}
+
+/** The `bend sides (real)` gate line alone (the first of `realLines`). */
+export async function realBendLine(
+  ...args: Parameters<typeof realLines>
+): Promise<string> {
+  return (await realLines(...args))[0]!
 }
 
 const ER_RE = /^\s*erDiagram/m

@@ -49,5 +49,17 @@ export function readOracleDom(svg: string) {
     ).map((q) => [q.x, q.y] as [number, number])
     return { id: p.id, pts, di: p.getAttribute('data-id') ?? '' }
   })
-  return { nodes, edges, labels }
+  // A frame's box is its rect, in the same coordinates as the routes; its id is
+  // the subgraph's behind the svg's own.
+  const prefix = `${host.querySelector('svg')?.id ?? ''}-`
+  const groups = [...host.querySelectorAll('g.cluster')].flatMap((g) => {
+    const r = g.querySelector(':scope > rect')
+    if (!r) return []
+    const [x, y, w, h] = ['x', 'y', 'width', 'height'].map(
+      (k) => +r.getAttribute(k)!,
+    ) as [number, number, number, number]
+    const id = g.id.startsWith(prefix) ? g.id.slice(prefix.length) : g.id
+    return [{ id, x: x + w / 2, y: y + h / 2, w, h }]
+  })
+  return { nodes, edges, labels, groups }
 }
