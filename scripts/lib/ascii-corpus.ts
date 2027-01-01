@@ -129,6 +129,15 @@ export const slim = (l: Layout): Layout => ({
     h: round(n.h),
     label: '',
   })),
+  ...(l.groups && {
+    groups: l.groups.map((g) => ({
+      id: g.id,
+      x: round(g.x),
+      y: round(g.y),
+      w: round(g.w),
+      h: round(g.h),
+    })),
+  }),
   edges: l.edges.map((e) => ({
     id: e.id,
     from: e.from,

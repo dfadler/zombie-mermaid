@@ -158,6 +158,14 @@ describe('slim', () => {
     })
   })
 
+  it('keeps the frames, which the faces of a frame edge are read from', () => {
+    const groups = [{ id: 'S', x: 1.04, y: 2.26, w: 3, h: 4 }]
+    expect(slim({ ...layout, groups }).groups).toEqual([
+      { id: 'S', x: 1, y: 2.3, w: 3, h: 4 },
+    ])
+    expect(slim(layout)).not.toHaveProperty('groups')
+  })
+
   it('scores the same from the cached layout as from the full one', async () => {
     const src = 'flowchart TD\n  A --> B'
     const run = (l: typeof layout) =>

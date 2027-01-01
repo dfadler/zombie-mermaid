@@ -214,6 +214,8 @@ export interface GridRender {
     runs?: Run[]
     /** The drawn path in canvas cells, after port shifts (`drawnGeometry`). */
     pts?: Cell[]
+    /** For an edge from or to a subgraph id: where its stroke meets the frame (`wallEnds`). */
+    wall?: WallEnds
     /** Set on the edges of one fan bundle: they share a trunk by design, so it is no stacked run. */
     bundle?: string
   }[]
@@ -273,6 +275,74 @@ function drawnPart(g: AsciiGraph, e: AsciiGraph['edges'][number]): Cell[] {
   return startAt(head.toReversed(), e.ends.end).toReversed()
 }
 
+interface Rect {
+  minX: number
+  minY: number
+  maxX: number
+  maxY: number
+}
+export interface WallEnds {
+  start?: { face: AsciiFace; cell: Cell }
+  end?: { face: AsciiFace; cell: Cell }
+  /** The path between the two: what is drawn outside the frames. */
+  pts: Cell[]
+}
+
+/**
+ * Where a path that starts in (or just outside) `r` leaves it: the wall, the cell
+ * on that wall, and the path from there. `undefined` when it never leaves.
+ */
+export function leaveFrame(
+  pts: Cell[],
+  r: Rect,
+): { face: AsciiFace; cell: Cell; pts: Cell[] } | undefined {
+  const side = (p: Cell): AsciiFace | undefined =>
+    p.y > r.maxY
+      ? 'B'
+      : p.y < r.minY
+        ? 'T'
+        : p.x > r.maxX
+          ? 'R'
+          : p.x < r.minX
+            ? 'L'
+            : undefined
+  const first = pts[0] && side(pts[0])
+  if (first) return { face: first, cell: pts[0]!, pts }
+  const i = pts.findIndex(side)
+  if (i < 0) return undefined
+  const face = side(pts[i]!)!
+  const cell = {
+    x: Math.min(r.maxX, Math.max(r.minX, pts[i]!.x)),
+    y: Math.min(r.maxY, Math.max(r.minY, pts[i]!.y)),
+  }
+  return { face, cell, pts: [cell, ...pts.slice(i)] }
+}
+
+/** `leaveFrame` at each end of `e` that is a subgraph id, faces on the SVG side as `facesOf` gives them. */
+function frameEnds(
+  g: AsciiGraph,
+  e: AsciiGraph['edges'][number],
+  dir: string,
+): WallEnds | undefined {
+  if (!(e.clusterSource || e.clusterTarget) || e.path.length === 0)
+    return undefined
+  const face = (f: AsciiFace): AsciiFace =>
+    dir === 'RL' ? MIRROR_H[f] : dir === 'BT' ? MIRROR_V[f] : f
+  const out: WallEnds = { pts: drawnPart(g, e) }
+  const from = e.clusterSource && leaveFrame(out.pts, e.clusterSource)
+  if (from) {
+    out.start = { face: face(from.face), cell: from.cell }
+    out.pts = from.pts
+  }
+  const to =
+    e.clusterTarget && leaveFrame(out.pts.toReversed(), e.clusterTarget)
+  if (to) {
+    out.end = { face: face(to.face), cell: to.cell }
+    out.pts = to.pts.toReversed()
+  }
+  return out
+}
+
 /** Draws the sample and reads node spots and edge-end faces off the grid. */
 export function readGrid(
   source: string,
@@ -321,6 +391,7 @@ export function readGrid(
         runs: runsOf(fromFrame(g, e, horiz), horiz),
         pts: e.path.length > 0 ? drawnPart(g, e) : undefined,
         bundle: e.bundle && `${e.bundle.type}:${e.bundle.sharedNode.name}`,
+        wall: frameEnds(g, e, dir),
       })
     }
     const inNode = (r: { x0: number; y0: number }): boolean =>
@@ -663,7 +734,7 @@ export interface RealCounts {
   labels: number
   /** Of those, against a path corner on their row or over the strokes of two edges. */
   labelBad: number
-  /** One-word edge labels missing from the text, plus arrowheads not drawn (`lostText`). */
+  /** Words of edge labels missing from the text, plus arrowheads not drawn (`lostText`). */
   lostText: number
 }
 
@@ -811,8 +882,9 @@ export function labelProblems(grid: GridRender): {
 
 /**
  * Text the drawing lost: edge labels of the source that are not in the drawn
- * text, and arrowheads short of the edges that carry one. Only one-word labels
- * are looked for (a label with spaces or markup can wrap or change).
+ * text, and arrowheads short of the edges that carry one. Labels are looked for
+ * word by word, as a label can wrap or break (`<br/>`): tags, entities and icon
+ * names are not text, and a word is what `\w+` matches.
  */
 export function lostText(
   labels: (string | undefined)[],
@@ -820,7 +892,11 @@ export function lostText(
   arrowsWant: number,
   arrowGlyphs: number,
 ): number {
-  const words = labels.filter((l): l is string => !!l && /^\w+$/.test(l))
+  const words = labels.flatMap(
+    (l) =>
+      l?.replace(/<[^>]*>|[&#]\w+;|\bfa[a-z]?:[\w-]+/g, ' ').match(/\w+/g) ??
+      [],
+  )
   let lost = Math.max(0, arrowsWant - arrowGlyphs)
   for (const l of new Set(words))
     lost += Math.max(
@@ -859,14 +935,26 @@ export function compareReal(
     if (route) {
       c.shapes++
       const bent = runsOf(route, horizontal, MIN_REAL_RUN) !== undefined
-      if (bent === (g.runs !== undefined)) c.shapeOk++
+      // A frame edge's shape is what shows outside the frame, where mermaid's route starts.
+      const runs = g.wall ? runsOf(g.wall.pts, horizontal) : g.runs
+      if (bent === (runs !== undefined)) c.shapeOk++
     }
     const cells = g.path
       ? (JSON.parse(g.path) as { start?: Cell; end?: Cell } | undefined)
       : undefined
     for (const [want, got, node, cell] of [
-      [h.start, g.start, h.from, cells?.start],
-      [h.end, g.end, h.to, cells?.end],
+      [
+        h.start,
+        g.wall?.start ? [g.wall.start.face] : g.start,
+        h.from,
+        g.wall?.start?.cell ?? cells?.start,
+      ],
+      [
+        h.end,
+        g.wall?.end ? [g.wall.end.face] : g.end,
+        h.to,
+        g.wall?.end?.cell ?? cells?.end,
+      ],
     ] as const) {
       c.realFaceEnds++
       if (!got.includes(want.face)) continue
@@ -938,6 +1026,14 @@ export async function measureRealBends(
     })),
     named.map((e) => ({ from: e.from, to: e.to, points: path(e) })),
     parsed.direction,
+    // mermaid@12.3.0 ends such a route on the frame, so its face and order are the frame's.
+    (real.groups ?? []).map((f) => ({
+      id: f.id,
+      cx: f.x,
+      cy: f.y,
+      w: f.w,
+      h: f.h,
+    })),
   )
   return {
     ...c,
@@ -1028,7 +1124,7 @@ export async function realLines(
     `path crossings (pairs of edges): drawn ${t.crossings}, mermaid ${t.realCrossings}, ${above} samples above mermaid`,
     `stacked runs (two edges on the same cells): ${t.stacked} pairs in ${stackedIn} samples`,
     `edge labels against a corner or over two strokes: ${t.labelBad} of ${t.labels}`,
-    `text lost (one-word edge labels, arrowheads): ${t.lostText}`,
+    `text lost (words of edge labels, arrowheads): ${t.lostText}`,
   ]
 }
 

@@ -29,6 +29,7 @@ import {
   compareReal,
   drawnGeometry,
   labelProblems,
+  leaveFrame,
   lostText,
   realLines,
   routeCrossings,
@@ -896,13 +897,20 @@ describe('measures against mermaid itself (#3346, #3269)', () => {
     })
   })
 
-  it('counts one-word labels missing from the text and arrowheads not drawn', async () => {
+  it('counts label words missing from the text and arrowheads not drawn', async () => {
     expect(lostText(['ab', 'cd', undefined], 'x ab y cd', 2, 2)).toBe(0)
     expect(lostText(['ab', 'cd'], 'x ab y', 2, 1)).toBe(2)
     // The same label twice needs two drawings; more arrowheads than edges is no gain.
     expect(lostText(['ab', 'ab'], 'x ab y', 1, 3)).toBe(1)
-    // A label with a space or markup may wrap: not looked for.
-    expect(lostText(['two words', 'a<br/>b'], '', 0, 0)).toBe(0)
+    // A label that wraps or breaks is looked for word by word.
+    expect(
+      lostText(['two words', 'a1<br/>b2'], 'two\nwords a1\nb2', 0, 0),
+    ).toBe(0)
+    expect(lostText(['two words', 'a1<br/>b2'], 'two a1', 0, 0)).toBe(2)
+    // Tags, entities and icon names are not text.
+    expect(
+      lostText(['<b>bold</b> &amp; #35; fa:fa-car go'], 'bold & # go', 0, 0),
+    ).toBe(0)
     expect(
       (
         await measureRealBends(
@@ -914,6 +922,170 @@ describe('measures against mermaid itself (#3346, #3269)', () => {
         )
       ).lostText,
     ).toBe(0)
+  })
+
+  it('finds the wall a path leaves a frame by', () => {
+    const r = { minX: 0, minY: 0, maxX: 10, maxY: 10 }
+    const down = P([4, 5], [4, 20], [30, 20])
+    expect(leaveFrame(down, r)).toEqual({
+      face: 'B',
+      cell: { x: 4, y: 10 },
+      pts: P([4, 10], [4, 20], [30, 20]),
+    })
+    expect(leaveFrame(P([4, 5], [4, 7], [20, 7]), r)).toMatchObject({
+      face: 'R',
+      cell: { x: 10, y: 7 },
+      pts: P([10, 7], [20, 7]),
+    })
+    expect(leaveFrame(P([4, 5], [4, -9]), r)!.face).toBe('T')
+    expect(leaveFrame(P([4, 5], [-9, 5]), r)!.face).toBe('L')
+    // A stroke whose first cell is already outside belongs to the wall beside it.
+    const beside = P([4, 11], [4, 20])
+    expect(leaveFrame(beside, r)).toEqual({
+      face: 'B',
+      cell: { x: 4, y: 11 },
+      pts: beside,
+    })
+    expect(leaveFrame(P([1, 1], [5, 5]), r)).toBeUndefined()
+    expect(leaveFrame([], r)).toBeUndefined()
+  })
+
+  describe('edges from and to a subgraph id', () => {
+    const SRC = 'subgraph S\n    a\n  end\n  S --> C\n  S --> E\n  C -->|x2| S'
+    const session = { close: async () => {} } as never
+    // mermaid@12.3.0's own layout of it, TD.
+    const layout = (pts: [number, number][][]) => ({
+      dir: 'TD',
+      nodes: [
+        { id: 'a', x: 112, y: 87, w: 152, h: 48, label: 'a' },
+        { id: 'C', x: 88, y: 287, w: 152, h: 48, label: 'C' },
+        { id: 'E', x: 234, y: 199, w: 152, h: 48, label: 'E' },
+      ],
+      groups: [{ id: 'S', x: 112, y: 73.5, w: 200, h: 123 }],
+      edges: (
+        [
+          ['S', 'C'],
+          ['S', 'E'],
+          ['C', 'S'],
+        ] as const
+      ).map(([from, to], i) => ({
+        id: `L_${from}_${to}_0`,
+        from,
+        to,
+        pts: pts[i]!,
+      })),
+    })
+    const REAL: [number, number][][] = [
+      [
+        [67, 135],
+        [67, 263],
+      ],
+      [
+        [157, 135],
+        [157, 155],
+        [235, 155],
+        [235, 175],
+      ],
+      [
+        [111, 263],
+        [111, 155],
+        [112, 155],
+        [112, 135],
+      ],
+    ]
+    const score = async (l: object, src = `flowchart TD\n  ${SRC}`) =>
+      measureRealBends(src, session, 'x', [], (async () => l) as never)
+
+    it('reads the wall and its cell, un-mirrored, in every direction', () => {
+      const walls = (['TD', 'BT', 'LR', 'RL'] as const).map((dir) =>
+        readGrid(`flowchart ${dir}\n  ${SRC}`).edges.map((e) => [
+          e.wall!.start?.face,
+          e.wall!.end?.face,
+        ]),
+      )
+      const side = { TD: 'B', BT: 'T', LR: 'R', RL: 'L' }
+      ;(['TD', 'BT', 'LR', 'RL'] as const).forEach((dir, i) => {
+        expect(walls[i]!.slice(0, 2)).toEqual([
+          [side[dir], undefined],
+          [side[dir], undefined],
+        ])
+        expect(walls[i]![2]![1]).toBeDefined()
+      })
+      // A graph without a frame edge has none.
+      expect(readGrid('flowchart TD\n  A --> B').edges[0]!.wall).toBeUndefined()
+    })
+
+    it('scores faces, port order and shape of a frame edge, which need the frame', async () => {
+      const c = await score(layout(REAL))
+      expect(c).toMatchObject({ shapes: 3, realFaceEnds: 6 })
+      // `C --> S` leaves C's side and enters S's side here; mermaid draws it face to face.
+      expect(c.realFaceOk).toBe(4)
+      // The two exits stand on the bottom wall in mermaid's order.
+      expect(c).toMatchObject({ portPairs: 1, portOk: 1 })
+      const { groups: _, ...noFrame } = layout(REAL)
+      expect(await score(noFrame)).toMatchObject({ shapes: 0, realFaceEnds: 0 })
+    })
+
+    it('takes straight or bent from what shows outside the frame', async () => {
+      // `S --> C` is routed with a bend inside the frame and drawn straight, as mermaid has it.
+      const box = (id: string, y: number) => ({
+        id,
+        x: 300,
+        y,
+        w: 100,
+        h: 40,
+        label: id,
+      })
+      const c = await score(
+        {
+          dir: 'LR',
+          nodes: [box('C', 50), box('D', 150)],
+          groups: [{ id: 'S', x: 100, y: 60, w: 120, h: 80 }],
+          edges: [
+            {
+              id: 'L_S_C_0',
+              from: 'S',
+              to: 'C',
+              pts: [
+                [160, 50],
+                [250, 50],
+              ],
+            },
+            {
+              id: 'L_S_D_0',
+              from: 'S',
+              to: 'D',
+              pts: [
+                [160, 80],
+                [200, 80],
+                [200, 150],
+                [250, 150],
+              ],
+            },
+          ],
+        },
+        'flowchart LR\n  subgraph S\n    a\n  end\n  S --> C\n  S --> D',
+      )
+      expect(c).toMatchObject({ shapes: 2, shapeOk: 2 })
+    })
+
+    it('misses a wrong wall and two exits in the other order', async () => {
+      const swapped = await score(layout([REAL[1]!, REAL[0]!, REAL[2]!]))
+      expect(swapped).toMatchObject({ portPairs: 1, portOk: 0 })
+      const side = await score(
+        layout([
+          [
+            [212, 80],
+            [300, 80],
+            [300, 287],
+            [164, 287],
+          ],
+          REAL[1]!,
+          REAL[2]!,
+        ]),
+      )
+      expect(side.realFaceOk).toBe(2)
+    })
   })
 
   describe('compareReal', () => {
@@ -1123,7 +1295,7 @@ describe('measures against mermaid itself (#3346, #3269)', () => {
       expect(lines[6]).toBe(
         'edge labels against a corner or over two strokes: 0 of 0',
       )
-      expect(lines[7]).toBe('text lost (one-word edge labels, arrowheads): 0')
+      expect(lines[7]).toBe('text lost (words of edge labels, arrowheads): 0')
     })
 
     it('counts the samples above mermaid and the samples with a stacked run', async () => {
