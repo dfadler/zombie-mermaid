@@ -449,6 +449,16 @@
       "verdict": "mermaid 12.3.0 centres `a longer label` on `B` (label x 276 = B's x, A --> B --> C --> D plus A -->|a longer label| D); the provider ASCII snapshots (LR, RL) do too, checked by the test; the edge is the bump mermaid draws under the row (#3362); the ASCII snapshots without a provider and the SVG snapshots pin this renderer's output only"
     },
     {
+      "paths": [
+        "__tests__/__snapshots__/ascii-two-step-edge-3317.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-two-step-edge-3317.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "mermaid 12.3.0 takes n3 ---|JwKB0r2c| n0 (RL) down in two steps ([974,133] [954,133] [954,163] [764,163] [764,198] [744,198]) with the label at x 855, the centre of v94mID6Z; the provider ASCII snapshot turns beside each end and centres the label over that node, checked by the test; the snapshot without a provider and the SVG snapshot pin this renderer's output only"
+    },
+    {
       "paths": ["__tests__/__snapshots__/ascii-cluster-fan-2886.test.ts.snap"],
       "class": "b",
       "source": "this renderer's own output, accepted once when the test was written",
@@ -465,6 +475,16 @@
       "owner": "__tests__/ascii-tight-labelled-exit-3295.test.ts",
       "mermaid": "12.3.0",
       "verdict": "each labelled cluster exit starts on the cluster's border with its label mid-stroke, line on both sides, as mermaid@12.3.0's points and label centres have it (S -->|x| C: [112,135] [112,239], label (112,187)); a pair's labels are side by side at one height with the edge declared first on the left, as in mermaid (exit at x 82, edge back at x 142); the SVG snapshots only pin this renderer's output"
+    },
+    {
+      "paths": [
+        "__tests__/__snapshots__/ascii-exit-beside-member-edge-3295.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-exit-beside-member-edge-3295.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "the exit starts on the cluster's bottom wall (top wall in BT) on a point of its own beside the member's edge and turns past the wall, as mermaid@12.3.0's points have it (S --> C [154,135] [154,165] [209,165] ... [170,273], a --> B [142,111] [142,145]); without a layout provider it joins B --> C above the target where mermaid gives each its own end; the SVG snapshots only pin this renderer's output"
     },
     {
       "paths": [

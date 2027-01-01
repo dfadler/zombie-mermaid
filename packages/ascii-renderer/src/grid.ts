@@ -21,6 +21,7 @@ import {
   dirEquals,
   gridKey,
   Left,
+  Right,
   Up,
   paddingOffset,
   requireGridCoord,
@@ -45,6 +46,9 @@ import {
   spreadCandidates,
   type SpreadCandidate,
   hintedLoopFace,
+  isCellInNodeBlock,
+  hookRunsOut,
+  loopLineTaken,
   columnStrokeNode,
 } from './edge-routing.ts'
 import { analyzeEdgeBundles, processBundles } from './edge-bundling.ts'
@@ -311,6 +315,70 @@ function onCrowdedFace(graph: AsciiGraph, edge: AsciiEdge): boolean {
 }
 
 /**
+ * #3364: the nodes whose hook, in a line another node's box includes, has
+ * another edge through its cells all the same (an edge with no other route
+ * ignores the reservation). The layout is redone without those hooks.
+ */
+function noteRejectedHooks(graph: AsciiGraph): void {
+  graph.hookRejected = new Set()
+  for (const loop of graph.edges) {
+    const face = hintedLoopFace(graph, loop)
+    if (!face || !loopLineTaken(graph, loop.from, face === 'T')) continue
+    const cells = new Set(loopHookCells(graph, loop.from, face).map(gridKey))
+    const crossed = graph.edges.some((e) => {
+      if (e.from === e.to) return false
+      const run = pathCells(e.path)
+      // ... or an edge of the node itself, left no face, is drawn through it.
+      return (
+        run.some((c) => cells.has(gridKey(c))) ||
+        ((e.from === loop.from || e.to === loop.from) &&
+          run.slice(1, -1).some((c) => isCellInNodeBlock(loop.from, c)))
+      )
+    })
+    // A diamond widened past its own size (by the label of an edge turned away
+    // from the hooked face) takes an arrowhead on its side inside its outline.
+    const bulged =
+      face === 'L' &&
+      loop.from.shape === 'diamond' &&
+      graph.edges.some(
+        (e) =>
+          e.from !== e.to &&
+          e.to === loop.from &&
+          e.hasArrowEnd &&
+          (dirEquals(e.endDir, Left) || dirEquals(e.endDir, Right)),
+      ) &&
+      blockWidth(graph, loop.from) > naturalWidth(graph, loop.from)
+    if (crossed || bulged) graph.hookRejected.add(loop.from.name)
+  }
+}
+
+/** Cells across the three grid columns `node` is drawn in. */
+function blockWidth(graph: AsciiGraph, node: AsciiNode): number {
+  const { x } = requireGridCoord(node)
+  return [0, 1, 2].reduce((sum, i) => sum + graph.columnWidth.get(x + i)!, 0)
+}
+
+/** Cells `node`'s own shape and label ask for across. */
+function naturalWidth(graph: AsciiGraph, node: AsciiNode): number {
+  return getShapeDimensions(node.shape, node.displayLabel, {
+    useAscii: graph.config.useAscii,
+    padding: graph.config.boxBorderPadding,
+  }).gridColumns.reduce((a, b) => a + b, 0)
+}
+
+/** The two cells beside `node` that a hook on `face` turns in. */
+function loopHookCells(
+  graph: AsciiGraph,
+  node: AsciiNode,
+  face: AsciiFace,
+): GridCoord[] {
+  const c = requireGridCoord(node)
+  return [1, 2].map((i) =>
+    face === 'T' ? { x: c.x + i, y: c.y - 1 } : { x: c.x - 1, y: c.y + i },
+  )
+}
+
+/**
  * How many self-loops ELK hooks out of `node`'s left face (TD) or top face (LR), when
  * there are duplicates to nest (#2913); 0 for a single loop, which keeps the
  * node's own size. A loop of a node inside a subgraph is routed another way.
@@ -451,7 +519,7 @@ export function setColumnWidth(
   // the gap column to its left, which holds every leg, the outermost label
   // (centred on its leg) and a blank cell before the node on that side. The
   // first column has the margin column for this (`leftMargin`).
-  if (nest && !lr && gc.x > 0) {
+  if (nest && !lr && gc.x > 0 && !hookRunsOut(graph, node, lr)) {
     const want =
       nestGutter(graph, node, nest) +
       Math.floor(widestLoopLabel(graph, node) / 2) +
@@ -464,7 +532,7 @@ export function setColumnWidth(
 
   // ... and nested hooks over a node that is not in the first row lie in the
   // gap row above it: a row per run and one between each two.
-  if (nest && lr && gc.y > 0) {
+  if (nest && lr && gc.y > 0 && !hookRunsOut(graph, node, lr)) {
     graph.rowHeight.set(
       gc.y - 1,
       Math.max(graph.rowHeight.get(gc.y - 1) ?? 0, 2 * nest + 1),
@@ -1450,6 +1518,15 @@ export function offsetDrawingForSubgraphs(graph: AsciiGraph): void {
     // A flow-face lane (assignFlowLanes) may run left of the leftmost node.
     for (const pt of flowLanePolyline(graph, edge) ?? []) {
       minX = Math.min(minX, pt.x)
+    }
+    // #3364: a hook's legs may run out past the leftmost or top node.
+    if (edge.from === edge.to) {
+      for (const pt of withPortShifts(graph, () =>
+        pathToDrawing(graph, edge),
+      )) {
+        minX = Math.min(minX, pt.x)
+        minY = Math.min(minY, pt.y)
+      }
     }
     if (edge.text === '' || edge.path.length < 2) continue
     withPortShifts(graph, () => edgeLabelPlacement(graph, edge))?.forEach(
@@ -3536,6 +3613,16 @@ export function createMapping(graph: AsciiGraph): void {
   }
   tightenSidesteps(graph)
 
+  // #3364: a hook in a line another node's box includes has its two cells to
+  // itself, so no other edge is routed onto the face it leaves and returns by.
+  for (const edge of graph.edges) {
+    const face = hintedLoopFace(graph, edge)
+    if (!face || !loopLineTaken(graph, edge.from, face === 'T')) continue
+    for (const c of loopHookCells(graph, edge.from, face)) {
+      graph.grid.add(c.x, c.y)
+    }
+  }
+
   // Fresh render-wide A* iteration budget for this layout pass. Shared by
   // every getPath call below (both bundled-edge routing and per-edge
   // determinePath), so total pathfinding work for the whole render is
@@ -3678,6 +3765,8 @@ export function createMapping(graph: AsciiGraph): void {
   // already holds (#1347).
   const labelContext = createLabelContext(graph)
   for (const edge of graph.edges) determineLabelLine(graph, edge, labelContext)
+  // After the labels: one of them may be what widens a hooked node.
+  noteRejectedHooks(graph)
 
   // #3269: a decision with column strokes gives each stroke of its lower half
   // a cell of its own (`spreadDiamondFaces`, port-offsets.ts). A vertex two

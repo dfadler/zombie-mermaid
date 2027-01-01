@@ -1,1351 +1,1352 @@
 {
-  "generatedAt": "2026-12-30T14:05:44.776Z",
+  "generatedAt": "2026-12-31T23:54:04.499Z",
   "sampleCount": 293,
-  "parseTotalMs": 33.388332999998966,
-  "svgTotalMs": 504.2335880000037,
-  "asciiTotalMs": 788.9056970000061,
+  "parseTotalMs": 33.77740203074443,
+  "svgTotalMs": 519.0536564246061,
+  "asciiTotalMs": 956.9767763869329,
+  "referenceMs": 595.6664210000006,
   "categories": {
     "Hero": {
       "sampleCount": 1,
-      "parseMs": 0.18403600000010556,
-      "svgMs": 4.345963000000211,
-      "asciiMs": 7.899923999999828
+      "parseMs": 0.1796298870067668,
+      "svgMs": 4.139933125865072,
+      "asciiMs": 8.372818358854405
     },
     "Flowchart": {
       "sampleCount": 55,
-      "parseMs": 8.94770900000185,
-      "svgMs": 232.18498099999988,
-      "asciiMs": 500.65762199999926
+      "parseMs": 6.909331293889329,
+      "svgMs": 229.7474131322179,
+      "asciiMs": 607.5399105865285
     },
     "Interactivity": {
       "sampleCount": 4,
-      "parseMs": 0.8980790000005072,
-      "svgMs": 13.3630660000008,
-      "asciiMs": 25.080976999999166
+      "parseMs": 0.611746106869163,
+      "svgMs": 11.9640398153274,
+      "asciiMs": 24.8725287205729
     },
     "State": {
       "sampleCount": 7,
-      "parseMs": 1.1575010000005932,
-      "svgMs": 36.76887600000009,
-      "asciiMs": 91.30304800000022
+      "parseMs": 0.9014378909145015,
+      "svgMs": 37.671222573921014,
+      "asciiMs": 106.66405514292484
     },
     "Sequence": {
       "sampleCount": 27,
-      "parseMs": 2.6379729999998744,
-      "svgMs": 10.253340999999182,
-      "asciiMs": 7.815442999999959
+      "parseMs": 2.6098768052642543,
+      "svgMs": 9.830840583991609,
+      "asciiMs": 9.777802233866467
     },
     "Class": {
       "sampleCount": 30,
-      "parseMs": 2.6629549999966002,
-      "svgMs": 70.12625000000162,
-      "asciiMs": 17.735359000002518
+      "parseMs": 2.8404887865938457,
+      "svgMs": 75.7817961119049,
+      "asciiMs": 22.508275512651554
     },
     "ER": {
       "sampleCount": 20,
-      "parseMs": 2.58951000000161,
-      "svgMs": 54.67448000000013,
-      "asciiMs": 55.06292899999835
+      "parseMs": 2.215489940969862,
+      "svgMs": 54.29696809561311,
+      "asciiMs": 61.893045176873585
     },
     "XY Chart": {
       "sampleCount": 10,
-      "parseMs": 0.5961540000012064,
-      "svgMs": 3.918579999999565,
-      "asciiMs": 3.4782270000005155
+      "parseMs": 0.6332550142305517,
+      "svgMs": 3.661786718977922,
+      "asciiMs": 4.308813683305651
     },
     "C4": {
       "sampleCount": 3,
-      "parseMs": 0.4754939999997987,
-      "svgMs": 3.595825999999761,
-      "asciiMs": 9.920380999999907
+      "parseMs": 0.48301235783105456,
+      "svgMs": 4.940327892271588,
+      "asciiMs": 11.810513653191222
     },
     "Architecture": {
       "sampleCount": 3,
-      "parseMs": 0.39529300000003786,
-      "svgMs": 2.017762999999377,
-      "asciiMs": 6.2931390000003375
+      "parseMs": 0.33066010417052405,
+      "svgMs": 1.6220693623583902,
+      "asciiMs": 5.488445746841736
     },
     "Pie": {
       "sampleCount": 27,
-      "parseMs": 2.077215000000706,
-      "svgMs": 5.162680999998884,
-      "asciiMs": 3.4818149999991874
+      "parseMs": 2.1284829239403376,
+      "svgMs": 4.7285638450143,
+      "asciiMs": 3.495897563265948
     },
     "Quadrant": {
       "sampleCount": 7,
-      "parseMs": 0.5177000000003318,
-      "svgMs": 1.398854999998548,
-      "asciiMs": 1.0946460000004663
+      "parseMs": 0.5636444610342679,
+      "svgMs": 1.3411942839818272,
+      "asciiMs": 1.544363839906325
     },
     "Gantt": {
       "sampleCount": 9,
-      "parseMs": 1.3222069999992527,
-      "svgMs": 2.551173000001654,
-      "asciiMs": 3.1643860000012864
+      "parseMs": 1.4142150815654366,
+      "svgMs": 3.1313265273849424,
+      "asciiMs": 2.59503632070905
     },
     "Mindmap": {
       "sampleCount": 8,
-      "parseMs": 0.5957349999998769,
-      "svgMs": 10.172221999999238,
-      "asciiMs": 1.0434370000002673
+      "parseMs": 0.620361172557029,
+      "svgMs": 11.352782025943494,
+      "asciiMs": 1.007747346817208
     },
     "Timeline": {
       "sampleCount": 6,
-      "parseMs": 0.3924619999997958,
-      "svgMs": 1.7291090000007898,
-      "asciiMs": 0.6795310000015888
+      "parseMs": 0.3924990027959683,
+      "svgMs": 1.6924634193009496,
+      "asciiMs": 0.6440803300987297
     },
     "Requirement": {
       "sampleCount": 6,
-      "parseMs": 0.6840190000002622,
-      "svgMs": 12.662253999998939,
-      "asciiMs": 6.56108199999926
+      "parseMs": 0.6368242542946178,
+      "svgMs": 12.490837673598282,
+      "asciiMs": 7.675225165609258
     },
     "Kanban": {
       "sampleCount": 4,
-      "parseMs": 0.6541619999998147,
-      "svgMs": 1.794306000000688,
-      "asciiMs": 0.898750000000291
+      "parseMs": 0.7105209964296438,
+      "svgMs": 2.0183201794589385,
+      "asciiMs": 1.163273163655655
     },
     "Journey": {
       "sampleCount": 7,
-      "parseMs": 0.5367240000014135,
-      "svgMs": 1.5557170000010956,
-      "asciiMs": 0.733051000001069
+      "parseMs": 0.505120569259971,
+      "svgMs": 1.5210129791235105,
+      "asciiMs": 0.7308936993997119
     },
     "Radar": {
       "sampleCount": 6,
-      "parseMs": 0.5273639999995794,
-      "svgMs": 1.4143969999995534,
-      "asciiMs": 0.72227600000042
+      "parseMs": 0.5898598417498127,
+      "svgMs": 1.4505386068363388,
+      "asciiMs": 1.0111280393256206
     },
     "Packet": {
       "sampleCount": 7,
-      "parseMs": 0.734772000000703,
-      "svgMs": 0.9119700000019293,
-      "asciiMs": 4.053763000000799
+      "parseMs": 0.7653830255050214,
+      "svgMs": 1.1075778319542409,
+      "asciiMs": 5.033976033014413
     },
     "GitGraph": {
       "sampleCount": 9,
-      "parseMs": 0.6276739999993879,
-      "svgMs": 2.065786000001026,
-      "asciiMs": 0.999152999999751
+      "parseMs": 0.7450231983069928,
+      "svgMs": 2.7698047791573215,
+      "asciiMs": 1.4413880337333111
     },
     "Sankey": {
       "sampleCount": 6,
-      "parseMs": 0.42161399999986315,
-      "svgMs": 1.6160800000016025,
-      "asciiMs": 0.5679339999996955
+      "parseMs": 0.582551710951392,
+      "svgMs": 2.018767302636074,
+      "asciiMs": 0.7819528477980695
     },
     "Use Case": {
       "sampleCount": 4,
-      "parseMs": 0.8927129999983663,
-      "svgMs": 22.779521999999815,
-      "asciiMs": 31.401490999999623
+      "parseMs": 0.8539953809376228,
+      "svgMs": 25.538913043811235,
+      "asciiMs": 51.36274542035761
     },
     "Block": {
       "sampleCount": 9,
-      "parseMs": 0.9488149999997404,
-      "svgMs": 2.1524649999992107,
-      "asciiMs": 1.5355090000011842
+      "parseMs": 1.1449366656406563,
+      "svgMs": 2.547333161033734,
+      "asciiMs": 2.0941293217414536
     },
     "Treemap": {
       "sampleCount": 4,
-      "parseMs": 0.5278139999991254,
-      "svgMs": 1.2161890000006679,
-      "asciiMs": 0.9111200000006647
+      "parseMs": 0.6135379645317951,
+      "svgMs": 1.6465143731929435,
+      "asciiMs": 1.2216010453317936
     },
     "Ishikawa": {
       "sampleCount": 4,
-      "parseMs": 0.24228400000083639,
-      "svgMs": 0.7650409999996555,
-      "asciiMs": 1.1150849999994534
+      "parseMs": 0.27167147489701804,
+      "svgMs": 0.9852043057970492,
+      "asciiMs": 1.43732917449876
     },
     "Event Modeling": {
       "sampleCount": 4,
-      "parseMs": 0.29480399999920337,
-      "svgMs": 1.2606660000001284,
-      "asciiMs": 2.7712770000007367
+      "parseMs": 0.31347843035794465,
+      "svgMs": 1.5219205440755799,
+      "asciiMs": 3.32454811002643
     },
     "Wardley": {
       "sampleCount": 6,
-      "parseMs": 0.8455509999985225,
-      "svgMs": 1.776028999999653,
-      "asciiMs": 1.9243420000002516
+      "parseMs": 0.8708681845302271,
+      "svgMs": 1.7566550116718707,
+      "asciiMs": 2.1959914201792583
     }
   },
   "samples": [
     {
       "key": "Hero/zombie-mermaid",
-      "ms": 12.245887000000039
+      "ms": 13.10800655744823
     },
     {
       "key": "Flowchart/Simple Flow",
-      "ms": 7.237087999999858
+      "ms": 7.190627512738532
     },
     {
       "key": "Flowchart/Original Node Shapes",
-      "ms": 10.837228999999752
+      "ms": 12.085964597768788
     },
     {
       "key": "Flowchart/Subroutine and Hexagon Shapes",
-      "ms": 6.937586999999894
+      "ms": 7.415911513401558
     },
     {
       "key": "Flowchart/Cylinder and Trapezoid Shapes",
-      "ms": 6.891397999999754
+      "ms": 8.21433372301555
     },
     {
       "key": "Flowchart/Twelve Core Flowchart Shapes",
-      "ms": 14.93165399999998
+      "ms": 18.403165689697456
     },
     {
       "key": "Flowchart/All Edge Styles",
-      "ms": 11.087134999999762
+      "ms": 11.482132218705445
     },
     {
       "key": "Flowchart/No-Arrow Edges",
-      "ms": 14.386615000000347
+      "ms": 10.456007552724135
     },
     {
       "key": "Flowchart/Text-Embedded Labels",
-      "ms": 11.91233500000044
+      "ms": 13.379671549328437
     },
     {
       "key": "Flowchart/Bidirectional Arrows",
-      "ms": 10.882607999999436
+      "ms": 10.625600353604286
     },
     {
       "key": "Flowchart/Parallel Links (&)",
-      "ms": 9.669713999999658
+      "ms": 9.53742982160625
     },
     {
       "key": "Flowchart/Chained Edges",
-      "ms": 7.841235999999753
+      "ms": 8.80273517910537
     },
     {
       "key": "Flowchart/linkStyle: Color-Coded Edges",
-      "ms": 11.829299999999876
+      "ms": 13.316711299294083
     },
     {
       "key": "Flowchart/linkStyle: Default + Override",
-      "ms": 8.153143999999884
+      "ms": 9.284606596724796
     },
     {
       "key": "Flowchart/Direction: Left-Right (LR)",
-      "ms": 6.2428429999999935
+      "ms": 6.554317616934029
     },
     {
       "key": "Flowchart/Direction: Bottom-Top (BT)",
-      "ms": 6.316134000000147
+      "ms": 7.260739018800309
     },
     {
       "key": "Flowchart/Subgraphs",
-      "ms": 14.315237000000252
+      "ms": 17.16767804606077
     },
     {
       "key": "Flowchart/Nested Subgraphs",
-      "ms": 22.463634999999613
+      "ms": 27.572705400166303
     },
     {
       "key": "Flowchart/Subgraph Direction Override",
-      "ms": 20.273541999999907
+      "ms": 19.888149330403035
     },
     {
       "key": "Flowchart/::: Class Shorthand",
-      "ms": 7.085541000000376
+      "ms": 6.9944206760963885
     },
     {
       "key": "Flowchart/Inline Style Overrides",
-      "ms": 6.060298999999759
+      "ms": 6.942136487380196
     },
     {
       "key": "Flowchart/CI/CD Pipeline",
-      "ms": 24.71336700000029
+      "ms": 27.836538740322275
     },
     {
       "key": "Flowchart/System Architecture",
-      "ms": 32.73072600000023
+      "ms": 36.162218461625926
     },
     {
       "key": "Flowchart/Decision Tree",
-      "ms": 17.69451600000002
+      "ms": 19.39388054499729
     },
     {
       "key": "Flowchart/Git Branching Workflow",
-      "ms": 25.497154000000137
+      "ms": 28.78184145622009
     },
     {
       "key": "Interactivity/Interactivity: Links and Tooltips",
-      "ms": 9.217735000000175
+      "ms": 8.46832351444105
     },
     {
       "key": "Interactivity/Interactivity: Curved Edges",
-      "ms": 10.32445800000005
+      "ms": 11.183300348200321
     },
     {
       "key": "Interactivity/Interactivity: Step Routing",
-      "ms": 11.92294099999981
+      "ms": 11.135636893779157
     },
     {
       "key": "Interactivity/Interactivity: Animated Edge",
-      "ms": 6.9789089999999305
+      "ms": 7.0916351886146956
     },
     {
       "key": "State/State: Basic State Diagram",
-      "ms": 13.428454000000329
+      "ms": 15.109326633353675
     },
     {
       "key": "State/State: Composite States",
-      "ms": 19.9299860000001
+      "ms": 25.3119126321166
     },
     {
       "key": "State/State: Connection Lifecycle",
-      "ms": 33.08197400000017
+      "ms": 39.22118546609496
     },
     {
       "key": "State/State: CJK State Names",
-      "ms": 15.652366999999686
+      "ms": 18.16406707223667
     },
     {
       "key": "Sequence/Sequence: Basic Messages",
-      "ms": 0.4944940000000315
+      "ms": 0.5057549417113077
     },
     {
       "key": "Sequence/Sequence: Participant Aliases",
-      "ms": 0.3722600000000966
+      "ms": 0.443483004210631
     },
     {
       "key": "Sequence/Sequence: Actor Stick Figures",
-      "ms": 0.4132399999998597
+      "ms": 0.5200792468833334
     },
     {
       "key": "Sequence/Sequence: Arrow Types",
-      "ms": 0.3336309999999685
+      "ms": 0.4245516292226703
     },
     {
       "key": "Sequence/Sequence: Activation Boxes",
-      "ms": 0.3861509999996997
+      "ms": 0.4949974339846137
     },
     {
       "key": "Sequence/Sequence: Self-Messages",
-      "ms": 0.28397700000050463
+      "ms": 0.35251282291012703
     },
     {
       "key": "Sequence/Sequence: Loop Block",
-      "ms": 0.40935499999977765
+      "ms": 0.5266083083020966
     },
     {
       "key": "Sequence/Sequence: Alt/Else Block",
-      "ms": 0.5701669999998558
+      "ms": 0.6392699497539163
     },
     {
       "key": "Sequence/Sequence: Opt Block",
-      "ms": 0.5454289999997854
+      "ms": 0.6345877100014143
     },
     {
       "key": "Sequence/Sequence: Par Block",
-      "ms": 0.5395199999993565
+      "ms": 0.7007425906633012
     },
     {
       "key": "Sequence/Sequence: Critical Block",
-      "ms": 0.42114200000014534
+      "ms": 0.5130037921250638
     },
     {
       "key": "Sequence/Sequence: Notes (Right/Left/Over)",
-      "ms": 0.39823900000010326
+      "ms": 0.5128110586897604
     },
     {
       "key": "Sequence/Sequence: OAuth 2.0 Flow",
-      "ms": 0.7110480000001189
+      "ms": 0.9887108879316212
     },
     {
       "key": "Sequence/Sequence: Database Transaction",
-      "ms": 0.7289259999997739
+      "ms": 0.8604072434934285
     },
     {
       "key": "Sequence/Sequence: Microservice Orchestration",
-      "ms": 0.8265819999996893
+      "ms": 0.943676119259919
     },
     {
       "key": "Sequence/Sequence: Self-Messages with Notes",
-      "ms": 1.2603140000001076
+      "ms": 1.510436337785387
     },
     {
       "key": "Class/Class: Basic Class",
-      "ms": 2.2539379999998346
+      "ms": 1.983264270048908
     },
     {
       "key": "Class/Class: Visibility Markers",
-      "ms": 1.579913999999917
+      "ms": 1.586341251324047
     },
     {
       "key": "Class/Class: Interface Annotation",
-      "ms": 1.2892970000002606
+      "ms": 1.3890439450571583
     },
     {
       "key": "Class/Class: Abstract Annotation",
-      "ms": 1.1852930000000015
+      "ms": 1.3386925521946766
     },
     {
       "key": "Class/Class: Enum Annotation",
-      "ms": 1.122487999999521
+      "ms": 1.2482865117605457
     },
     {
       "key": "Class/Class: Inheritance (<|--)",
-      "ms": 2.3587250000000495
+      "ms": 2.8487517221221355
     },
     {
       "key": "Class/Class: Composition (*--)",
-      "ms": 1.7108109999999215
+      "ms": 2.156850632825806
     },
     {
       "key": "Class/Class: Aggregation",
-      "ms": 1.7393050000000585
+      "ms": 1.9391272903712158
     },
     {
       "key": "Class/Class: Association (-->)",
-      "ms": 1.5336750000001302
+      "ms": 1.7311747639764439
     },
     {
       "key": "Class/Class: Dependency (..>)",
-      "ms": 1.463549999999941
+      "ms": 1.75908291403591
     },
     {
       "key": "Class/Class: Realization (..|>)",
-      "ms": 1.5459439999999631
+      "ms": 1.9447000644777377
     },
     {
       "key": "Class/Class: All 6 Relationship Types",
-      "ms": 3.872121000000334
+      "ms": 5.438636294151296
     },
     {
       "key": "Class/Class: Relationship Labels",
-      "ms": 2.9632040000001325
+      "ms": 3.237571621477663
     },
     {
-      "key": "Class/Class: Design Pattern — Observer",
-      "ms": 3.20485699999972
+      "key": "Class/Class: Design Pattern \u2014 Observer",
+      "ms": 3.6232520174204357
     },
     {
       "key": "Class/Class: MVC Architecture",
-      "ms": 4.377680000000055
+      "ms": 4.6369238882040404
     },
     {
       "key": "Class/Class: Full Hierarchy",
-      "ms": 4.1579899999997
+      "ms": 4.055102442992867
     },
     {
       "key": "ER/ER: Basic Relationship",
-      "ms": 4.433104000000185
+      "ms": 4.1545929175918594
     },
     {
       "key": "ER/ER: Entity with Attributes",
-      "ms": 2.3289310000000114
+      "ms": 2.4610628877588683
     },
     {
       "key": "ER/ER: Attribute Keys (PK, FK, UK)",
-      "ms": 1.9954899999997906
+      "ms": 2.1576528989731307
     },
     {
       "key": "ER/ER: Exactly One to Exactly One (||--||)",
-      "ms": 3.498037999999724
+      "ms": 3.5812998066706836
     },
     {
       "key": "ER/ER: Exactly One to Zero-or-Many",
-      "ms": 3.1209509999994225
+      "ms": 3.6153653881928243
     },
     {
       "key": "ER/ER: Zero-or-One to One-or-Many",
-      "ms": 3.2773259999999027
+      "ms": 3.720760468977939
     },
     {
       "key": "ER/ER: One-or-More to Zero-or-Many",
-      "ms": 2.882183000000623
+      "ms": 3.2373116346681403
     },
     {
       "key": "ER/ER: All Cardinality Types",
-      "ms": 7.179591999999957
+      "ms": 8.865567987078604
     },
     {
       "key": "ER/ER: Identifying (Solid) Relationship",
-      "ms": 4.393713999999818
+      "ms": 3.9316925236704883
     },
     {
       "key": "ER/ER: Non-Identifying (Dashed) Relationship",
-      "ms": 6.232567999999901
+      "ms": 4.892847815622379
     },
     {
       "key": "ER/ER: Mixed Identifying & Non-Identifying",
-      "ms": 7.562536000000364
+      "ms": 8.751602919859137
     },
     {
       "key": "ER/ER: E-Commerce Schema",
-      "ms": 7.4032890000003135
+      "ms": 7.78755226629116
     },
     {
       "key": "ER/ER: Blog Platform Schema",
-      "ms": 11.236328999999841
+      "ms": 11.502399882540404
     },
     {
       "key": "ER/ER: School Management Schema",
-      "ms": 8.115217999999913
+      "ms": 9.187787544806907
     },
     {
       "key": "XY Chart/XY: Simple Bar Chart",
-      "ms": 1.0971990000002734
+      "ms": 0.7581523375520383
     },
     {
       "key": "XY Chart/XY: Line Chart",
-      "ms": 0.8677139999995234
+      "ms": 0.7272524979106174
     },
     {
       "key": "XY Chart/XY: Bar and Line Overlay",
-      "ms": 1.0919509999998809
+      "ms": 1.1785435172250411
     },
     {
       "key": "XY Chart/XY: Horizontal Bars",
-      "ms": 0.4955449999997654
+      "ms": 0.5708887940199632
     },
     {
       "key": "XY Chart/XY: Multiple Bar Series",
-      "ms": 0.4478830000002745
+      "ms": 0.5138657583096314
     },
     {
       "key": "XY Chart/XY: Dual Lines",
-      "ms": 0.5780079999994996
+      "ms": 0.7465421570521471
     },
     {
       "key": "XY Chart/XY: Numeric X-Axis",
-      "ms": 0.7435270000000855
+      "ms": 0.975092648509401
     },
     {
       "key": "XY Chart/XY: 12-Month Dataset",
-      "ms": 0.7984400000000278
+      "ms": 1.038031704370817
     },
     {
       "key": "XY Chart/XY: Horizontal Combined",
-      "ms": 0.6489460000002509
+      "ms": 0.8451745480126519
     },
     {
       "key": "XY Chart/XY: Sprint Burndown",
-      "ms": 0.6275940000004994
+      "ms": 0.7926335345675888
     },
     {
       "key": "Sequence/Sequence: Alt/Else Long Label With Uninvolved Participant",
-      "ms": 0.5330819999999221
+      "ms": 0.6101336646099804
     },
     {
       "key": "Sequence/Sequence: Create/Destroy Participants",
-      "ms": 0.5381090000000768
+      "ms": 0.6796091729674462
     },
     {
       "key": "C4/C4: System Context",
-      "ms": 6.120930999999928
+      "ms": 9.466211523350282
     },
     {
       "key": "C4/C4: Container With Boundary And BiRel",
-      "ms": 5.56822000000011
+      "ms": 5.763624933341253
     },
     {
       "key": "C4/C4: Nested Boundaries Component",
-      "ms": 1.8270559999996294
+      "ms": 1.5809967214381813
     },
     {
       "key": "Architecture/Architecture: Services And Edge Sides",
-      "ms": 2.777965000000222
+      "ms": 2.547040049414153
     },
     {
       "key": "Architecture/Architecture: Nested Groups And Junction",
-      "ms": 3.246679999999742
+      "ms": 2.8701872423274524
     },
     {
       "key": "Architecture/Architecture: Group-To-Group Edges",
-      "ms": 2.2862569999997504
+      "ms": 1.917076407498276
     },
     {
       "key": "Pie/Pie: Basic",
-      "ms": 0.39743799999996554
+      "ms": 0.3573828489839916
     },
     {
       "key": "Pie/Pie: showData",
-      "ms": 0.3950740000004771
+      "ms": 0.43675475677055614
     },
     {
       "key": "Pie/Pie: Many Slices",
-      "ms": 0.638861000000361
+      "ms": 0.4167996556069377
     },
     {
       "key": "Pie/Pie: Tiny Slices",
-      "ms": 0.2664689999996881
+      "ms": 0.2706443067895755
     },
     {
       "key": "Pie/Pie: Single Slice",
-      "ms": 0.11174799999980678
+      "ms": 0.1372323130973947
     },
     {
       "key": "Pie/Pie: Dark Theme",
-      "ms": 0.30481899999949746
+      "ms": 0.2963865498015675
     },
     {
       "key": "Pie/Pie: Empty",
-      "ms": 0.11052599999993618
+      "ms": 0.11974683421105514
     },
     {
       "key": "Pie/Pie: Empty With Title",
-      "ms": 0.06376599999975952
+      "ms": 0.09658661337888762
     },
     {
       "key": "Pie/Pie: All Zero",
-      "ms": 0.13898900000003778
+      "ms": 0.16699482546046987
     },
     {
       "key": "Pie/Pie: Tall Legend",
-      "ms": 0.7718209999993633
+      "ms": 0.6267621373408269
     },
     {
       "key": "Pie/Pie: Wide Characters",
-      "ms": 0.2937819999997373
+      "ms": 0.30074773133218397
     },
     {
       "key": "Pie/Pie: Long Labels",
-      "ms": 0.26514899999983754
+      "ms": 0.24777198466071482
     },
     {
       "key": "Pie/Pie: showData Decimals",
-      "ms": 0.18882399999984045
+      "ms": 0.21479624573999778
     },
     {
       "key": "Pie/Pie: Two Even Slices",
-      "ms": 0.12609000000020387
+      "ms": 0.1536185688101027
     },
     {
       "key": "Pie/Pie: Accessibility Only",
-      "ms": 0.19705700000031356
+      "ms": 0.2219471348262468
     },
     {
       "key": "Pie/Pie: Label Edge Cases",
-      "ms": 0.27627399999983027
+      "ms": 0.27237899455980513
     },
     {
       "key": "Pie/Pie: Percentage Boundaries",
-      "ms": 0.22664099999974496
+      "ms": 0.24233335170871606
     },
     {
       "key": "Pie/Pie: Custom Accent",
-      "ms": 0.221161999999822
+      "ms": 0.2380672588589116
     },
     {
       "key": "Pie/Pie: More Slices Than Bar Cells",
-      "ms": 1.3544249999995372
+      "ms": 1.2383425759337385
     },
     {
       "key": "Flowchart/Labeled Fan-In (LR)",
-      "ms": 30.191011999999773
+      "ms": 33.27918481160701
     },
     {
       "key": "Flowchart/Direction: Right-Left (RL)",
-      "ms": 13.920554000000266
+      "ms": 14.137668535484206
     },
     {
       "key": "Flowchart/Nested Subgraphs (RL)",
-      "ms": 16.998051000000032
+      "ms": 16.86733184312686
     },
     {
       "key": "Flowchart/Nested Subgraphs (BT)",
-      "ms": 13.120472000000063
+      "ms": 15.142242684474482
     },
     {
       "key": "Flowchart/Edges Into and Out of Subgraphs",
-      "ms": 19.06702200000018
+      "ms": 21.94534282591454
     },
     {
       "key": "Flowchart/Vertical Edge Labels",
-      "ms": 11.51454799999965
+      "ms": 12.9087175305735
     },
     {
       "key": "Flowchart/Flowchart: CJK Labels",
-      "ms": 43.50417299999981
+      "ms": 85.99004368781037
     },
     {
       "key": "Sequence/Sequence: CJK Participants",
-      "ms": 2.317414000000099
+      "ms": 0.8149110400418114
     },
     {
       "key": "Sequence/Sequence: Span Labels Across Lifelines",
-      "ms": 0.4183979999997973
+      "ms": 0.5316464411428031
     },
     {
       "key": "Class/Class: Namespaces",
-      "ms": 5.752426999999898
+      "ms": 6.159673126416803
     },
     {
       "key": "State/State: Choice, Fork and Join",
-      "ms": 12.05592200000001
+      "ms": 13.36997486601492
     },
     {
       "key": "State/State: Notes",
-      "ms": 16.34937499999978
+      "ms": 17.6244070847695
     },
     {
       "key": "State/State: Concurrent Regions",
-      "ms": 17.57384600000023
+      "ms": 18.375815709344064
     },
     {
       "key": "Pie/Pie: Donut Hole",
-      "ms": 0.5336820000002263
+      "ms": 0.34916859870850264
     },
     {
       "key": "ER/ER: Word-Form Cardinalities and .- / -. Lines",
-      "ms": 8.525685000000522
+      "ms": 9.324720067641156
     },
     {
       "key": "Flowchart/Flowchart: Three Parallel Edges (TD)",
-      "ms": 9.60023000000001
+      "ms": 9.455044516396404
     },
     {
       "key": "Flowchart/Flowchart: Three Parallel Edges Plus Reciprocal (TD)",
-      "ms": 10.054643999999826
+      "ms": 9.578032606523841
     },
     {
       "key": "Pie/Pie: Text Position",
-      "ms": 0.279381000000285
+      "ms": 0.28563962393698045
     },
     {
       "key": "Flowchart/Flowchart: Four Parallel Edges (TD)",
-      "ms": 8.41960599999993
+      "ms": 9.342640510223761
     },
     {
       "key": "Flowchart/Flowchart: Five Cluster Exit Siblings (TD)",
-      "ms": 13.173862999999983
+      "ms": 16.9020069979799
     },
     {
       "key": "Pie/Pie: Legend Left",
-      "ms": 0.34469799999988027
+      "ms": 0.2901728636081279
     },
     {
       "key": "Pie/Pie: Legend Top",
-      "ms": 0.21524300000010044
+      "ms": 0.27184847232951986
     },
     {
       "key": "Pie/Pie: Legend Bottom",
-      "ms": 0.2044560000003912
+      "ms": 0.22505517165130592
     },
     {
       "key": "Pie/Pie: Legend Center",
-      "ms": 0.16977600000018356
+      "ms": 0.21330078005756006
     },
     {
       "key": "Pie/Pie: Highlight Slice",
-      "ms": 0.20361700000012206
+      "ms": 0.22406159803266296
     },
     {
       "key": "Flowchart/Fan-Out Under Half-Column Parent",
-      "ms": 17.796029999999973
+      "ms": 16.45332011001098
     },
     {
       "key": "Flowchart/LR Fan-In With Bypass Edge",
-      "ms": 8.30402200000026
+      "ms": 8.003916863440985
     },
     {
       "key": "Sequence/Sequence: Participant Types",
-      "ms": 0.7431270000001859
+      "ms": 0.8157289813422797
     },
     {
       "key": "Flowchart/Duplicate Self-Loops",
-      "ms": 6.480130000000372
+      "ms": 6.970900129898168
     },
     {
       "key": "Flowchart/Reciprocal and Duplicate Edges RL",
-      "ms": 5.772055999999793
+      "ms": 6.598528789523902
     },
     {
       "key": "Flowchart/Decision Self-Loop with Duplicate Edges",
-      "ms": 11.893930000000182
+      "ms": 14.493680825938998
     },
     {
       "key": "Flowchart/LR Bypass Edge In A Chain",
-      "ms": 9.55526299999974
+      "ms": 10.078649631257633
     },
     {
       "key": "Flowchart/Flowchart: Five Parallel Edges (TD)",
-      "ms": 9.77016599999979
+      "ms": 11.326605208164052
     },
     {
       "key": "Flowchart/Flowchart: Five Parallel Edges with Reciprocals (LR)",
-      "ms": 11.016238000000612
+      "ms": 13.41971173430583
     },
     {
       "key": "Flowchart/Flowchart: Six Cluster Exit Siblings (TD)",
-      "ms": 15.721021000000292
+      "ms": 17.553659268972723
     },
     {
       "key": "ER/ER: Remaining Cardinality Spellings",
-      "ms": 6.961693999999625
+      "ms": 7.125528715317551
     },
     {
       "key": "Flowchart/Flowchart: Parallel Edges with Back Edges (TD)",
-      "ms": 13.199631999999838
+      "ms": 12.370446224879364
     },
     {
       "key": "Flowchart/Flowchart: Cluster Exit Siblings with No Other Exit (TD)",
-      "ms": 9.621721999999863
+      "ms": 10.120154217955557
     },
     {
       "key": "Flowchart/Flowchart: Nine Cluster Exit Siblings (TD)",
-      "ms": 20.05379400000038
+      "ms": 29.478519931942305
     },
     {
       "key": "Flowchart/Flowchart: Self-Loop with In and Out Neighbours (TD)",
-      "ms": 12.044565000000148
+      "ms": 12.450240562915086
     },
     {
       "key": "Flowchart/Flowchart: Self-Loop with In and Out Neighbours (LR)",
-      "ms": 11.014808000000812
+      "ms": 10.740828331343796
     },
     {
       "key": "Flowchart/Flowchart: Dense Duplicate Edges (TD)",
-      "ms": 11.456051000000116
+      "ms": 13.337499516111292
     },
     {
       "key": "Flowchart/Flowchart: Dense Duplicate Edges (LR)",
-      "ms": 12.742744999999559
+      "ms": 14.972665315750305
     },
     {
       "key": "ER/ER: Multiple Keys per Attribute",
-      "ms": 3.3380269999997836
+      "ms": 3.598213433470203
     },
     {
       "key": "ER/ER: Style, classDef and Class",
-      "ms": 6.365428999999494
+      "ms": 5.4133053356069425
     },
     {
       "key": "Class/Class: classDiagram-v2 Header",
-      "ms": 2.353638000000501
+      "ms": 1.9052851398578685
     },
     {
       "key": "Class/Class: Bidirectional Relationships",
-      "ms": 2.1747980000009193
+      "ms": 2.466303891390717
     },
     {
       "key": "Class/Class: Lollipop Interface",
-      "ms": 1.9752189999999246
+      "ms": 2.3425008764769673
     },
     {
       "key": "Class/Class: Backtick Class Names",
-      "ms": 1.5842109999994136
+      "ms": 1.8635002175187276
     },
     {
       "key": "Class/Class: Mixed Newly Accepted Syntax",
-      "ms": 2.90085100000033
+      "ms": 3.718021208565882
     },
     {
       "key": "ER/ER: Crossing Edges and Edge Labels",
-      "ms": 6.809455999999045
+      "ms": 8.264932022725807
     },
     {
       "key": "ER/ER: Attribute Comments",
-      "ms": 4.077849000000242
+      "ms": 4.4334669664761845
     },
     {
       "key": "Class/Class: Relationship Cardinalities",
-      "ms": 3.0719880000006015
+      "ms": 3.3082330208612647
     },
     {
       "key": "Class/Class: Cardinalities on Every Relationship Kind",
-      "ms": 3.7421960000010586
+      "ms": 4.354180250362775
     },
     {
       "key": "Class/Class: Cardinalities with Shared Ends",
-      "ms": 2.5565120000001116
+      "ms": 2.900120416406968
     },
     {
       "key": "Class/Class: Direction LR",
-      "ms": 3.7175590000006196
+      "ms": 4.4364293473839345
     },
     {
       "key": "Class/Class: Direction BT",
-      "ms": 3.332698999999593
+      "ms": 3.693143210644778
     },
     {
       "key": "Class/Class: Direction RL with Namespaces",
-      "ms": 7.8617070000009335
+      "ms": 10.3785019174454
     },
     {
       "key": "Class/Class: Two Namespaces with Cross Edges",
-      "ms": 6.977078000000802
+      "ms": 5.914813254809074
     },
     {
       "key": "Quadrant/Quadrant: Basic",
-      "ms": 0.7158659999995507
+      "ms": 0.7312173691362963
     },
     {
       "key": "Quadrant/Quadrant: Empty",
-      "ms": 0.26258599999891885
+      "ms": 0.28343730586608584
     },
     {
       "key": "Quadrant/Quadrant: Labels Without Points",
-      "ms": 0.2939620000006471
+      "ms": 0.3374009630032219
     },
     {
       "key": "Quadrant/Quadrant: One-Sided Axes",
-      "ms": 0.2704169999997248
+      "ms": 0.33215415111910923
     },
     {
       "key": "Quadrant/Quadrant: Point Styles",
-      "ms": 0.3003820000012638
+      "ms": 0.415384406747957
     },
     {
       "key": "Quadrant/Quadrant: Crowded Points",
-      "ms": 0.29416199999923265
+      "ms": 0.3825025929187229
     },
     {
       "key": "Quadrant/Quadrant: Wide Characters",
-      "ms": 0.3561259999996764
+      "ms": 0.4400647305422157
     },
     {
       "key": "Flowchart/Parallelogram Shapes (LR)",
-      "ms": 11.079985999999735
+      "ms": 11.79054680368889
     },
     {
       "key": "Flowchart/Parallelogram Shapes (RL)",
-      "ms": 9.807882999999492
+      "ms": 10.308000914996821
     },
     {
       "key": "Flowchart/Parallelogram Shapes (BT)",
-      "ms": 9.654250999999931
+      "ms": 10.253813749018788
     },
     {
       "key": "Sequence/Sequence: Nested Blocks With Notes",
-      "ms": 0.8840989999998783
+      "ms": 0.9459077901800614
     },
     {
       "key": "Sequence/Sequence: Long Block Tab And Divider Labels",
-      "ms": 1.3934650000001056
+      "ms": 1.7411621780090538
     },
     {
       "key": "Sequence/Sequence: Multi-line Note In Block",
-      "ms": 0.45639500000015687
+      "ms": 0.5177922082902682
     },
     {
       "key": "Flowchart/Cloud, Horizontal Cylinder, Tag and Fork Shapes",
-      "ms": 10.304097999999613
+      "ms": 10.404118225215635
     },
     {
       "key": "Gantt/Gantt: Basic",
-      "ms": 0.6122400000003836
+      "ms": 0.5867627114811093
     },
     {
       "key": "Gantt/Gantt: Statuses, Milestone and Weekends",
-      "ms": 1.2700980000008713
+      "ms": 1.722519183608084
     },
     {
       "key": "Gantt/Gantt: Hourly Axis",
-      "ms": 0.3227740000002086
+      "ms": 0.3883454977549316
     },
     {
       "key": "Gantt/Gantt: Vertical Marker and Tick Interval",
-      "ms": 0.3342210000000705
+      "ms": 0.4037229153927924
     },
     {
       "key": "Gantt/Gantt: Weekday Excludes and Click",
-      "ms": 1.7013880000004065
+      "ms": 0.8415705311709857
     },
     {
       "key": "Gantt/Gantt: Many Sections",
-      "ms": 0.40375800000038
+      "ms": 0.5938928005559841
     },
     {
       "key": "Gantt/Gantt: Wide Characters and Empty Sections",
-      "ms": 0.5852199999999357
+      "ms": 0.7034074086652707
     },
     {
       "key": "Gantt/Gantt: Top Axis",
-      "ms": 0.40412800000012794
+      "ms": 0.5186740523780271
     },
     {
       "key": "Gantt/Gantt: Title Only",
-      "ms": 0.08173200000055658
+      "ms": 0.12188493496902103
     },
     {
       "key": "Class/Class: Dotted Lollipop Interface",
-      "ms": 3.501933999999892
+      "ms": 3.3915839541045636
     },
     {
       "key": "Mindmap/Mindmap: Basic",
-      "ms": 0.7275839999992968
+      "ms": 0.8556762194974954
     },
     {
       "key": "Mindmap/Mindmap: Shapes",
-      "ms": 1.0507889999998952
+      "ms": 1.273178898124627
     },
     {
       "key": "Mindmap/Mindmap: Markdown and Line Breaks",
-      "ms": 0.5728900000003705
+      "ms": 0.5498655459991436
     },
     {
       "key": "Mindmap/Mindmap: Deep Nesting",
-      "ms": 0.721865000001344
+      "ms": 0.559135798762087
     },
     {
       "key": "Mindmap/Mindmap: Many Branches",
-      "ms": 6.632539999999608
+      "ms": 8.15959906460703
     },
     {
       "key": "Mindmap/Mindmap: Uneven Indentation",
-      "ms": 0.4869730000000345
+      "ms": 0.43211780306336
     },
     {
       "key": "Mindmap/Mindmap: Icons, Classes and Comments",
-      "ms": 0.44256599999880564
+      "ms": 0.38652880497435044
     },
     {
       "key": "Mindmap/Mindmap: Wide Characters",
-      "ms": 0.5804520000001503
+      "ms": 0.47970942609928857
     },
     {
       "key": "Timeline/Timeline: Basic",
-      "ms": 0.5169070000010834
+      "ms": 0.46291864952803075
     },
     {
       "key": "Timeline/Timeline: Sections",
-      "ms": 0.339059000000816
+      "ms": 0.47776136018157384
     },
     {
       "key": "Timeline/Timeline: Long Text",
-      "ms": 0.5998929999996108
+      "ms": 0.6107765518329477
     },
     {
       "key": "Timeline/Timeline: Comments And Gaps",
-      "ms": 0.358368000000155
+      "ms": 0.30341740147242036
     },
     {
       "key": "Timeline/Timeline: Vertical",
-      "ms": 0.48088300000017625
+      "ms": 0.44231440433738595
     },
     {
       "key": "Timeline/Timeline: Empty",
-      "ms": 0.11353000000053726
+      "ms": 0.1050436807462087
     },
     {
       "key": "Pie/Pie: Wide Legend",
-      "ms": 0.3447279999991224
+      "ms": 0.39378454891444337
     },
     {
       "key": "Requirement/Requirement: Basic",
-      "ms": 3.62467899999956
+      "ms": 3.520480398439767
     },
     {
       "key": "Requirement/Requirement: Kinds And Relationships",
-      "ms": 5.49928699999964
+      "ms": 6.589558198709105
     },
     {
       "key": "Requirement/Requirement: Direction And Traceability",
-      "ms": 3.9299169999994774
+      "ms": 4.344879763296961
     },
     {
       "key": "Requirement/Requirement: Styling",
-      "ms": 3.2817129999993995
+      "ms": 3.2683259688027038
     },
     {
       "key": "Requirement/Requirement: Bare Boxes",
-      "ms": 2.6775550000002113
+      "ms": 2.4764063789740254
     },
     {
       "key": "Requirement/Requirement: Empty",
-      "ms": 0.21018499999991036
+      "ms": 0.23129293004531595
     },
     {
       "key": "Kanban/Kanban: Basic",
-      "ms": 1.5966490000000704
+      "ms": 1.8950780828477158
     },
     {
       "key": "Kanban/Kanban: Priorities",
-      "ms": 0.3828750000002401
+      "ms": 0.5193284594153853
     },
     {
       "key": "Kanban/Kanban: Ticket Links And Width",
-      "ms": 0.49027600000044913
+      "ms": 0.5302672117027333
     },
     {
       "key": "Kanban/Kanban: Empty Columns And Markdown",
-      "ms": 0.2232560000002195
+      "ms": 0.2821063059750987
     },
     {
       "key": "Journey/Journey: Basic",
-      "ms": 0.34598000000096363
+      "ms": 0.4306025701921689
     },
     {
       "key": "Journey/Journey: Many Actors",
-      "ms": 0.4337420000001657
+      "ms": 0.5223276618599263
     },
     {
       "key": "Journey/Journey: Long Text",
-      "ms": 0.5858500000003914
+      "ms": 0.4708798418963663
     },
     {
       "key": "Journey/Journey: No Section",
-      "ms": 0.3009920000004058
+      "ms": 0.24886049069412405
     },
     {
       "key": "Journey/Journey: Scores",
-      "ms": 0.3456289999994624
+      "ms": 0.23878589789727647
     },
     {
       "key": "Journey/Journey: Repeated Sections",
-      "ms": 0.22629000000051747
+      "ms": 0.2558910870590181
     },
     {
       "key": "Journey/Journey: Empty",
-      "ms": 0.05028500000025815
+      "ms": 0.08198983377838982
     },
     {
       "key": "Radar/Radar: Basic",
-      "ms": 0.4619349999993574
+      "ms": 0.5529011203760205
     },
     {
       "key": "Radar/Radar: Polygon Graticule",
-      "ms": 0.3564349999996921
+      "ms": 0.3587306641156094
     },
     {
       "key": "Radar/Radar: Detailed Entries",
-      "ms": 0.2681330000004891
+      "ms": 0.3434755988201291
     },
     {
       "key": "Radar/Radar: Min, Max and Ticks",
-      "ms": 0.2589900000002672
+      "ms": 0.3609456233025365
     },
     {
       "key": "Radar/Radar: Many Curves",
-      "ms": 0.4756859999997687
+      "ms": 0.5867155325574537
     },
     {
       "key": "Radar/Radar: Wide Characters",
-      "ms": 0.31549400000039896
+      "ms": 0.3264405973870798
     },
     {
       "key": "Packet/Packet: Basic",
-      "ms": 1.551132000000507
+      "ms": 1.927197440659589
     },
     {
       "key": "Packet/Packet: Bit Counts",
-      "ms": 0.8184500000006665
+      "ms": 0.9261167996447762
     },
     {
       "key": "Packet/Packet: Fields Across Rows",
-      "ms": 0.7763670000003913
+      "ms": 1.0574818133961632
     },
     {
       "key": "Packet/Packet: Descending Bit Order",
-      "ms": 0.8237570000001142
+      "ms": 0.9897557653661178
     },
     {
       "key": "Packet/Packet: Narrow Rows Without Bit Numbers",
-      "ms": 0.4678430000003573
+      "ms": 0.6920321715501331
     },
     {
       "key": "Packet/Packet: Comments And Escapes",
-      "ms": 0.47020700000030047
+      "ms": 0.581351960282138
     },
     {
       "key": "Packet/Packet: Empty",
-      "ms": 0.057977000000391854
+      "ms": 0.08067161295790251
     },
     {
       "key": "GitGraph/GitGraph: Basic",
-      "ms": 0.5590709999996761
+      "ms": 0.6409207185870229
     },
     {
       "key": "GitGraph/GitGraph: Commit Types And Tags",
-      "ms": 0.3742929999998523
+      "ms": 0.5372310191366894
     },
     {
       "key": "GitGraph/GitGraph: Cherry Pick",
-      "ms": 0.4204520000002958
+      "ms": 0.5695568612681416
     },
     {
       "key": "GitGraph/GitGraph: Top To Bottom",
-      "ms": 0.3103469999996378
+      "ms": 0.46900825342837466
     },
     {
       "key": "GitGraph/GitGraph: Bottom To Top",
-      "ms": 0.27983099999983096
+      "ms": 0.3726785432690102
     },
     {
       "key": "GitGraph/GitGraph: Config And Branch Order",
-      "ms": 0.37039700000059383
+      "ms": 0.5563589901839833
     },
     {
       "key": "GitGraph/GitGraph: Parallel Commits",
-      "ms": 0.4356950000001234
+      "ms": 0.6574361458315271
     },
     {
       "key": "GitGraph/GitGraph: Hidden Branches And Labels",
-      "ms": 0.22396699999990233
+      "ms": 0.3507547617552039
     },
     {
       "key": "GitGraph/GitGraph: Empty",
-      "ms": 0.09088600000086444
+      "ms": 0.14034106743655372
     },
     {
       "key": "Sankey/Sankey: Basic",
-      "ms": 0.4783580000002985
+      "ms": 0.590435310192271
     },
     {
       "key": "Sankey/Sankey: Multiple Stages",
-      "ms": 0.44340700000066136
+      "ms": 0.5740346256867798
     },
     {
       "key": "Sankey/Sankey: Link Colour Source",
-      "ms": 0.2671520000003511
+      "ms": 0.413399490232259
     },
     {
       "key": "Sankey/Sankey: Node Alignment Left",
-      "ms": 0.36754300000029616
+      "ms": 0.39595423680400793
     },
     {
       "key": "Sankey/Sankey: Outlined Labels And Units",
-      "ms": 0.3468620000003284
+      "ms": 0.42795271047291594
     },
     {
       "key": "Sankey/Sankey: Quoted Names",
-      "ms": 0.28069199999936245
+      "ms": 0.39892588773009224
     },
     {
       "key": "Use Case/Use Case: Basic",
-      "ms": 13.262385999999424
+      "ms": 19.294642951614186
     },
     {
       "key": "Use Case/Use Case: Relationships",
-      "ms": 29.135725000000093
+      "ms": 45.738129561700376
     },
     {
       "key": "Use Case/Use Case: Top To Bottom",
-      "ms": 7.430849999999737
+      "ms": 8.537603142785414
     },
     {
       "key": "Use Case/Use Case: Notes",
-      "ms": 4.352052000000185
+      "ms": 4.385193757020003
     },
     {
       "key": "Block/Block: Basic",
-      "ms": 0.32843400000001566
+      "ms": 0.35200302871299766
     },
     {
       "key": "Block/Block: Groups And Spaces",
-      "ms": 0.4888249999994514
+      "ms": 0.5978477529657281
     },
     {
       "key": "Block/Block: Round Blocks And Line Breaks",
-      "ms": 0.16687000000001717
+      "ms": 0.263802644772962
     },
     {
       "key": "Block/Block: Anonymous Group",
-      "ms": 0.2681929999998829
+      "ms": 0.30893133537523165
     },
     {
       "key": "Block/Block: Columns Auto",
-      "ms": 0.14028099999995902
+      "ms": 0.21822081944662744
     },
     {
       "key": "Treemap/Treemap: Basic",
-      "ms": 0.5087340000009135
+      "ms": 0.6579644466542773
     },
     {
       "key": "Treemap/Treemap: Title And Flat Sections",
-      "ms": 0.4092159999991054
+      "ms": 0.8379193383608832
     },
     {
       "key": "Treemap/Treemap: Class Styling",
-      "ms": 0.32547000000067783
+      "ms": 0.4078006931298268
     },
     {
       "key": "Treemap/Treemap: Many Leaves",
-      "ms": 0.8838890000006359
+      "ms": 1.0407021238534337
     },
     {
       "key": "Ishikawa/Ishikawa: Basic",
-      "ms": 0.5994820000005348
+      "ms": 0.6839006437061943
     },
     {
       "key": "Ishikawa/Ishikawa: Late Delivery",
-      "ms": 0.6295959999997649
+      "ms": 0.8722226793667583
     },
     {
       "key": "Ishikawa/Ishikawa: Wrapped And Broken Labels",
-      "ms": 0.4311179999995147
+      "ms": 0.6364540020505592
     },
     {
       "key": "Ishikawa/Ishikawa: Bare Effect And Empty Categories",
-      "ms": 0.21992999999929452
+      "ms": 0.33134867395975925
     },
     {
       "key": "Event Modeling/Event Modeling: Basic",
-      "ms": 0.6194009999990158
+      "ms": 0.9238812659147505
     },
     {
       "key": "Event Modeling/Event Modeling: Namespaces And Data",
-      "ms": 1.067565000000286
+      "ms": 1.3757442301073661
     },
     {
       "key": "Event Modeling/Event Modeling: Source Frames And Reset",
-      "ms": 0.4665020000011282
+      "ms": 0.6657869128350659
     },
     {
       "key": "Event Modeling/Event Modeling: Long Text And Repeated Namespaces",
-      "ms": 1.878475000000435
+      "ms": 1.9909674133235353
     },
     {
       "key": "Wardley/Wardley: Tea Shop",
-      "ms": 1.0364479999998366
+      "ms": 0.8559273801580044
     },
     {
       "key": "Wardley/Wardley: Pipeline",
-      "ms": 0.45312100000046485
+      "ms": 0.6005461532466733
     },
     {
       "key": "Wardley/Wardley: Links",
-      "ms": 0.47993099999985134
+      "ms": 0.6197780421591182
     },
     {
       "key": "Wardley/Wardley: Strategies and Inertia",
-      "ms": 0.4395409999997355
+      "ms": 0.7109443116007227
     },
     {
       "key": "Wardley/Wardley: Annotations and Notes",
-      "ms": 0.6600420000004306
+      "ms": 0.7483821023836585
     },
     {
       "key": "Wardley/Wardley: Custom Evolution Axis",
-      "ms": 0.6312879999995857
+      "ms": 0.49257563218901274
     },
     {
       "key": "Sequence/Sequence: Wrapped Long Words",
-      "ms": 0.8946340000002238
+      "ms": 0.9126418594876439
     },
     {
       "key": "Sequence/Sequence: Wrapped Message Width",
-      "ms": 0.614422999999988
+      "ms": 0.8113468205023153
     },
     {
       "key": "Sequence/Sequence: Wrapped Message Prefix Width",
-      "ms": 0.5811629999998331
+      "ms": 0.8226768901080951
     },
     {
       "key": "Block/Block: Node Shapes",
-      "ms": 0.672551000000567
+      "ms": 0.8531149201977545
     },
     {
       "key": "Block/Block: Leaning Shapes And Double Circle",
-      "ms": 0.4184000000004744
+      "ms": 0.4835817228263821
     },
     {
       "key": "Block/Block: Block Arrows",
-      "ms": 0.5529009999991104
+      "ms": 0.8169280435312452
     },
     {
       "key": "Block/Block: Shapes With Links",
-      "ms": 0.651519000000917
+      "ms": 0.7092357572340335
     }
   ]
 }

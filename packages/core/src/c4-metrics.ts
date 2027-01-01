@@ -1,4 +1,5 @@
 import { arialAdvance } from './c4-arial-widths.ts'
+import { cjkAdvanceEm } from './cjk-advances.ts'
 import { measureTextWidth } from './text-metrics.ts'
 
 // ============================================================================
@@ -198,7 +199,7 @@ export function c4QueueCap(height: number): { rx: number; ry: number } {
 
 /**
  * Estimated width of a text line as Mermaid would measure it: sans-serif
- * advances for printable ASCII, this package's own estimate (scaled to match)
+ * advances for printable ASCII and CJK, this package's own estimate (scaled to match)
  * for anything else.
  */
 export function c4TextWidth(
@@ -208,7 +209,7 @@ export function c4TextWidth(
 ): number {
   let width = 0
   for (const ch of text) {
-    const em = arialAdvance(ch, weight >= 600)
+    const em = arialAdvance(ch, weight >= 600) ?? cjkAdvanceEm(ch)
     width +=
       em === undefined
         ? measureTextWidth(ch, fontSize, weight) * C4.textScale

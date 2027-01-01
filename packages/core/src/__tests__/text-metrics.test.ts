@@ -495,10 +495,34 @@ describe('Trebuchet metrics (#3217)', () => {
     expect(measureTextWidth('x'.repeat(20), 16, 400)).toBeCloseTo(160.3125, 4)
   })
 
-  it('keeps the Inter weight ratio for non-ASCII text', () => {
+  it('keeps the Inter weight ratio for other non-ASCII text', () => {
     setTrebuchetMetrics(true)
-    expect(measureTextWidth('漢'.repeat(10), 16, 700)).toBeGreaterThan(
-      measureTextWidth('漢'.repeat(10), 16, 400),
+    expect(measureTextWidth('→'.repeat(10), 16, 700)).toBeGreaterThan(
+      measureTextWidth('→'.repeat(10), 16, 400),
+    )
+  })
+
+  // Mermaid 12.3.0's label widths in headless Chromium on macOS (#3251).
+  it.each([
+    ['请求', 32.64],
+    ['확인', 27.69],
+    ['はい', 32],
+    ['いいえ', 48],
+    ['ログイン', 64],
+    ['、。「」', 65.28],
+    ['ＡＢ', 32.64],
+    ['ㄱㅏ', 27.69],
+    ['ㇰㇱ', 32],
+  ])('measures %s as mermaid does, in regular and bold', (text, px) => {
+    setTrebuchetMetrics(true)
+    expect(measureTextWidth(text, 16, 400)).toBeCloseTo(px, 1)
+    expect(measureTextWidth(text, 16, 700)).toBeCloseTo(px, 1)
+  })
+
+  it('leaves CJK in an explicit font on the Inter estimate', () => {
+    expect(measureTextWidth('확', 16, 400)).toBeCloseTo(
+      measureTextWidth('请', 16, 400),
+      5,
     )
   })
 
