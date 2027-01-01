@@ -7,7 +7,7 @@ import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
 import { renderMermaidASCII } from '../packages/ascii-renderer/src/index.ts'
 import { renderMermaidSVG } from '../packages/svg-renderer/src/index.ts'
 import { asciiLayoutProvider } from '../src/ascii-layout-provider.ts'
-import { crossingCount } from '../packages/ascii-renderer/src/draw-arrows.ts'
+import { crossingCount } from '../packages/ascii-renderer/src/stroke-crossings.ts'
 
 const render = (src: string, hints: boolean): string[] => {
   if (hints) registerAsciiLayout(asciiLayoutProvider)
