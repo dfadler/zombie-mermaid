@@ -73,9 +73,13 @@ export const scoreOf = (c: Counts & RealCounts): Score => [
  * Whether `now` is farther from mermaid than `base`: some class is worse, and
  * neither it nor any more severe class is better. A new crossing is stricter: only
  * an edge that was hidden along its whole length and now shows pays for it (the
- * maintainer's rule), not two edges that stop sharing a stretch.
+ * maintainer's rule), not two edges that stop sharing a stretch. One such edge pays
+ * for any number of crossings: brought into view, it may cross several others.
+ *
+ * Port order is left out of a `bare` render's verdict, both as a loss and as a gain:
+ * without a layout engine it is wrong about half the time.
  */
-export function farther(base: Score, now: Score): boolean {
+export function farther(base: Score, now: Score, bare = false): boolean {
   const [hidden, crossings] = [
     CLASSES.indexOf('hidden'),
     CLASSES.indexOf('crossings'),
@@ -84,11 +88,16 @@ export function farther(base: Score, now: Score): boolean {
     return true
   let better = false
   for (let i = 0; i < CLASSES.length; i++) {
+    if (!judged(i, bare)) continue
     if (now[i]! < base[i]!) better = true
     else if (now[i]! > base[i]! && !better) return true
   }
   return false
 }
+
+/** Whether class `i` counts towards the verdict of a render. */
+const judged = (i: number, bare: boolean): boolean =>
+  !(bare && CLASSES[i] === 'ports')
 
 export interface Verdicts {
   farther: string[]
@@ -100,6 +109,8 @@ export interface Verdicts {
    * already there, or the measures changed. Nothing a reader sees, so no verdict.
    */
   unseen: string[]
+  /** Moved only in a class its verdict leaves out (port order, bare). */
+  unjudged: string[]
   /** In the baseline and not scored now, or the reverse: the corpus itself changed. */
   unmatched: string[]
 }
@@ -113,6 +124,7 @@ export function compareScores(
     farther: [],
     closer: [],
     traded: [],
+    unjudged: [],
     unseen: [],
     unmatched: [],
   }
@@ -131,7 +143,12 @@ export function compareScores(
       out.unseen.push(key)
       continue
     }
-    const verdict = farther(a, b)
+    const bare = key.endsWith(':bare')
+    if (CLASSES.every((_, i) => a[i] === b[i] || !judged(i, bare))) {
+      out.unjudged.push(`${key}: ${moved.join(', ')}`)
+      continue
+    }
+    const verdict = farther(a, b, bare)
       ? 'farther'
       : b[crossings]! > a[crossings]!
         ? 'traded'
@@ -438,6 +455,7 @@ export async function runCorpus(
   }
   const verdicts = compareScores(readJson<Baseline>(baselineFile), now)
   for (const l of verdicts.closer) log(`closer  ${l}`)
+  for (const l of verdicts.unjudged) log(`no verdict ${l}`)
   for (const l of verdicts.traded) log(`TRADED  ${l}`)
   for (const l of verdicts.farther) log(`FARTHER ${l}`)
   for (const k of verdicts.unmatched) log(`UNMATCHED ${k}`)

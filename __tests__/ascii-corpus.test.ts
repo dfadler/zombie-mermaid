@@ -48,6 +48,8 @@ describe('farther (corpus check)', () => {
     // Two edges that stop sharing a stretch do not (`s445` under PR 3425), nor does regained text.
     expect(farther(score({ stacked: 7 }), score({ crossings: 1 }))).toBe(true)
     expect(farther(score({ lost: 1 }), score({ crossings: 1 }))).toBe(true)
+    // One edge in view pays for any number of crossings.
+    expect(farther(score({ hidden: 1 }), score({ crossings: 5 }))).toBe(false)
     // One edge shown and another hidden is no gain.
     expect(
       farther(score({ hidden: 1 }), score({ hidden: 1, crossings: 1 })),
@@ -55,6 +57,30 @@ describe('farther (corpus check)', () => {
     // Without a new crossing, unstacking is closer as before.
     expect(farther(score({ stacked: 2 }), score({ labels: 1 }))).toBe(false)
     expect(farther(score({ crossings: 2 }), score({ stacked: 1 }))).toBe(true)
+  })
+
+  it('leaves port order out of the verdict of a bare render, as a loss and as a gain', () => {
+    const [ports, none] = [score({ ports: 1 }), score()]
+    expect(farther(none, ports)).toBe(true)
+    expect(farther(none, ports, true)).toBe(false)
+    // With the provider a gain in port order pays for the shape; bare it does not.
+    expect(farther(ports, score({ shape: 1 }))).toBe(false)
+    expect(farther(ports, score({ shape: 1 }), true)).toBe(true)
+    expect(farther(none, score({ faces: 1 }), true)).toBe(true)
+  })
+
+  it('reports a bare render that moved in port order alone, with no verdict', () => {
+    const at = (s: number[]): Baseline => ({
+      scores: { 's1:TD:bare': s, 's1:TD:prov': s, '8:1:TD:bare': s },
+      drawings: {},
+    })
+    const v = compareScores(at(score()), at(score({ ports: 2 })))
+    expect(v.farther).toEqual(['s1:TD:prov: ports 0->2'])
+    expect(v.unjudged).toEqual([
+      's1:TD:bare: ports 0->2',
+      '8:1:TD:bare: ports 0->2',
+    ])
+    expect(v.closer).toEqual([])
   })
 
   it('lets a gain in a more severe class pay for a label', () => {
