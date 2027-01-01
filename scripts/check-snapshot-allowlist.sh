@@ -271,6 +271,9 @@ ALLOWLIST=(
   # repo rule is an SVG and an ASCII snapshot per case; reviewed via `git diff`
   # (`vitest -u`).
   "__tests__/ascii-decision-label-run-3345.test.ts"
+  # SVG + ASCII goldens for an edge stepped down twice (#3317): an SVG and an
+  # ASCII snapshot per case; reviewed via `git diff` (`vitest -u`).
+  "__tests__/ascii-two-step-edge-3317.test.ts"
 )
 
 is_allowlisted() {

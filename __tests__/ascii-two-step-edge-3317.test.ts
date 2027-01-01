@@ -1,0 +1,203 @@
+/**
+ * #3317 (provider, horizontal flows): mermaid@12.3.0 takes
+ * `n3 ---|JwKB0r2c| n0` down in two steps, `[974,133] [954,133] [954,163]
+ * [764,163] [764,198] [744,198]` (RL): one beside each end, the label on the
+ * long run at x 855, the centre of `v94mID6Z`, whose layer the run passes
+ * (headless, `scripts/lib/real-mermaid.ts`).
+ *
+ * The provider gives the two steps and the layer (`AsciiEdgeHint.steps`,
+ * `labelOver`). Without a provider there are none and nothing changes. SVG has
+ * no analogue (its routes are ELK's own); its snapshot pins the pair.
+ */
+import { describe, expect, it } from 'vitest'
+import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
+import type { AsciiEdgeHint } from '@zombie-mermaid/ascii-renderer'
+import { renderMermaidASCII } from '../packages/ascii-renderer/src/index.ts'
+import { renderMermaidSVG } from '../packages/svg-renderer/src/index.ts'
+import { asciiLayoutProvider } from '../src/ascii-layout-provider.ts'
+
+const draw = (src: string, hints: boolean): string[] => {
+  if (hints) registerAsciiLayout(asciiLayoutProvider)
+  try {
+    return renderMermaidASCII(src, { colorMode: 'none' })
+      .split('\n')
+      .map((l) => l.trimEnd())
+  } finally {
+    registerAsciiLayout(undefined)
+  }
+}
+
+type Steps = AsciiEdgeHint['steps']
+
+/** The provider's hints with the steps of the edges named `from>to` replaced. */
+const drawWithSteps = (
+  src: string,
+  replaced: Record<string, Steps>,
+): string[] => {
+  registerAsciiLayout({
+    graph: (g) => {
+      const h = asciiLayoutProvider.graph!(g)!
+      return {
+        ...h,
+        edges: h.edges.map((e) => {
+          const key = `${e.from}>${e.to}`
+          if (!(key in replaced)) return e
+          const { steps: _, ...rest } = e
+          const steps = replaced[key]
+          return steps ? { ...rest, steps } : rest
+        }),
+      }
+    },
+  })
+  try {
+    return renderMermaidASCII(src, { colorMode: 'none' })
+      .split('\n')
+      .map((l) => l.trimEnd())
+  } finally {
+    registerAsciiLayout(undefined)
+  }
+}
+
+const seed = (dir: string): string => `flowchart ${dir}
+  n0(["3yyrnb0d"])
+  n1["xUlLMQ"]
+  n2(["MHo"])
+  n3("FvE0Z3vi")
+  n4("QAV6h4ti")
+  n5("v94mID6Z")
+  n2 ---|0| n4
+  n5 ==> n0
+  n3 -->|63B4| n2
+  n3 ---|JwKB0r2c| n0
+  n0 -.->|y1RSQ58Y| n2
+`
+
+const TWO: Steps = [
+  { at: 0.1, rows: 1 },
+  { at: 0.9, rows: 1 },
+]
+
+/** Whether forcing two steps on `edge` draws anything its absence does not. */
+const bends = (
+  src: string,
+  edge = 'n3>n0',
+  others: Record<string, Steps> = {},
+  steps: Steps = TWO,
+): boolean =>
+  drawWithSteps(src, { ...others, [edge]: steps }).join('\n') !==
+  drawWithSteps(src, { ...others, [edge]: undefined }).join('\n')
+
+describe('an edge mermaid steps down twice has a turn beside each end (#3317)', () => {
+  it('RL with a provider: a step out of the source, the label centred over the spanned layer, a step into the target', () => {
+    const out = draw(seed('RL'), true)
+    expect(out.slice(11, 18)).toEqual([
+      '│ QAV6h4ti ├──0──( MHo  )                                                       │ FvE0Z3vi │',
+      '│          │     (      )◄┄┐                                                 ┌──┤          │',
+      '╰──────────╯     ╰──────╯  ┆           ╭───────────╮ ┌───────────JwKB0r2c────┘  ╰──────────╯',
+      '                           ┆           (           )─┘',
+      '                           └┄┄y1RSQ58Y┄┄  3yyrnb0d )',
+      '                                       (           )◄━━━━━┐',
+      '                                       ╰───────────╯      ┃    ╭──────────╮',
+    ])
+    // The label's centre is the spanned node's.
+    const centre = (text: string): number => {
+      const line = out.find((l) => l.includes(text))!
+      return line.indexOf(text) + Math.floor(text.length / 2)
+    }
+    expect(
+      Math.abs(centre('JwKB0r2c') - centre('v94mID6Z')),
+    ).toBeLessThanOrEqual(1)
+  })
+
+  it('LR is the mirror', () => {
+    expect(draw(seed('LR'), true).slice(12, 15)).toEqual([
+      '│          ├──┐                                                 ┌┄►(      )     │          │',
+      '╰──────────╯  └────JwKB0r2c───────────┐ ╭───────────╮           ┆  ╰──────╯     ╰──────────╯',
+      '                                      └─(           )           ┆',
+    ])
+  })
+
+  it('without a provider the edge keeps its route', () => {
+    expect(draw(seed('LR'), false).join('\n')).toMatchSnapshot()
+  })
+
+  it('SVG and ASCII snapshots', () => {
+    expect(draw(seed('RL'), true).join('\n')).toMatchSnapshot()
+    expect(renderMermaidSVG(seed('RL'))).toMatchSnapshot()
+  })
+
+  it.each([
+    ['one step', [{ at: 0.5, rows: 2 }]],
+    [
+      'a first step away from the target',
+      [
+        { at: 0.1, rows: -1 },
+        { at: 0.9, rows: 1 },
+      ],
+    ],
+    [
+      'a second step away from the target',
+      [
+        { at: 0.1, rows: 1 },
+        { at: 0.9, rows: -1 },
+      ],
+    ],
+  ])('no second turn for %s', (_, steps) => {
+    expect(bends(seed('LR'), 'n3>n0', {}, steps)).toBe(false)
+  })
+
+  it('a step share past either end row still leaves a run between them', () => {
+    const lopsided = (a: number, b: number): string =>
+      drawWithSteps(seed('LR'), {
+        'n3>n0': [
+          { at: 0.1, rows: a },
+          { at: 0.9, rows: b },
+        ],
+      }).join('\n')
+    expect(lopsided(9, 1)).toBe(lopsided(1, 9))
+  })
+
+  it.each([
+    ['an unlabelled edge', seed('LR').replace('---|JwKB0r2c|', '---')],
+    ['a decision source', seed('LR').replace('n3("FvE0Z3vi")', 'n3{"Fv"}')],
+    ['a decision target', seed('LR').replace('n0(["3yyrnb0d"])', 'n0{"3yy"}')],
+    ['a second edge of the pair', seed('LR') + '  n3 --- n0\n'],
+    [
+      'a source in a frame',
+      seed('LR') + '  subgraph S\n    n3\n  end\n  S --> n0\n',
+    ],
+  ])('no second turn for %s', (_, src) => {
+    expect(bends(src)).toBe(false)
+  })
+
+  it('no second turn beside a frame that holds neither end', () => {
+    // The run from `D` up to `C` would lie under `S`, `x` glued to the label
+    // of the edge leaving it.
+    const framed =
+      'flowchart LR\n  subgraph S\n    a --> b\n  end\n  S -->|x0| C\n' +
+      '  D -->|x1| E\n  D -->|x2| C\n  S -->|longer one3| E\n'
+    expect(draw(framed, true).join('\n')).not.toContain('longer one3x2')
+    expect(bends(framed, 'D>C')).toBe(false)
+  })
+
+  it('no second turn between neighbouring layers', () => {
+    const src = 'flowchart LR\n  A --> B\n  A --> C\n  A -->|lab| D\n'
+    expect(bends(src, 'A>D')).toBe(false)
+  })
+
+  it('another line style turning once beside the source holds the edge to its route', () => {
+    const src = seed('LR').replace('n3 -->|63B4|', 'n3 -.->|63B4|')
+    const turn = (rows: number, at: number): Record<string, Steps> => ({
+      'n3>n2': [{ at, rows }],
+    })
+    expect(bends(src, 'n3>n0', turn(1, 0.1))).toBe(false)
+    // The other way, or beside the other end, it is in no one's column.
+    expect(bends(src, 'n3>n0', turn(-1, 0.1))).toBe(true)
+    expect(bends(src, 'n3>n0', turn(1, 0.9))).toBe(true)
+  })
+
+  it('so does one turning once beside the target', () => {
+    const turn: Record<string, Steps> = { 'n5>n0': [{ at: 0.9, rows: 1 }] }
+    expect(bends(seed('LR'), 'n3>n0', turn)).toBe(false)
+  })
+})
