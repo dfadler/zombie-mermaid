@@ -1629,10 +1629,6 @@ function hintedStairs(
     // Ponytail: a decision's ends are slants, with ports of their own.
     edge.from.shape === 'diamond' ||
     edge.to.shape === 'diamond' ||
-    // A same-pair group is spread over lanes of its own.
-    graph.edges.some(
-      (o) => o !== edge && o.from === edge.from && o.to === edge.to,
-    ) ||
     // A frame beside the run that holds neither end: the run would lie along
     // its wall, into the labels of the edges leaving it.
     graph.subgraphs.some(
@@ -1661,15 +1657,26 @@ function hintedStairs(
   // Never on an end's own row: that is one turn, not two.
   const off = Math.min(Math.abs(drop) - 1, Math.max(1, Math.abs(share)))
   const row = a.y + 1 + Math.sign(drop) * off
-  // An edge into the same target from beyond the run rises through it into
-  // that target; mermaid turns this one first, the grid has one column for
-  // both rises, so the two would cross.
-  const crossed = graph.edges.some(
-    (o) =>
-      o !== edge &&
-      o.to === edge.to &&
-      (requireGridCoord(o.from).y + 1 - row) * (c.y + 1 - row) < 0,
-  )
+  // Two edges that would cross this one's run. One into the same target from
+  // beyond the run rises through it (a second edge of the same pair among
+  // them): mermaid orders the two rises so they miss, the grid has one column
+  // for both. One out of the same source to beyond the run and further along,
+  // turning once and climbing at least as far: the search takes it up through
+  // the run.
+  const beyond = (end: AsciiNode, mine: GridCoord): boolean =>
+    (requireGridCoord(end).y + 1 - row) * (mine.y + 1 - row) < 0
+  const crossed = graph.edges.some((o) => {
+    if (o === edge) return false
+    const theirs = graph.edgeHints!.get(o)?.steps
+    return (
+      (o.to === edge.to && beyond(o.from, c)) ||
+      (o.from === edge.from &&
+        requireGridCoord(o.to).x > c.x &&
+        beyond(o.to, a) &&
+        theirs?.length === 1 &&
+        theirs[0]!.rows / (out!.rows + back!.rows) >= 1)
+    )
+  })
   if (crossed) return undefined
   const path = dipPath(a, c, row)
   return interiorCellsClearOfNodes(graph, pathCells(path), [edge.from, edge.to])
@@ -5085,7 +5092,10 @@ function layerStretch(
   if (spill) {
     // The run passes both gap columns, so each has a width already.
     for (const gap of [col - 1, col + 3]) {
-      const need = gap === lo || gap === hi ? 2 * past + 1 : past
+      // Between two steps (#3317) an even label, centred a cell to the left,
+      // takes a cell more, or it would touch the corner.
+      const slack = lenLabel % 2 === 0 && onStairs(graph, edge) ? 3 : 1
+      const need = gap === lo || gap === hi ? 2 * past + slack : past
       graph.columnWidth.set(gap, Math.max(graph.columnWidth.get(gap)!, need))
     }
   }
