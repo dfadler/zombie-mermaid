@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
@@ -6,6 +7,7 @@ import {
   parseLcovContent,
   computeDiffCoverage,
   loadCoverageExempt,
+  DIFF_PATHS,
 } from '../scripts/check-diff-coverage.ts'
 
 describe('isTrackedTsFile', () => {
@@ -444,5 +446,15 @@ describe('resolveBaseRef', () => {
     }))
     const { resolveBaseRef } = await import('../scripts/check-diff-coverage.ts')
     expect(resolveBaseRef()).toBeNull()
+  })
+})
+
+describe('DIFF_PATHS', () => {
+  it('diffs the TypeScript under scripts/ and none of its data files', () => {
+    const files = execFileSync('git', ['ls-files', '--', ...DIFF_PATHS], {
+      encoding: 'utf8',
+    }).split('\n')
+    expect(files).toContain('scripts/check-diff-coverage.ts')
+    expect(files.filter((f) => f.endsWith('.json'))).toEqual([])
   })
 })
