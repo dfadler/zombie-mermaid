@@ -1068,7 +1068,7 @@ function computePortShifts(graph: AsciiGraph): Map<AsciiEdge, PortShift> {
   nestDecisionDuplicates(graph, diamond, result)
   if (graph.edgeHints) {
     longerRisers(graph, result)
-    planJogRows(graph, result)
+    // planJogRows(graph, result)
     spreadCellZs(graph, diamond, result)
     shortenDenseRisers(graph, result)
   }
