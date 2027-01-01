@@ -18,6 +18,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { fork } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { availableParallelism, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import fc from 'fast-check'
@@ -47,6 +48,12 @@ export const CLASSES = [
 ] as const
 
 export type Score = number[]
+
+/** What the baseline holds: each render's score, and a fingerprint of its drawing. */
+export interface Baseline {
+  scores: Record<string, Score>
+  drawings: Record<string, string>
+}
 
 /** The score of one render: a count of misses per class, in `CLASSES` order. */
 export const scoreOf = (c: Counts & RealCounts): Score => [
@@ -78,16 +85,30 @@ export function farther(base: Score, now: Score): boolean {
 export interface Verdicts {
   farther: string[]
   closer: string[]
+  /** Closer by the class order, at the price of a new crossing: worth a look. */
+  traded: string[]
+  /**
+   * Another score for the same drawing: an edge took another route under the strokes
+   * already there, or the measures changed. Nothing a reader sees, so no verdict.
+   */
+  unseen: string[]
   /** In the baseline and not scored now, or the reverse: the corpus itself changed. */
   unmatched: string[]
 }
 
 /** Every render whose score moved, as a line naming the classes that changed. */
 export function compareScores(
-  base: Record<string, Score>,
-  now: Record<string, Score>,
+  { scores: base, drawings: before }: Baseline,
+  { scores: now, drawings: after }: Baseline,
 ): Verdicts {
-  const out: Verdicts = { farther: [], closer: [], unmatched: [] }
+  const out: Verdicts = {
+    farther: [],
+    closer: [],
+    traded: [],
+    unseen: [],
+    unmatched: [],
+  }
+  const crossings = CLASSES.indexOf('crossings')
   for (const key of new Set([...Object.keys(base), ...Object.keys(now)])) {
     const [a, b] = [base[key], now[key]]
     if (!a || !b) {
@@ -98,9 +119,16 @@ export function compareScores(
       a[i] === b[i] ? [] : [`${name} ${a[i]}->${b[i]}`],
     )
     if (moved.length === 0) continue
-    out[farther(a, b) ? 'farther' : 'closer'].push(
-      `${key}: ${moved.join(', ')}`,
-    )
+    if (before[key] !== undefined && before[key] === after[key]) {
+      out.unseen.push(key)
+      continue
+    }
+    const verdict = farther(a, b)
+      ? 'farther'
+      : b[crossings]! > a[crossings]!
+        ? 'traded'
+        : 'closer'
+    out[verdict].push(`${key}: ${moved.join(', ')}`)
   }
   return out
 }
@@ -200,6 +228,7 @@ interface Deps {
 interface Part {
   layouts: Record<string, Layout>
   scores: Record<string, Score>
+  drawings: Record<string, string>
   failed: string[]
 }
 
@@ -229,8 +258,12 @@ async function readLayouts(
 async function scoreRenders(
   list: Render[],
   layouts: Part['layouts'],
-): Promise<Pick<Part, 'scores' | 'failed'>> {
-  const out: Pick<Part, 'scores' | 'failed'> = { scores: {}, failed: [] }
+): Promise<Omit<Part, 'layouts'>> {
+  const out: Omit<Part, 'layouts'> = {
+    scores: {},
+    drawings: {},
+    failed: [],
+  }
   for (const e of list) {
     const layout = layouts[e.layout]
     if (!layout) {
@@ -240,17 +273,20 @@ async function scoreRenders(
       continue
     }
     try {
-      out.scores[e.key] = scoreOf(
-        // No browser: the cached layout stands in for the session's.
-        await measureRealBends(
-          e.source,
-          undefined as never,
-          e.key,
-          [],
-          async () => layout,
-          e.bare,
-        ),
+      // No browser: the cached layout stands in for the session's.
+      const c = await measureRealBends(
+        e.source,
+        undefined as never,
+        e.key,
+        [],
+        async () => layout,
+        e.bare,
       )
+      out.scores[e.key] = scoreOf(c)
+      out.drawings[e.key] = createHash('sha256')
+        .update(c.text)
+        .digest('hex')
+        .slice(0, 8)
     } catch (err) {
       out.failed.push(`${e.key}: ${String(err).slice(0, 100)}`)
     }
@@ -327,6 +363,7 @@ export async function runCorpus(
       return {
         layouts: Object.assign({}, ...parts.map((p) => p.layouts)),
         scores: Object.assign({}, ...parts.map((p) => p.scores)),
+        drawings: Object.assign({}, ...parts.map((p) => p.drawings)),
         failed: parts.flatMap((p) => p.failed ?? []),
       }
     } finally {
@@ -338,7 +375,7 @@ export async function runCorpus(
     Object.fromEntries(keys.filter((k) => from[k]).map((k) => [k, from[k]!]))
 
   mkdirSync(dir, { recursive: true })
-  let result: Pick<Part, 'scores' | 'failed'>
+  let result: Omit<Part, 'layouts'>
   try {
     if (argv.includes('--refresh-mermaid')) {
       const fresh =
@@ -360,10 +397,12 @@ export async function runCorpus(
     return 2
   }
   const { failed } = result
-  const scores = inOrder(
-    list.map((e) => e.key),
-    result.scores,
-  )
+  const keys = list.map((e) => e.key)
+  const now: Baseline = {
+    scores: inOrder(keys, result.scores),
+    drawings: inOrder(keys, result.drawings),
+  }
+  const { scores } = now
   const all = Object.values(scores)
   const totals = CLASSES.map(
     (name, i) =>
@@ -375,7 +414,7 @@ export async function runCorpus(
   for (const f of failed) log(`NOT SCORED ${f}`)
 
   if (argv.includes('--update')) {
-    writeFileSync(baselineFile, `${JSON.stringify(scores)}\n`)
+    writeFileSync(baselineFile, `${JSON.stringify(now)}\n`)
     log(`baseline written to ${baselineFile}`)
     return failed.length ? 1 : 0
   }
@@ -383,16 +422,15 @@ export async function runCorpus(
     log(`${baselineFile} is missing: run with --update to create it`)
     return 2
   }
-  const verdicts = compareScores(
-    readJson<Record<string, Score>>(baselineFile),
-    scores,
-  )
+  const verdicts = compareScores(readJson<Baseline>(baselineFile), now)
   for (const l of verdicts.closer) log(`closer  ${l}`)
+  for (const l of verdicts.traded) log(`TRADED  ${l}`)
   for (const l of verdicts.farther) log(`FARTHER ${l}`)
   for (const k of verdicts.unmatched) log(`UNMATCHED ${k}`)
   log(
-    `closer ${verdicts.closer.length}, farther ${verdicts.farther.length}, unmatched ${verdicts.unmatched.length}, not scored ${failed.length}` +
-      (verdicts.closer.length && !verdicts.farther.length
+    `closer ${verdicts.closer.length}, traded for a crossing ${verdicts.traded.length}, farther ${verdicts.farther.length}, same drawing rescored ${verdicts.unseen.length}, unmatched ${verdicts.unmatched.length}, not scored ${failed.length}` +
+      (verdicts.closer.length + verdicts.traded.length &&
+      !verdicts.farther.length
         ? ' (run with --update to record the closer renders)'
         : ''),
   )

@@ -262,6 +262,28 @@ export function startAt(pts: Cell[], at: Cell): Cell[] {
   return [head, turn, ...pts.slice(c && c[m] !== b[m] ? 1 : 2)]
 }
 
+interface Rect {
+  minX: number
+  minY: number
+  maxX: number
+  maxY: number
+}
+
+/**
+ * `pts` started on the wall of `r` when its first cell is beside it: `ends` names the
+ * cell under the wall's junction, and a run crossing the stroke there would be missed.
+ */
+export function fromWall(pts: Cell[], r: Rect): Cell[] {
+  const at = pts[0]
+  if (!at) return pts
+  const wall = {
+    x: Math.min(r.maxX, Math.max(r.minX, at.x)),
+    y: Math.min(r.maxY, Math.max(r.minY, at.y)),
+  }
+  const gap = Math.abs(wall.x - at.x) + Math.abs(wall.y - at.y)
+  return gap === 1 ? [wall, ...pts] : pts
+}
+
 /**
  * The drawn path of `e`. An edge from or to a subgraph id is routed from a member
  * node, but its stroke starts at a wall cell of its own (`e.ends`): on the routed
@@ -271,16 +293,11 @@ export function startAt(pts: Cell[], at: Cell): Cell[] {
 function drawnPart(g: AsciiGraph, e: AsciiGraph['edges'][number]): Cell[] {
   const pts = pathToDrawing(g, e)
   if (!e.ends || !(e.clusterSource || e.clusterTarget)) return pts
-  const head = startAt(pts, e.ends.start)
+  const from = startAt(pts, e.ends.start)
+  const head = e.clusterSource ? fromWall(from, e.clusterSource) : from
   return startAt(head.toReversed(), e.ends.end).toReversed()
 }
 
-interface Rect {
-  minX: number
-  minY: number
-  maxX: number
-  maxY: number
-}
 export interface WallEnds {
   start?: { face: AsciiFace; cell: Cell }
   end?: { face: AsciiFace; cell: Cell }
@@ -754,11 +771,26 @@ export const emptyRealCounts = (): RealCounts => ({
 })
 
 type Seg = { a: Cell; b: Cell }
-const segsOf = (pts: Cell[]): Seg[] =>
-  pts
-    .slice(1)
-    .map((b, i) => ({ a: pts[i]!, b }))
-    .filter((s) => s.a.x !== s.b.x || s.a.y !== s.b.y)
+/**
+ * The straight runs of a path. A point in the middle of a run is dropped: a
+ * crossing at that very point is inside neither half, and would go uncounted.
+ */
+const segsOf = (pts: Cell[]): Seg[] => {
+  const out: Seg[] = []
+  for (const [i, b] of pts.slice(1).entries()) {
+    const a = pts[i]!
+    if (a.x === b.x && a.y === b.y) continue
+    const last = out.at(-1)
+    const on =
+      last &&
+      Math.sign(last.b.x - last.a.x) === Math.sign(b.x - a.x) &&
+      Math.sign(last.b.y - last.a.y) === Math.sign(b.y - a.y) &&
+      (a.x === b.x || a.y === b.y)
+    if (on) last.b = b
+    else out.push({ a, b })
+  }
+  return out
+}
 
 /**
  * Crossings and stacked runs of the drawn paths, as pairs of edges, from the
@@ -996,7 +1028,7 @@ export async function measureRealBends(
   oracle: typeof oracleLayout = oracleLayout,
   /** As `readGrid`'s. */
   bare?: boolean,
-): Promise<Counts & RealCounts & { unscored: number }> {
+): Promise<Counts & RealCounts & { unscored: number; text: string }> {
   const grid = readGrid(source, bare)
   const { edges, direction } = grid
   const parsed = parseMermaid(source)
@@ -1052,6 +1084,7 @@ export async function measureRealBends(
       grid.arrowGlyphs,
     ),
     unscored,
+    text: grid.text,
   }
 }
 

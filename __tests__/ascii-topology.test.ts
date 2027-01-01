@@ -29,6 +29,7 @@ import {
   compareReal,
   drawnGeometry,
   labelProblems,
+  fromWall,
   leaveFrame,
   lostText,
   realLines,
@@ -791,6 +792,37 @@ describe('measures against mermaid itself (#3346, #3269)', () => {
     expect(
       drawnGeometry([h, edge('B', 'E', P([10, 5], [20, 5]))]).stacked,
     ).toBe(0)
+  })
+
+  it('counts a crossing at a point in the middle of a run', () => {
+    const h = edge('A', 'B', P([0, 5], [5, 5], [10, 5]))
+    const v = edge('C', 'D', P([5, 0], [5, 5], [5, 10]))
+    expect(drawnGeometry([h, v])).toEqual({ crossings: 1, stacked: 0 })
+    // A run that turns back is two runs, not one.
+    const back = edge('A', 'B', P([0, 5], [8, 5], [3, 5]))
+    expect(drawnGeometry([back, v]).crossings).toBe(1)
+  })
+
+  it('starts a frame exit on the wall, so a run under the wall crosses it', () => {
+    const r = { minX: 0, minY: 0, maxX: 10, maxY: 10 }
+    expect(fromWall(P([4, 11], [4, 20]), r)).toEqual(
+      P([4, 10], [4, 11], [4, 20]),
+    )
+    expect(fromWall(P([11, 4], [20, 4]), r)[0]).toEqual({ x: 10, y: 4 })
+    // On the wall, a cell further off, or off a corner: as it is.
+    for (const pts of [
+      P([4, 10], [4, 20]),
+      P([4, 12], [4, 20]),
+      P([11, 11], [20, 11]),
+      [],
+    ])
+      expect(fromWall(pts, r)).toBe(pts)
+    // `s365` of the corpus: the exit to C runs under the wall, past the one to D.
+    const g = readGrid(
+      'flowchart TD\n  subgraph S\n    a\n    b\n    a --> b\n  end\n  b -->|lab0| D\n  a -->|longer one1| E\n  S -->|x2| D\n  S -->|longer one3| E\n  S -->|one4<br/>two4| C',
+    )
+    const exits = g.edges.filter((e) => e.from === 'S')
+    expect(exits.map((e) => e.pts![0]!.y)).toEqual([20, 20, 20])
   })
 
   it('leaves out self-loops, undrawn edges and the edges of one bundle', () => {

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import {
+  type Baseline,
   CLASSES,
   compareScores,
   corpus,
@@ -57,20 +58,34 @@ describe('compareScores', () => {
   it('lists moved renders by verdict, names the classes, and flags renders on one side only', () => {
     const v = compareScores(
       {
-        a: score(),
-        b: score({ stacked: 1 }),
-        c: score({ faces: 1 }),
-        gone: score(),
+        scores: {
+          a: score(),
+          b: score({ stacked: 1 }),
+          c: score({ faces: 1 }),
+          d: score({ labels: 1 }),
+          e: score(),
+          gone: score(),
+        },
+        drawings: { a: 'x', e: 'same' },
       },
       {
-        a: score({ ports: 1 }),
-        b: score({ crossings: 1 }),
-        c: score({ faces: 1 }),
-        added: score(),
+        scores: {
+          a: score({ ports: 1 }),
+          b: score({ crossings: 1 }),
+          c: score({ faces: 1 }),
+          d: score(),
+          e: score({ stacked: 1 }),
+          added: score(),
+        },
+        drawings: { a: 'y', e: 'same' },
       },
     )
+    // The picture is the same, so it cannot be farther (`s620` under PR 3425).
+    expect(v.unseen).toEqual(['e'])
     expect(v.farther).toEqual(['a: ports 0->1'])
-    expect(v.closer).toEqual(['b: stacked 1->0, crossings 0->1'])
+    // Closer by the order, but it adds a crossing: listed apart.
+    expect(v.traded).toEqual(['b: stacked 1->0, crossings 0->1'])
+    expect(v.closer).toEqual(['d: labels 1->0'])
     expect(v.unmatched.sort()).toEqual(['added', 'gone'])
   })
 })
@@ -266,12 +281,10 @@ describe('runCorpus', () => {
   }
   const baseline = join(dir, 'baseline.json')
   const edit = (f: (b: Record<string, number[]>) => void) => {
-    const b = JSON.parse(readFileSync(baseline, 'utf8')) as Record<
-      string,
-      number[]
-    >
-    f(b)
-    writeFileSync(baseline, JSON.stringify(b))
+    const b = JSON.parse(readFileSync(baseline, 'utf8')) as Baseline
+    f(b.scores)
+    // Without its fingerprint a render counts as redrawn: a moved score gets its verdict.
+    writeFileSync(baseline, JSON.stringify({ ...b, drawings: {} }))
   }
 
   it('stops with 2 when the layouts or the baseline are missing', async () => {
@@ -290,9 +303,11 @@ describe('runCorpus', () => {
     expect(made.lines[0]).toMatch(
       /^16 renders scored\. .*lost \d+ in \d+; stacked /,
     )
-    expect(
-      Object.keys(JSON.parse(readFileSync(baseline, 'utf8'))),
-    ).toHaveLength(16)
+    const written = JSON.parse(readFileSync(baseline, 'utf8')) as Baseline
+    expect(Object.keys(written.scores)).toHaveLength(16)
+    const prints = Object.values(written.drawings)
+    expect(prints).toHaveLength(16)
+    expect(prints.every((d) => /^[0-9a-f]{8}$/.test(d))).toBe(true)
     const again = await runCorpus(base, {
       start: async () => {
         throw new Error('no browser is started')
@@ -312,7 +327,9 @@ describe('runCorpus', () => {
     expect(
       closer.lines.some((l) => /^closer {2}8:0:TD: stacked \d+->\d+$/.test(l)),
     ).toBe(true)
-    expect(closer.lines.at(-1)).toContain('closer 1, farther 0')
+    expect(closer.lines.at(-1)).toContain(
+      'closer 1, traded for a crossing 0, farther 0',
+    )
     expect(closer.lines.at(-1)).toContain('--update')
     // The baseline says another render had one stacked run fewer: it is farther now.
     await run('--update')
@@ -436,7 +453,7 @@ describe('runCorpus', () => {
       try {
         const real = await call('one', ['--jobs', '2'], { worker: undefined })
         expect(real.lines.at(-1)).toBe(
-          'closer 0, farther 0, unmatched 0, not scored 0',
+          'closer 0, traded for a crossing 0, farther 0, same drawing rescored 0, unmatched 0, not scored 0',
         )
         expect(real.code).toBe(0)
       } finally {
