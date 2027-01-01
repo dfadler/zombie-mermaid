@@ -243,6 +243,36 @@ function fromFrame(
   return [{ ...pts[0]!, [m]: wall }, ...pts.slice(1)]
 }
 
+/**
+ * `pts` with its first leg starting at the drawn cell `at`: cut there when the leg
+ * runs through it, moved sideways onto it when the stroke is drawn beside the leg.
+ * Unchanged when `at` is not alongside the first leg.
+ */
+export function startAt(pts: Cell[], at: Cell): Cell[] {
+  const [a, b, c] = pts
+  if (!a || !b) return pts
+  const [m, x] = a.x === b.x ? (['y', 'x'] as const) : (['x', 'y'] as const)
+  if ((at[m] - a[m]) * (b[m] - at[m]) < 0) return pts
+  const head = { x: at.x, y: at.y }
+  if (at[x] === b[x]) return [head, ...pts.slice(1)]
+  const turn = { ...b, [x]: at[x] }
+  // A run across the leg at its far end is met where the moved leg reaches it.
+  return [head, turn, ...pts.slice(c && c[m] !== b[m] ? 1 : 2)]
+}
+
+/**
+ * The drawn path of `e`. An edge from or to a subgraph id is routed from a member
+ * node, but its stroke starts at a wall cell of its own (`e.ends`): on the routed
+ * path several exits share the part inside the frame, which would read as a
+ * stacked run nobody can see.
+ */
+function drawnPart(g: AsciiGraph, e: AsciiGraph['edges'][number]): Cell[] {
+  const pts = pathToDrawing(g, e)
+  if (!e.ends || !(e.clusterSource || e.clusterTarget)) return pts
+  const head = startAt(pts, e.ends.start)
+  return startAt(head.toReversed(), e.ends.end).toReversed()
+}
+
 /** Draws the sample and reads node spots and edge-end faces off the grid. */
 export function readGrid(
   source: string,
@@ -289,7 +319,7 @@ export function readGrid(
         arrows: Number(e.hasArrowStart) + Number(e.hasArrowEnd),
         bend: bendOf(fromFrame(g, e, horiz), horiz),
         runs: runsOf(fromFrame(g, e, horiz), horiz),
-        pts: e.path.length > 0 ? pathToDrawing(g, e) : undefined,
+        pts: e.path.length > 0 ? drawnPart(g, e) : undefined,
         bundle: e.bundle && `${e.bundle.type}:${e.bundle.sharedNode.name}`,
       })
     }

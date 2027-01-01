@@ -32,6 +32,7 @@ import {
   lostText,
   realLines,
   routeCrossings,
+  startAt,
 } from '../scripts/lib/ascii-topology.ts'
 import type { AsciiLayoutHints } from '@zombie-mermaid/ascii-renderer'
 import type { Spot } from '../scripts/lib/ascii-topology.ts'
@@ -811,6 +812,40 @@ describe('measures against mermaid itself (#3346, #3269)', () => {
     )
     expect(drawnGeometry([h, { ...twin, pts: undefined }]).stacked).toBe(0)
   })
+
+  it('starts a path at its drawn cell: cut, moved sideways, or left alone', () => {
+    const z = P([9, 8], [9, 11], [3, 11], [3, 25])
+    expect(startAt(z, { x: 9, y: 10 })).toEqual(
+      P([9, 10], [9, 11], [3, 11], [3, 25]),
+    )
+    // The moved leg meets the run where it reaches it, with no step back to the old corner.
+    expect(startAt(z, { x: 6, y: 10 })).toEqual(
+      P([6, 10], [6, 11], [3, 11], [3, 25]),
+    )
+    // A straight path drawn beside its line steps onto it at the leg's end.
+    expect(startAt(P([4, 8], [4, 14], [4, 25]), { x: 3, y: 11 })).toEqual(
+      P([3, 11], [3, 14], [4, 14], [4, 25]),
+    )
+    expect(startAt(P([16, 8], [16, 16]), { x: 15, y: 11 })).toEqual(
+      P([15, 11], [15, 16]),
+    )
+    expect(startAt(P([0, 5], [9, 5]), { x: 3, y: 5 })).toEqual(
+      P([3, 5], [9, 5]),
+    )
+    expect(startAt(z, { x: 9, y: 20 })).toBe(z)
+    expect(startAt([], { x: 0, y: 0 })).toEqual([])
+  })
+
+  it.each(['TD', 'BT', 'LR', 'RL'])(
+    'reads no stacked run into the hidden part of a frame exit (%s)',
+    (dir) => {
+      const src = `flowchart ${dir}\n  subgraph S\n    a\n  end\n  S -->|x0| C\n  S --> D`
+      expect(drawnGeometry(readGrid(src).edges)).toEqual({
+        crossings: 0,
+        stacked: 0,
+      })
+    },
+  )
 
   it('reads both off real renders', () => {
     expect(drawnGeometry(readGrid(STACKED).edges).stacked).toBe(1)
