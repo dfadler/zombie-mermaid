@@ -449,6 +449,16 @@
       "verdict": "mermaid 12.3.0 centres `a longer label` on `B` (label x 276 = B's x, A --> B --> C --> D plus A -->|a longer label| D); the provider ASCII snapshots (LR, RL) do too, checked by the test; the edge is the bump mermaid draws under the row (#3362); the ASCII snapshots without a provider and the SVG snapshots pin this renderer's output only"
     },
     {
+      "paths": [
+        "__tests__/__snapshots__/ascii-two-step-edge-3317.test.ts.snap"
+      ],
+      "class": "b",
+      "source": "this renderer's own output, accepted once when the test was written",
+      "owner": "__tests__/ascii-two-step-edge-3317.test.ts",
+      "mermaid": "12.3.0",
+      "verdict": "mermaid 12.3.0 takes n3 ---|JwKB0r2c| n0 (RL) down in two steps ([974,133] [954,133] [954,163] [764,163] [764,198] [744,198]) with the label at x 855, the centre of v94mID6Z; the provider ASCII snapshot turns beside each end and centres the label over that node, checked by the test; the snapshot without a provider and the SVG snapshot pin this renderer's output only"
+    },
+    {
       "paths": ["__tests__/__snapshots__/ascii-cluster-fan-2886.test.ts.snap"],
       "class": "b",
       "source": "this renderer's own output, accepted once when the test was written",
