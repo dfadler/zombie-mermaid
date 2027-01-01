@@ -280,12 +280,10 @@ export function layoutArchitectureGrid(
     const lines = n.icon === undefined ? [] : wrapLabel(n.label, m)
     const textW = Math.max(0, ...lines.map((l) => labelWidth(l, m.fontSize)))
     // Mermaid's group box takes in each member's label on one line, in
-    // sans-serif at `architecture.fontSize` plus 1px a side (#3222). Gated so
-    // default-size output, where only a long label differs, does not move.
+    // sans-serif at `architecture.fontSize` plus 1px a side (#3222, #3422),
+    // so neighbouring groups with long labels can overlap, as they do there.
     const groupW =
-      m.fontSize !== DEFAULT_FONT_SIZE &&
-      lines.length > 0 &&
-      ancestors(graph.subgraphs, id).length > 0
+      lines.length > 0 && ancestors(graph.subgraphs, id).length > 0
         ? c4TextWidth(n.label.replaceAll('\n', ' '), m.fontSize, 400) + 2
         : 0
     const spread = Math.max(0, (Math.max(textW, groupW) - size) / 2)

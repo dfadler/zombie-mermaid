@@ -114,6 +114,40 @@ describe('architecture init keys (#2907)', () => {
     expect(Math.abs(ow - w)).toBeLessThan(2)
   })
 
+  // Mermaid 12.3.0 canvas widths at the default fontSize (#3422).
+  const LONG = 'Primary Database Server'
+  const longPair = `architecture-beta
+  group api(cloud)[API]
+  service db(database)[${LONG}] in api
+  service server(server)[${LONG}] in api
+  db:L -- R:server`
+  it.each([
+    ['two long labels', longPair, 546.7],
+    ['one long label', longPair.replace(LONG, 'Database'), 496.2],
+    [
+      'neighbouring groups, which overlap',
+      `architecture-beta
+  group a(cloud)[A]
+  group b(cloud)[B]
+  service x(server)[${LONG}] in a
+  service y(server)[${LONG}] in b
+  x:R -- L:y`,
+      589.2,
+    ],
+    [
+      'a nested group',
+      `architecture-beta
+  group o(cloud)[O]
+  group a(cloud)[A] in o
+  service x(server)[${LONG}] in a
+  service y(server)[Y] in o
+  x:R -- L:y`,
+      537.5,
+    ],
+  ])('a long label widens its group at the default size: %s', (_n, src, w) => {
+    expect(Math.abs(size(renderMermaidSVG(src))[0]! - w)).toBeLessThan(2)
+  })
+
   // Mermaid 12.3.0, a:R -- L:b, b:B -- T:c: pitch is iconSize * (1 + multiplier).
   it.each([
     [{ idealEdgeLengthMultiplier: 2 }, 400.5, 424.7],
@@ -221,6 +255,11 @@ describe('architecture init keys (#2907)', () => {
       ['idealEdgeLengthMultiplier 3', { idealEdgeLengthMultiplier: 3 }],
     ])('SVG: %s', (_name, cfg) => {
       expect(renderMermaidSVG(wrap(cfg, group))).toMatchSnapshot()
+    })
+
+    it('a long member label at the default size', () => {
+      expect(renderMermaidSVG(longPair)).toMatchSnapshot('SVG')
+      expect(renderMermaidASCII(longPair)).toMatchSnapshot('ASCII')
     })
 
     // ASCII has no pixel units and mermaid has no ASCII output: every key leaves it as is.
