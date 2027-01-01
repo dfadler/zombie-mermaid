@@ -276,11 +276,18 @@ export function renderGraphAscii(
     graph.leftMargin = leftMargin
     createMapping(graph)
   }
-  for (let pass = 0; pass < 4 && graph.faceLaneRejected?.size; pass++) {
-    for (const i of graph.faceLaneRejected) off.add(i)
+  const hookOff = new Set<string>()
+  for (
+    let pass = 0;
+    pass < 4 && (graph.faceLaneRejected?.size || graph.hookRejected?.size);
+    pass++
+  ) {
+    for (const i of graph.faceLaneRejected ?? []) off.add(i)
+    for (const name of graph.hookRejected ?? []) hookOff.add(name)
     graph = convert()
     hooks.afterConvert?.(graph)
     graph.faceLaneOff = new Set(off)
+    graph.hookOff = new Set(hookOff)
     graph.topMargin = margin
     graph.leftMargin = leftMargin
     createMapping(graph)
