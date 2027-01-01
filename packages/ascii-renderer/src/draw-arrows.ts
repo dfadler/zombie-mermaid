@@ -12,6 +12,7 @@ import {
   pathScope,
   portShifts,
 } from './port-offsets.ts'
+import { crossingCount } from './stroke-crossings.ts'
 import type {
   Canvas,
   DrawingCoord,
@@ -283,7 +284,11 @@ function clusterWallStart(
   if (!sg) return undefined
   if (graph.clusterExitPlans?.get(sg)?.edges.has(edge) !== true) {
     const at = unplannedWallStart(graph, edge, sg)
-    return at && { x: at.x + ownExitColumn(graph, edge, at), y: at.y }
+    if (!at) return undefined
+    const dx = ownExitColumn(graph, edge, at)
+    if (!dx) return at
+    const own = { x: at.x + dx, y: at.y }
+    return addsCrossing(graph, edge, at, own) ? at : own
   }
   // An engaged exit's path is the stub then the outside leg: >= 2 points.
   const start = gridToDrawingCoord(graph, edge.path[0]!)
@@ -291,6 +296,53 @@ function clusterWallStart(
   return graph.config.graphDirection === 'LR'
     ? { x: sg.maxX, y: landing ?? start.y }
     : { x: landing ?? start.x, y: sg.maxY }
+}
+
+/** An exit's drawn strokes when it leaves the wall at `start`. */
+function exitStrokes(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  start: DrawingCoord,
+): DrawingCoord[] {
+  return (
+    clusterExitDrop(graph, edge, start)?.points ?? [
+      start,
+      ...pathToDrawing(graph, edge).slice(1),
+    ]
+  )
+}
+
+/** Any edge's drawn strokes, an exit's from its wall (no column of its own). */
+function drawnStrokes(graph: AsciiGraph, edge: AsciiEdge): DrawingCoord[] {
+  const sg = edge.clusterSource
+  const start =
+    sg &&
+    (graph.clusterExitPlans?.get(sg)?.edges.has(edge)
+      ? clusterWallStart(graph, edge)
+      : unplannedWallStart(graph, edge, sg))
+  return start ? exitStrokes(graph, edge, start) : pathToDrawing(graph, edge)
+}
+
+/**
+ * #3295: whether moving an exit from `at` to `own` makes it cross an edge more
+ * often. mermaid@12.3.0 orders the ports so that it does not; without that
+ * order the exit keeps the shared stroke.
+ */
+function addsCrossing(
+  graph: AsciiGraph,
+  edge: AsciiEdge,
+  at: DrawingCoord,
+  own: DrawingCoord,
+): boolean {
+  const [before, after] = [
+    exitStrokes(graph, edge, at),
+    exitStrokes(graph, edge, own),
+  ]
+  return graph.edges.some((o) => {
+    if (o === edge || o.path.length < 2) return false
+    const other = drawnStrokes(graph, o)
+    return crossingCount(after, other) > crossingCount(before, other)
+  })
 }
 
 /** Columns between an exit and the member's edge it would leave beside. */
