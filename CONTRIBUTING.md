@@ -122,7 +122,7 @@ Record with:
 pnpm run corpus:check --update
 ```
 
-and commit `scripts/corpus/baseline.json`. Do it on a branch that holds the current `main`, so the baseline never records unmerged work. Two PRs that move different renders merge cleanly; if they move the same line, merge `main` and record again rather than editing the file by hand.
+and commit `scripts/corpus/baseline.json`, and `scripts/corpus/mermaid-layouts.json` too if you refreshed it. Do it on a branch that holds the current `main`, so the baseline never records unmerged work. Two PRs that move different renders merge cleanly; if they move the same line, merge `main` and record again rather than editing the file by hand.
 
 ### `elkjs` optional peer
 

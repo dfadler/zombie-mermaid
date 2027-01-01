@@ -476,6 +476,15 @@ describe('runCorpus', { timeout: 60_000 }, () => {
     const unknown = await c.run(['--show', 'nope'])
     expect(unknown.code).toBe(2)
     expect(unknown.lines.at(-1)).toBe('nope: no such render')
+    // A render that cannot be scored is said so, and is not a pass.
+    const good = c.read('layouts')
+    c.change<Record<string, { src: string }>>('layouts', (l) => {
+      l['8:0:TD']!.src = 'another'
+    })
+    const stale = await c.run(['--show', '8:0:TD'])
+    expect(stale.code).toBe(1)
+    expect(stale.lines.at(-1)).toContain('NOT SCORED 8:0:TD: ')
+    writeFileSync(c.files.layouts, good)
     // Without a baseline there is nothing to compare with.
     rmSync(c.files.baseline)
     const alone = await c.run(['--show', '8:0:TD'])

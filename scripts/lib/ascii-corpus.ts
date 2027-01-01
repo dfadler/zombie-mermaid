@@ -594,8 +594,12 @@ async function show(
       log(
         `  ${r.from} -> ${r.to}: ${r.pts.map((p) => `(${p.join(',')})`).join(' ')}`,
       )
-    const now = (await scoreRenders([e], layouts)).scores[key]
-    log(`misses now:      ${named(now)}`)
+    const { scores, failed } = await scoreRenders([e], layouts)
+    if (failed.length) {
+      for (const f of failed) log(`NOT SCORED ${f}`)
+      return 1
+    }
+    log(`misses now:      ${named(scores[key])}`)
     log(`misses baseline: ${named(base[key])}`)
   }
   return 0
