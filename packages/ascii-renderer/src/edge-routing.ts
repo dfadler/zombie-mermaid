@@ -3979,7 +3979,6 @@ function routePath(graph: AsciiGraph, edge: AsciiEdge): void {
       !graph.edges.some(
         (o) =>
           o !== edge &&
-          o !== edge &&
           o.to === edge.to &&
           graph.edgeHints!.get(o)?.end.face === hint.end.face,
       )
