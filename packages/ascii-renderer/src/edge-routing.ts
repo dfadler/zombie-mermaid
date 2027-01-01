@@ -1599,8 +1599,8 @@ function hintedBump(
 }
 
 /**
- * #3317: a labelled edge mermaid@12.3.0 takes down (or up) in two steps, one
- * beside each end, with its label on the long run between them: `[974,133]
+ * #3317: an edge mermaid@12.3.0 takes down (or up) in two steps, one beside
+ * each end, its label on the long run between them: `[974,133]
  * [954,133] [954,163] [764,163] [764,198] [744,198]`. The provider gives two
  * steps of one sign (`AsciiEdgeHint.steps`); the grid draws the run on a row
  * between the ends' rows, split as the steps are. The path in grid cells, or
@@ -1616,7 +1616,6 @@ function hintedStairs(
   const c = requireGridCoord(edge.to)
   const drop = c.y - a.y
   if (
-    edge.text.length === 0 ||
     steps.length !== 2 ||
     // Both steps the way of the target.
     out!.rows * drop <= 0 ||

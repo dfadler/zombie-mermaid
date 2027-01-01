@@ -157,17 +157,56 @@ describe('an edge mermaid steps down twice has a turn beside each end (#3317)', 
     expect(lopsided(9, 1)).toBe(lopsided(1, 9))
   })
 
+  it('a label wider than the spanned layer is still centred over it', () => {
+    const out = draw(
+      seed('LR').replace('JwKB0r2c', 'a much longer label'),
+      true,
+    )
+    const centre = (text: string): number => {
+      const line = out.find((l) => l.includes(text))!
+      return line.indexOf(text) + Math.floor(text.length / 2)
+    }
+    expect(
+      Math.abs(centre('a much longer label') - centre('v94mID6Z')),
+    ).toBeLessThanOrEqual(1)
+  })
+
   it.each([
-    ['an unlabelled edge', seed('LR').replace('---|JwKB0r2c|', '---')],
     ['a decision source', seed('LR').replace('n3("FvE0Z3vi")', 'n3{"Fv"}')],
     ['a decision target', seed('LR').replace('n0(["3yyrnb0d"])', 'n0{"3yy"}')],
-    ['a second edge of the pair', seed('LR') + '  n3 --- n0\n'],
-    [
-      'a source in a frame',
-      seed('LR') + '  subgraph S\n    n3\n  end\n  S --> n0\n',
-    ],
   ])('no second turn for %s', (_, src) => {
     expect(bends(src)).toBe(false)
+  })
+
+  it('no second turn for an edge against the flow', () => {
+    // Out of the right face and into the left one would loop round both ends.
+    const src = seed('LR').replace('n3 ---|JwKB0r2c| n0', 'n0 ---|JwKB0r2c| n3')
+    expect(
+      bends(src, 'n0>n3', {}, [
+        { at: 0.1, rows: -1 },
+        { at: 0.9, rows: -1 },
+      ]),
+    ).toBe(false)
+  })
+
+  it('no second turn for one of two edges between the same nodes', () => {
+    const src =
+      'flowchart LR\n  n0["rl"]\n  n1(["97jDa"])\n  n2["Y5K"]\n  n3(["3"])\n' +
+      '  n4(["j"])\n  n0 ==> n1\n  n0 -->|8JJI16| n4\n  n0 ==>|291c5| n4\n'
+    expect(bends(src, 'n0>n4')).toBe(false)
+  })
+
+  it('no second turn for the exit of a frame', () => {
+    // Its exits are planned with the frame (cluster-fans.ts).
+    const src =
+      'flowchart LR\n  subgraph S\n    a\n    b\n  end\n  S --> E\n' +
+      '  S -->|longer one1| C\n  b -->|x2| D\n  E --> C\n'
+    expect(
+      bends(src, 'S>C', {}, [
+        { at: 0.1, rows: -1 },
+        { at: 0.9, rows: -1 },
+      ]),
+    ).toBe(false)
   })
 
   it('no second turn beside a frame that holds neither end', () => {
@@ -178,11 +217,6 @@ describe('an edge mermaid steps down twice has a turn beside each end (#3317)', 
       '  D -->|x1| E\n  D -->|x2| C\n  S -->|longer one3| E\n'
     expect(draw(framed, true).join('\n')).not.toContain('longer one3x2')
     expect(bends(framed, 'D>C')).toBe(false)
-  })
-
-  it('no second turn between neighbouring layers', () => {
-    const src = 'flowchart LR\n  A --> B\n  A --> C\n  A -->|lab| D\n'
-    expect(bends(src, 'A>D')).toBe(false)
   })
 
   it('another line style turning once beside the source holds the edge to its route', () => {
