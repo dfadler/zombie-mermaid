@@ -484,7 +484,18 @@ describe('runCorpus', { timeout: 60_000 }, () => {
     const stale = await c.run(['--show', '8:0:TD'])
     expect(stale.code).toBe(1)
     expect(stale.lines.at(-1)).toContain('NOT SCORED 8:0:TD: ')
+    // No cached layout at all: no routes to list, and the same refusal.
+    c.change<Record<string, object>>('layouts', (l) => {
+      delete l['8:0:TD']
+    })
+    const uncached = await c.run(['--show', '8:0:TD'])
+    expect(uncached.code).toBe(1)
+    expect(uncached.lines.at(-2)).toBe('mermaid routes (px, y down):')
+    expect(uncached.lines.at(-1)).toContain('no cached mermaid layout')
     writeFileSync(c.files.layouts, good)
+    // A flag given last, with no value, keeps its default.
+    const bare = await c.run(['--show'])
+    expect(bare.code).toBe(0)
     // Without a baseline there is nothing to compare with.
     rmSync(c.files.baseline)
     const alone = await c.run(['--show', '8:0:TD'])
