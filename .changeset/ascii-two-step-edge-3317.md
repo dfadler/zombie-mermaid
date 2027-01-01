@@ -1,5 +1,6 @@
 ---
 'zombie-mermaid': patch
+'@zombie-mermaid/ascii-renderer': patch
 ---
 
 ASCII LR/RL flowcharts with the layout provider: a labelled edge mermaid takes
