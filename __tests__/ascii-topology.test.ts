@@ -30,6 +30,7 @@ import {
   drawnGeometry,
   labelProblems,
   fromWall,
+  hookSides,
   leaveFrame,
   lostText,
   realLines,
@@ -954,6 +955,59 @@ describe('measures against mermaid itself (#3346, #3269)', () => {
         )
       ).lostText,
     ).toBe(0)
+  })
+
+  it('reads the side a self-loop hangs on from its legs, also on a decision', () => {
+    // mermaid@12.3.0: a box's hook on the left, its first point doubled.
+    expect(
+      hookSides(P([413, 310], [413, 310], [393, 310], [393, 318], [413, 318])),
+    ).toEqual(['L', 'L'])
+    // A decision's outer hook in LR: ends on the left and right slants, hung on top.
+    expect(
+      hookSides(
+        P([54, 153], [54, 108], [54, 40], [144, 40], [144, 108], [144, 153]),
+      ),
+    ).toEqual(['T', 'T'])
+    expect(hookSides(P([9, 5], [20, 5], [20, 12], [5, 12], [5, 9]))).toEqual([
+      'R',
+      'B',
+    ])
+    expect(hookSides(P([1, 1], [1, 1]))).toBeUndefined()
+  })
+
+  it('scores a self-loop by that side, and by nothing else', async () => {
+    const src = 'flowchart TD\n  A[box] --> A'
+    const layout = (pts: [number, number][]) =>
+      (async () => ({
+        dir: 'TD',
+        nodes: [{ id: 'A', x: 100, y: 40, w: 60, h: 40, label: 'box' }],
+        edges: [{ id: 'L_A_A_0', from: 'A', to: 'A', pts }],
+      })) as never
+    const run = (pts: [number, number][]) =>
+      measureRealBends(src, undefined as never, 'x', [], layout(pts))
+    const left: [number, number][] = [
+      [70, 36],
+      [50, 36],
+      [50, 44],
+      [70, 44],
+    ]
+    expect(await run(left)).toMatchObject({
+      realFaceEnds: 2,
+      realFaceOk: 2,
+      shapes: 0,
+      portPairs: 0,
+    })
+    const right = left.map(([x, y]): [number, number] => [200 - x, y])
+    expect(await run(right)).toMatchObject({ realFaceEnds: 2, realFaceOk: 0 })
+  })
+
+  it('walks a slanted stroke under a label without running on', () => {
+    const slant = edge('A', 'B', P([4, 22], [3, 24], [0, 24]))
+    const other = edge('C', 'D', P([0, 23], [9, 23]))
+    const at = { x0: 3, x1: 5, y0: 23, y1: 23 }
+    expect(
+      labelProblems({ spots: {}, edges: [slant, other], labels: [at] }),
+    ).toEqual({ labels: 1, labelBad: 1 })
   })
 
   it('finds the wall a path leaves a frame by', () => {

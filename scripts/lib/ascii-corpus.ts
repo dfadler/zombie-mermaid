@@ -162,14 +162,20 @@ export interface Render {
   bare: boolean
 }
 
-/** Every render of the check: the corpus, then the subgraph sources (`s<n>:<dir>:prov|bare`). */
+/**
+ * Every render of the check, each source with the provider and bare: the corpus
+ * (`<seed>:<i>:<dir>`, and `:bare`), then the subgraph sources (`s<n>:<dir>:prov|bare`).
+ */
 export function renders(
   seeds: number[],
   runs: number,
   subgraphs: number,
 ): Render[] {
   return [
-    ...corpus(seeds, runs).map((e) => ({ ...e, layout: e.key, bare: false })),
+    ...corpus(seeds, runs).flatMap((e) => [
+      { ...e, layout: e.key, bare: false },
+      { ...e, key: `${e.key}:bare`, layout: e.key, bare: true },
+    ]),
     ...subgraphSources(subgraphs).flatMap((src, i) =>
       DIRS.flatMap((dir) =>
         [false, true].map((bare) => ({

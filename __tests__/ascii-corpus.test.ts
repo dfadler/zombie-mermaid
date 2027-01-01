@@ -170,11 +170,13 @@ describe('subgraphSources and renders', () => {
     ])
   })
 
-  it('draws a subgraph source with and without the provider, against one layout', () => {
+  it('draws each source with and without the provider, against one layout', () => {
     const list = renders([8], 1, 2)
     expect(list.map((e) => [e.key, e.layout, e.bare])).toEqual([
       ['8:0:TD', '8:0:TD', false],
+      ['8:0:TD:bare', '8:0:TD', true],
       ['8:0:LR', '8:0:LR', false],
+      ['8:0:LR:bare', '8:0:LR', true],
       ['s0:TD:prov', 's0:TD', false],
       ['s0:TD:bare', 's0:TD', true],
       ['s0:LR:prov', 's0:LR', false],
@@ -184,7 +186,7 @@ describe('subgraphSources and renders', () => {
       ['s1:LR:prov', 's1:LR', false],
       ['s1:LR:bare', 's1:LR', true],
     ])
-    expect(list[4]!.source).toMatch(/^flowchart LR\n/)
+    expect(list[6]!.source).toMatch(/^flowchart LR\n/)
   })
 
   it('draws bare when asked, and by --no-hints otherwise', () => {
@@ -301,12 +303,12 @@ describe('runCorpus', () => {
     const made = await run('--update')
     expect(made.code).toBe(0)
     expect(made.lines[0]).toMatch(
-      /^16 renders scored\. .*lost \d+ in \d+; stacked /,
+      /^32 renders scored\. .*lost \d+ in \d+; stacked /,
     )
     const written = JSON.parse(readFileSync(baseline, 'utf8')) as Baseline
-    expect(Object.keys(written.scores)).toHaveLength(16)
+    expect(Object.keys(written.scores)).toHaveLength(32)
     const prints = Object.values(written.drawings)
-    expect(prints).toHaveLength(16)
+    expect(prints).toHaveLength(32)
     expect(prints.every((d) => /^[0-9a-f]{8}$/.test(d))).toBe(true)
     const again = await runCorpus(base, {
       start: async () => {
@@ -412,9 +414,9 @@ describe('runCorpus', () => {
         'scores1/3',
         'scores2/3',
       ])
-      // 6 flat renders, and 3 subgraph sources in two directions, each drawn twice.
+      // 3 flat and 3 subgraph sources in two directions, each drawn twice.
       expect(three.lines[0]).toContain('mermaid layouts: 12 written')
-      expect(three.lines[1]).toMatch(/^18 renders scored/)
+      expect(three.lines[1]).toMatch(/^24 renders scored/)
       for (const f of ['mermaid-layouts.json', 'baseline.json'])
         expect(file(join(own, 'three'), f)).toBe(file(join(own, 'one'), f))
     })

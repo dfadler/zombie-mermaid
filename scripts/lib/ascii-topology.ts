@@ -888,11 +888,15 @@ export function labelProblems(grid: GridRender): {
         corners.add(key(p.x, p.y))
     })
     for (const { a, b } of segsOf(e.pts)) {
-      const [dx, dy] = [Math.sign(b.x - a.x), Math.sign(b.y - a.y)]
-      for (let { x, y } = a; ; x += dx, y += dy) {
-        const at = key(x, y)
+      const [dx, dy] = [b.x - a.x, b.y - a.y]
+      // Counted, not "until it meets b": a slanted stroke would never meet it.
+      const steps = Math.max(Math.abs(dx), Math.abs(dy))
+      for (let k = 0; k <= steps; k++) {
+        const at = key(
+          a.x + Math.round((dx * k) / steps),
+          a.y + Math.round((dy * k) / steps),
+        )
         owners.set(at, (owners.get(at) ?? new Set()).add(i))
-        if (x === b.x && y === b.y) break
       }
     }
   })
@@ -939,6 +943,29 @@ export function lostText(
 }
 
 /**
+ * The sides a self-loop leaves its node by and comes back from, by the way its first
+ * and last legs run. Not by where they end: on a decision both ends are on slants,
+ * which belong to two sides each.
+ */
+export function hookSides(route: Cell[]): [AsciiFace, AsciiFace] | undefined {
+  const legs = segsOf(route)
+  const first = legs[0]
+  const last = legs.at(-1)
+  if (!first || !last) return undefined
+  const side = (from: Cell, to: Cell): AsciiFace => {
+    const [dx, dy] = [to.x - from.x, to.y - from.y]
+    return Math.abs(dx) >= Math.abs(dy)
+      ? dx < 0
+        ? 'L'
+        : 'R'
+      : dy < 0
+        ? 'T'
+        : 'B'
+  }
+  return [side(first.a, first.b), side(last.b, last.a)]
+}
+
+/**
  * The drawn edges against mermaid's own layout, read as hints (`buildHints` on
  * mermaid's boxes and routes, so a face and an order along it mean what they
  * mean for the provider): straight or bent, the face of each end, and the
@@ -962,7 +989,15 @@ export function compareReal(
     if (i < 0) continue
     used.add(i)
     const g = grid[i]!
-    if (h.from === h.to) continue
+    if (h.from === h.to) {
+      // A hook has no flow, so no shape or order; the side it hangs on is read.
+      const hook = routes[h.index] && hookSides(routes[h.index]!)
+      if (!hook) continue
+      c.realFaceEnds += 2
+      c.realFaceOk +=
+        Number(g.start.includes(hook[0])) + Number(g.end.includes(hook[1]))
+      continue
+    }
     const route = routes[h.index]
     if (route) {
       c.shapes++
