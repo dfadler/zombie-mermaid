@@ -1057,6 +1057,18 @@ describe('measures against mermaid itself (#3346, #3269)', () => {
     expect(await run(right)).toMatchObject({ realFaceEnds: 2, realFaceOk: 0 })
   })
 
+  it('counts a self-loop with no route of mermaid as unscored', async () => {
+    const none = (async () => ({ dir: 'TD', nodes: [], edges: [] })) as never
+    const c = await measureRealBends(
+      'flowchart TD\n  A --> A',
+      undefined as never,
+      'x',
+      [],
+      none,
+    )
+    expect(c.unscored).toBe(1)
+  })
+
   it('walks a slanted stroke under a label without running on', () => {
     const slant = edge('A', 'B', P([4, 22], [3, 24], [0, 24]))
     const other = edge('C', 'D', P([0, 23], [9, 23]))

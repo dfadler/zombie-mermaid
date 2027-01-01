@@ -259,11 +259,14 @@ const byLine = (entries: [string, unknown][]): string =>
   `{\n${entries.map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(',\n')}\n}\n`
 
 export const readBaseline = (file: string): Baseline => {
-  const rows = Object.entries(readJson<Record<string, [Score, string?]>>(file))
+  // A file of another shape reads as rows with no score, which the check refuses.
+  const rows = Object.entries(
+    readJson<Record<string, [Score, string?] | undefined>>(file),
+  )
   return {
-    scores: Object.fromEntries(rows.map(([k, [score]]) => [k, score])),
+    scores: Object.fromEntries(rows.map(([k, row]) => [k, row?.[0] as Score])),
     drawings: Object.fromEntries(
-      rows.flatMap(([k, [, drawing]]) => (drawing ? [[k, drawing]] : [])),
+      rows.flatMap(([k, row]) => (row?.[1] ? [[k, row[1]]] : [])),
     ),
   }
 }
@@ -527,7 +530,16 @@ export async function runCorpus(
     log(`${baselineFile} is missing: run with --update to create it`)
     return 2
   }
-  const verdicts = compareScores(readBaseline(baselineFile), now)
+  const base = readBaseline(baselineFile)
+  // A score of another length would be compared class against the wrong class.
+  const rows = Object.values(base.scores)
+  if (!rows.length || rows.some((r) => r?.length !== CLASSES.length)) {
+    log(
+      `${baselineFile} is of another score format: run with --update on the revision to compare with`,
+    )
+    return 2
+  }
+  const verdicts = compareScores(base, now)
   for (const l of verdicts.closer) log(`closer  ${l}`)
   for (const l of verdicts.unjudged) log(`no verdict ${l}`)
   for (const l of verdicts.traded) log(`TRADED  ${l}`)
