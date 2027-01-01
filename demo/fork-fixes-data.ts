@@ -1182,6 +1182,19 @@ export const allForkFixes: ForkFix[] = [
       'Before: the long label sits on one line in a wide box. After: it wraps onto four lines in a 136px box and the four regions form a 2 x 2 grid, as in mermaid 12.3.0.',
   },
   {
+    id: 'cjk-script-widths',
+    title: 'Chinese, Japanese and Korean labels measured too wide',
+    symptom:
+      'Every CJK character counted as the same, too wide, box, so edges between labels were longer than they should be, Korean most of all.',
+    source:
+      'flowchart LR\n  A[데이터베이스 서버] -->|확인 요청| B[사용자 인증 서비스]\n  B -->|いいえ| C[数据库服务器]',
+    fixCommit: '9363a1ca2',
+    pr: 3432,
+    render: 'svg',
+    lookFor:
+      'Before: a wider gap on each side of the edge labels. After: the label boxes fit their text, as in mermaid 12.3.0.',
+  },
+  {
     id: 'state-start-dot-composite-centre',
     title: 'State diagram: start dot off-centre from a composite',
     symptom:

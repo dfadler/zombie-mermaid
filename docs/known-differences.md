@@ -1658,7 +1658,8 @@ drawing size agree on every gallery sample.
 - **Line breaks.** Mermaid wraps in the browser with whatever `trebuchet ms`, `verdana`,
   `arial` resolves to on that machine; this library sums Trebuchet MS advances (measured
   on macOS), so a label within a few pixels of 150px can break differently on a machine
-  without Trebuchet. Characters outside printable ASCII are estimated (a full em for CJK).
+  without Trebuchet. CJK widths are macOS's fallback fonts, per script; other characters
+  outside printable ASCII are estimated.
 - **Title width.** The title (33.47px bold) is measured the same way; it only moves the
   drawing's edges when it is wider than the content.
 - **Font.** Text is drawn in the render's font (mermaid's own stack by default) inside Mermaid's
@@ -1800,8 +1801,8 @@ labels and dashes, box positions and the drawing size agree on every gallery sam
 - **Font and kerning.** Text is drawn in the render's font (mermaid's own stack by default) inside
   boxes sized for Trebuchet MS, as Mermaid sizes them. The kerning table was
   measured in Chromium on macOS; a machine without Trebuchet MS sizes boxes from
-  another face in Mermaid, which this library cannot follow. Characters outside
-  printable ASCII are estimated (a full em for CJK).
+  another face in Mermaid, which this library cannot follow. CJK widths are
+  macOS's fallback fonts, per script; other characters outside printable ASCII are estimated.
 - **Palette.** Box fills are the theme's node colours; Mermaid's default look has a
   purple border and `#ECECFF` fill, and its `neo` look a drop shadow.
 - **Styling order.** `classDef`, `class` and `style` resolve in the library's usual

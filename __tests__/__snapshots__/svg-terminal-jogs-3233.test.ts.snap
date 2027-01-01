@@ -111,10 +111,10 @@ exports[`SVG straightens the jog at an edge end (#3233) > diamond: snapshots SVG
   }
 </style>
 <defs>
-  <marker id="zm3bir2x-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
+  <marker id="zm13vvdx3-arrowhead" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
-  <marker id="zm3bir2x-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+  <marker id="zm13vvdx3-arrowhead-start" markerWidth="10.5" markerHeight="12.8" refX="9.5" refY="6.4" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
     <polygon points="0 0, 10.5 6.4, 0 12.8" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
   </marker>
 </defs>
@@ -122,25 +122,25 @@ exports[`SVG straightens the jog at an edge end (#3233) > diamond: snapshots SVG
   <rect x="40" y="40" width="244.5" height="279" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
   <text x="162.25" y="54" text-anchor="middle" font-size="12" font-weight="400" fill="var(--_text-sec)" dy="4.2">前端</text>
 </g>
-<path class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="请求" d="M 161.73 139 L 161.73 161.93 Q 161.73 169, 168.8 169 L 177.43 169 Q 184.5 169, 184.5 176.07 L 184.5 247" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm3bir2x-arrowhead)" />
-<path class="edge" data-from="B" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="확인" d="M 184.5 295 L 184.5 347.54 Q 184.5 349, 183.04 349 L 183.04 349 Q 181.58 349, 181.58 350.46 L 181.58 405.93 Q 181.58 413, 174.51 413 L 172.74 413 Q 165.67 413, 165.67 420.07 L 165.67 458.67" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm3bir2x-arrowhead)" />
-<path class="edge" data-from="C" data-to="D" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="はい" d="M 140 607 L 140 711" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm3bir2x-arrowhead)" />
-<path class="edge" data-from="C" data-to="A" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="いいえ" d="M 114.33 458.67 L 114.33 420.07 Q 114.33 413, 107.26 413 L 105.49 413 Q 98.42 413, 98.42 405.93 L 98.42 350.46 Q 98.42 349, 96.96 349 L 96.96 349 Q 95.5 349, 95.5 347.54 L 95.5 176.07 Q 95.5 169, 102.57 169 L 111.2 169 Q 118.27 169, 118.27 161.93 L 118.27 139" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm3bir2x-arrowhead)" />
+<path class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="请求" d="M 161.73 139 L 161.73 161.93 Q 161.73 169, 168.8 169 L 177.43 169 Q 184.5 169, 184.5 176.07 L 184.5 247" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm13vvdx3-arrowhead)" />
+<path class="edge" data-from="B" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="확인" d="M 184.5 295 L 184.5 347.54 Q 184.5 349, 183.04 349 L 183.04 349 Q 181.58 349, 181.58 350.46 L 181.58 405.93 Q 181.58 413, 174.51 413 L 172.74 413 Q 165.67 413, 165.67 420.07 L 165.67 458.67" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm13vvdx3-arrowhead)" />
+<path class="edge" data-from="C" data-to="D" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="はい" d="M 140 607 L 140 711" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm13vvdx3-arrowhead)" />
+<path class="edge" data-from="C" data-to="A" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="いいえ" d="M 114.33 458.67 L 114.33 420.07 Q 114.33 413, 107.26 413 L 105.49 413 Q 98.42 413, 98.42 405.93 L 98.42 350.46 Q 98.42 349, 96.96 349 L 96.96 349 Q 95.5 349, 95.5 347.54 L 95.5 176.07 Q 95.5 169, 102.57 169 L 111.2 169 Q 118.27 169, 118.27 161.93 L 118.27 139" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#zm13vvdx3-arrowhead)" />
 <g class="edge-label" data-from="A" data-to="B" data-label="请求">
-  <rect x="172.4" y="203.85" width="23.76" height="14.3" fill="var(--bg)" />
-  <text x="184.28" y="211" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">请求</text>
+  <rect x="173.1" y="203.85" width="22.44" height="14.3" fill="var(--bg)" />
+  <text x="184.32" y="211" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">请求</text>
 </g>
 <g class="edge-label" data-from="B" data-to="C" data-label="확인">
-  <rect x="169.48" y="373.85" width="23.76" height="14.3" fill="var(--bg)" />
-  <text x="181.36" y="381" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">확인</text>
+  <rect x="171.91" y="373.85" width="19.03" height="14.3" fill="var(--bg)" />
+  <text x="181.42" y="381" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">확인</text>
 </g>
 <g class="edge-label" data-from="C" data-to="D" data-label="はい">
-  <rect x="127.9" y="651.85" width="23.76" height="14.3" fill="var(--bg)" />
-  <text x="139.78" y="659" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">はい</text>
+  <rect x="129" y="651.85" width="22" height="14.3" fill="var(--bg)" />
+  <text x="140" y="659" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">はい</text>
 </g>
 <g class="edge-label" data-from="C" data-to="A" data-label="いいえ">
-  <rect x="80.52" y="373.85" width="35.64" height="14.3" fill="var(--bg)" />
-  <text x="98.34" y="381" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">いいえ</text>
+  <rect x="81.92" y="373.85" width="33" height="14.3" fill="var(--bg)" />
+  <text x="98.42" y="381" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.85">いいえ</text>
 </g>
 <g class="node" data-id="A" data-label="用户" data-shape="rectangle">
   <rect x="64" y="91" width="152" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
