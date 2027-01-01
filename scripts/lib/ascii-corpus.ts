@@ -1,18 +1,27 @@
 /**
  * The generated-corpus check for ASCII flowcharts: every source of the property
- * tests' generator, drawn with the layout provider and scored against
- * mermaid@12.3.0's own layout, one score per render, compared with a committed
- * baseline. A render is FARTHER from mermaid when it gets worse in a class and no
+ * tests' generator, drawn with the layout provider, and flowcharts with a subgraph
+ * (`subgraphSources`), drawn with it and without it, scored against
+ * mermaid@12.3.0's own layout, one score per render, compared with a baseline. A render is FARTHER from mermaid when it gets worse in a class and no
  * better in that class or a more severe one (`farther`).
  *
  * The gallery gate (`scripts/ascii-topology.ts`) sums over 106 samples; this one
  * keeps each render apart, because a fix that is right on its sample has moved
  * 20 to 70 generated renders at a time and left some of them worse.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { fork } from 'node:child_process'
+import { availableParallelism, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import fc from 'fast-check'
-import { flowchartArb } from './flowchart-arb.ts'
+import { flowchartArb, subgraphSources } from './flowchart-arb.ts'
 import {
   measureRealBends,
   type Counts,
@@ -116,6 +125,36 @@ export function corpus(
   )
 }
 
+export interface Render {
+  key: string
+  source: string
+  /** Key of its mermaid layout: a source drawn twice has one. */
+  layout: string
+  /** Drawn without the layout provider. */
+  bare: boolean
+}
+
+/** Every render of the check: the corpus, then the subgraph sources (`s<n>:<dir>:prov|bare`). */
+export function renders(
+  seeds: number[],
+  runs: number,
+  subgraphs: number,
+): Render[] {
+  return [
+    ...corpus(seeds, runs).map((e) => ({ ...e, layout: e.key, bare: false })),
+    ...subgraphSources(subgraphs).flatMap((src, i) =>
+      DIRS.flatMap((dir) =>
+        [false, true].map((bare) => ({
+          key: `s${i}:${dir}:${bare ? 'bare' : 'prov'}`,
+          source: src.replace(/^flowchart \w+/, `flowchart ${dir}`),
+          layout: `s${i}:${dir}`,
+          bare,
+        })),
+      ),
+    ),
+  ]
+}
+
 const round = (n: number): number => Math.round(n * 10) / 10
 
 /** A layout as cached: what the measures read, to a tenth of a pixel. */
@@ -149,19 +188,87 @@ export const slim = (l: Layout): Layout => ({
 const readJson = <T>(file: string): T =>
   JSON.parse(readFileSync(file, 'utf8')) as T
 
+interface Deps {
+  /** Test seams: the real session and its layouts, a worker, and where lines go. */
+  start?: typeof startRealMermaid
+  oracle?: typeof oracleLayout
+  /** Runs this CLI again with `args`; resolves to its exit code. */
+  worker?: (args: string[]) => Promise<number>
+  log?: (line: string) => void
+}
+
+interface Part {
+  layouts: Record<string, Layout>
+  scores: Record<string, Score>
+  failed: string[]
+}
+
+const forkSelf = (args: string[]): Promise<number> =>
+  new Promise((resolve, reject) => {
+    // `fork` passes on this process's loader flags, so the worker runs TypeScript too.
+    fork(process.argv[1]!, args)
+      .on('error', reject)
+      .on('exit', (code) => resolve(code ?? 1))
+  })
+
+/** mermaid's layout of each of `list`, one browser for all of them. */
+async function readLayouts(
+  list: Render[],
+  deps: Deps,
+): Promise<Part['layouts']> {
+  const session = await (deps.start ?? startRealMermaid)()
+  const out: Part['layouts'] = {}
+  for (const [i, e] of list.entries())
+    out[e.layout] = slim(
+      await (deps.oracle ?? oracleLayout)(session, e.source, `c${i}`),
+    )
+  await session.close()
+  return out
+}
+
+async function scoreRenders(
+  list: Render[],
+  layouts: Part['layouts'],
+): Promise<Pick<Part, 'scores' | 'failed'>> {
+  const out: Pick<Part, 'scores' | 'failed'> = { scores: {}, failed: [] }
+  for (const e of list) {
+    const layout = layouts[e.layout]
+    if (!layout) {
+      out.failed.push(
+        `${e.key}: no cached mermaid layout (run --refresh-mermaid)`,
+      )
+      continue
+    }
+    try {
+      out.scores[e.key] = scoreOf(
+        // No browser: the cached layout stands in for the session's.
+        await measureRealBends(
+          e.source,
+          undefined as never,
+          e.key,
+          [],
+          async () => layout,
+          e.bare,
+        ),
+      )
+    } catch (err) {
+      out.failed.push(`${e.key}: ${String(err).slice(0, 100)}`)
+    }
+  }
+  return out
+}
+
 /**
  * The CLI of `scripts/ascii-corpus.ts`; returns the exit code. 0: no render is
  * farther. 1: a render is farther, unmatched or could not be scored. 2: the
- * cache or the baseline is missing.
+ * cache or the baseline is missing, or a worker failed.
+ *
+ * With `--jobs` above 1 the list is dealt out to that many processes, each of
+ * which runs this with `--part <layouts|scores> --shard <i>/<n> --out <file>`.
  */
 export async function runCorpus(
   argv: string[],
-  /** Test seams: the real session and its layouts, and where lines go. */
-  deps: {
-    start?: typeof startRealMermaid
-    oracle?: typeof oracleLayout
-    log?: (line: string) => void
-  } = {},
+  deps: Deps = {},
 ): Promise<number> {
   const log = deps.log ?? console.log
   const arg = (name: string, fallback: string): string => {
@@ -170,51 +277,93 @@ export async function runCorpus(
   }
   const [lo, hi] = arg('--seeds', '1-60').split('-').map(Number)
   const seeds = Array.from({ length: hi! - lo! + 1 }, (_, i) => lo! + i)
-  const list = corpus(seeds, Number(arg('--runs', '30')))
+  const list = renders(
+    seeds,
+    Number(arg('--runs', '30')),
+    Number(arg('--subgraphs', '700')),
+  )
+  // A subgraph source is drawn twice and laid out once.
+  const sources = [...new Map(list.map((e) => [e.layout, e])).values()]
   const dir = arg('--dir', 'scripts/corpus')
   const layoutsFile = join(dir, 'mermaid-layouts.json')
   const baselineFile = join(dir, 'baseline.json')
-  mkdirSync(dir, { recursive: true })
+  const cached = (): Part['layouts'] => readJson<Part['layouts']>(layoutsFile)
 
-  if (argv.includes('--refresh-mermaid')) {
-    const session = await (deps.start ?? startRealMermaid)()
-    const fresh: Record<string, Layout> = {}
-    for (const [i, e] of list.entries())
-      fresh[e.key] = slim(
-        await (deps.oracle ?? oracleLayout)(session, e.source, `c${i}`),
-      )
-    await session.close()
-    writeFileSync(layoutsFile, JSON.stringify(fresh))
-    log(`mermaid layouts: ${list.length} written to ${layoutsFile}`)
+  const part = arg('--part', '')
+  if (part) {
+    const [i, n] = arg('--shard', '0/1').split('/').map(Number)
+    const mine = <T>(l: T[]): T[] => l.filter((_, k) => k % n! === i)
+    writeFileSync(
+      arg('--out', ''),
+      JSON.stringify(
+        part === 'layouts'
+          ? { layouts: await readLayouts(mine(sources), deps) }
+          : await scoreRenders(mine(list), cached()),
+      ),
+    )
+    return 0
   }
-  if (!existsSync(layoutsFile)) {
-    log(`${layoutsFile} is missing: run with --refresh-mermaid first`)
-    return 2
-  }
-  const layouts = readJson<Record<string, Layout>>(layoutsFile)
-  const scores: Record<string, Score> = {}
-  const failed: string[] = []
-  for (const e of list) {
-    const layout = layouts[e.key]
-    if (!layout) {
-      failed.push(`${e.key}: no cached mermaid layout (run --refresh-mermaid)`)
-      continue
-    }
+
+  const jobs = Number(
+    arg('--jobs', `${Math.min(4, Math.ceil(availableParallelism() / 2))}`),
+  )
+  const inWorkers = async (name: string): Promise<Part> => {
+    const tmp = mkdtempSync(join(tmpdir(), 'ascii-corpus-'))
     try {
-      scores[e.key] = scoreOf(
-        // No browser: the cached layout stands in for the session's.
-        await measureRealBends(
-          e.source,
-          undefined as never,
-          e.key,
-          [],
-          async () => layout,
+      const files = Array.from({ length: jobs }, (_, i) =>
+        join(tmp, `${i}.json`),
+      )
+      const codes = await Promise.all(
+        files.map((out, i) =>
+          (deps.worker ?? forkSelf)([
+            ...argv,
+            ...['--part', name, '--shard', `${i}/${jobs}`, '--out', out],
+          ]),
         ),
       )
-    } catch (err) {
-      failed.push(`${e.key}: ${String(err).slice(0, 100)}`)
+      if (codes.some((c) => c !== 0))
+        throw new Error(`a ${name} worker failed (exit ${codes.join(', ')})`)
+      const parts = files.map((f) => readJson<Partial<Part>>(f))
+      return {
+        layouts: Object.assign({}, ...parts.map((p) => p.layouts)),
+        scores: Object.assign({}, ...parts.map((p) => p.scores)),
+        failed: parts.flatMap((p) => p.failed ?? []),
+      }
+    } finally {
+      rmSync(tmp, { recursive: true, force: true })
     }
   }
+  // Workers finish in any order of keys: written in the list's order, a diff shows only what changed.
+  const inOrder = <T>(keys: string[], from: Record<string, T>) =>
+    Object.fromEntries(keys.filter((k) => from[k]).map((k) => [k, from[k]!]))
+
+  mkdirSync(dir, { recursive: true })
+  let result: Pick<Part, 'scores' | 'failed'>
+  try {
+    if (argv.includes('--refresh-mermaid')) {
+      const fresh =
+        jobs > 1
+          ? (await inWorkers('layouts')).layouts
+          : await readLayouts(sources, deps)
+      const keys = sources.map((e) => e.layout)
+      writeFileSync(layoutsFile, JSON.stringify(inOrder(keys, fresh)))
+      log(`mermaid layouts: ${keys.length} written to ${layoutsFile}`)
+    }
+    if (!existsSync(layoutsFile)) {
+      log(`${layoutsFile} is missing: run with --refresh-mermaid first`)
+      return 2
+    }
+    result =
+      jobs > 1 ? await inWorkers('scores') : await scoreRenders(list, cached())
+  } catch (err) {
+    log(String(err))
+    return 2
+  }
+  const { failed } = result
+  const scores = inOrder(
+    list.map((e) => e.key),
+    result.scores,
+  )
   const all = Object.values(scores)
   const totals = CLASSES.map(
     (name, i) =>

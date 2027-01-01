@@ -1,12 +1,13 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import {
   CLASSES,
   compareScores,
   corpus,
   farther,
+  renders,
   runCorpus,
   scoreOf,
   slim,
@@ -15,7 +16,9 @@ import {
   emptyCounts,
   emptyRealCounts,
   measureRealBends,
+  readGrid,
 } from '../scripts/lib/ascii-topology.ts'
+import { subgraphSources } from '../scripts/lib/flowchart-arb.ts'
 
 // Classes in order: lost, stacked, crossings, faces, ports, shape, side, labels.
 const score = (o: Partial<Record<(typeof CLASSES)[number], number>> = {}) =>
@@ -116,6 +119,66 @@ describe('corpus', () => {
   })
 })
 
+describe('subgraphSources and renders', () => {
+  it('gives the same sources every time, each with a frame and its edges', () => {
+    const a = subgraphSources(120)
+    expect(subgraphSources(120)).toEqual(a)
+    expect(subgraphSources(5)).toEqual(a.slice(0, 5))
+    for (const s of a)
+      expect(s).toMatch(/^flowchart TD\n {2}subgraph S\n {4}a\n/)
+    const edges = a.flatMap((s) => s.match(/^ {2}\w+ -->.*$/gm) ?? [])
+    expect(edges.some((e) => e.startsWith('  S -->'))).toBe(true)
+    expect(edges.some((e) => e.endsWith(' S'))).toBe(true)
+    expect(edges.some((e) => e.includes('<br/>'))).toBe(true)
+    expect(edges.some((e) => /^ {2}(\w+) -->(\|.*\|)? \1$/.test(e))).toBe(false)
+  })
+
+  it('keeps the sources that first showed a real defect at their numbers', () => {
+    // PR 3423 lost a label on 109 (LR), PR 3426 an arrowhead on 616 (TD, bare).
+    const list = renders([], 0, 617)
+    const of = (key: string) => list.find((e) => e.key === key)!
+    const edges = (key: string) =>
+      of(key)
+        .source.split('\n')
+        .filter((l) => /^ {2}\w+ -->/.test(l))
+    expect(edges('s109:LR:prov')).toEqual([
+      '  S -->|longer one0| E',
+      '  D -->|longer one1| C',
+      '  C -->|x2| D',
+      '  S --> D',
+    ])
+    expect(edges('s616:TD:bare')).toEqual([
+      '  S -->|x0| C',
+      '  a -->|lab1| C',
+      '  a --> C',
+      '  S --> C',
+    ])
+  })
+
+  it('draws a subgraph source with and without the provider, against one layout', () => {
+    const list = renders([8], 1, 2)
+    expect(list.map((e) => [e.key, e.layout, e.bare])).toEqual([
+      ['8:0:TD', '8:0:TD', false],
+      ['8:0:LR', '8:0:LR', false],
+      ['s0:TD:prov', 's0:TD', false],
+      ['s0:TD:bare', 's0:TD', true],
+      ['s0:LR:prov', 's0:LR', false],
+      ['s0:LR:bare', 's0:LR', true],
+      ['s1:TD:prov', 's1:TD', false],
+      ['s1:TD:bare', 's1:TD', true],
+      ['s1:LR:prov', 's1:LR', false],
+      ['s1:LR:bare', 's1:LR', true],
+    ])
+    expect(list[4]!.source).toMatch(/^flowchart LR\n/)
+  })
+
+  it('draws bare when asked, and by --no-hints otherwise', () => {
+    const src = renders([], 0, 110).at(-1)!.source
+    expect(readGrid(src, true).text).not.toBe(readGrid(src).text)
+    expect(readGrid(src, false).text).toBe(readGrid(src).text)
+  })
+})
+
 describe('slim', () => {
   const layout = {
     dir: 'TD',
@@ -179,7 +242,18 @@ describe('slim', () => {
 describe('runCorpus', () => {
   const dir = mkdtempSync(join(tmpdir(), 'corpus-'))
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
-  const base = ['--dir', dir, '--seeds', '8-8', '--runs', '8']
+  const base = [
+    '--dir',
+    dir,
+    '--jobs',
+    '1',
+    '--seeds',
+    '8-8',
+    '--runs',
+    '8',
+    '--subgraphs',
+    '0',
+  ]
   const run = async (...flags: string[]) => {
     const lines: string[] = []
     const code = await runCorpus([...base, ...flags], {
@@ -279,5 +353,96 @@ describe('runCorpus', () => {
       unscored.lines.some((l) => l.startsWith('NOT SCORED 8:2:TD: ')),
     ).toBe(true)
     expect((await run('--update')).code).toBe(1)
+  })
+
+  describe('with workers', () => {
+    const own = mkdtempSync(join(tmpdir(), 'corpus-jobs-'))
+    afterAll(() => rmSync(own, { recursive: true, force: true }))
+    const flags = ['--seeds', '8-8', '--runs', '3', '--subgraphs', '3']
+    const file = (d: string, f: string) => readFileSync(join(d, f), 'utf8')
+    const deps = {
+      start: async () => ({ close: async () => {} }) as never,
+      oracle: (async () => ({ dir: 'TD', nodes: [], edges: [] })) as never,
+    }
+    const call = async (d: string, args: string[], over: object = {}) => {
+      const lines: string[] = []
+      const shards: string[] = []
+      const code = await runCorpus(['--dir', join(own, d), ...flags, ...args], {
+        ...deps,
+        log: (l) => lines.push(l),
+        worker: (a) => {
+          shards.push(
+            a[a.indexOf('--part') + 1]! + a[a.indexOf('--shard') + 1]!,
+          )
+          return runCorpus(a, { ...deps, log: () => {} })
+        },
+        ...over,
+      })
+      return { code, lines, shards }
+    }
+
+    it('writes the same files as one process, whatever the number of jobs', async () => {
+      const args = ['--refresh-mermaid', '--update']
+      const one = await call('one', ['--jobs', '1', ...args])
+      const three = await call('three', ['--jobs', '3', ...args])
+      expect([one.code, three.code]).toEqual([0, 0])
+      expect(one.shards).toEqual([])
+      expect(three.shards).toEqual([
+        'layouts0/3',
+        'layouts1/3',
+        'layouts2/3',
+        'scores0/3',
+        'scores1/3',
+        'scores2/3',
+      ])
+      // 6 flat renders, and 3 subgraph sources in two directions, each drawn twice.
+      expect(three.lines[0]).toContain('mermaid layouts: 12 written')
+      expect(three.lines[1]).toMatch(/^18 renders scored/)
+      for (const f of ['mermaid-layouts.json', 'baseline.json'])
+        expect(file(join(own, 'three'), f)).toBe(file(join(own, 'one'), f))
+    })
+
+    it('reports what a worker could not score, and stops with 2 when one fails', async () => {
+      await call('bad', ['--jobs', '2', '--refresh-mermaid', '--update'])
+      const layouts = join(own, 'bad', 'mermaid-layouts.json')
+      const l = JSON.parse(readFileSync(layouts, 'utf8')) as Record<
+        string,
+        object
+      >
+      delete l['s1:LR']
+      writeFileSync(layouts, JSON.stringify(l))
+      const missing = await call('bad', ['--jobs', '2'])
+      expect(missing.code).toBe(1)
+      expect(
+        missing.lines.filter((x) => x.startsWith('NOT SCORED')).sort(),
+      ).toEqual([
+        'NOT SCORED s1:LR:bare: no cached mermaid layout (run --refresh-mermaid)',
+        'NOT SCORED s1:LR:prov: no cached mermaid layout (run --refresh-mermaid)',
+      ])
+      const failed = await call('bad', ['--jobs', '2'], {
+        worker: async () => 1,
+      })
+      expect(failed.code).toBe(2)
+      expect(failed.lines).toEqual([
+        'Error: a scores worker failed (exit 1, 1)',
+      ])
+    })
+
+    it('starts real workers that run the CLI itself', async () => {
+      const cli = process.argv[1]!
+      process.argv[1] = resolve('scripts/ascii-corpus.ts')
+      const exec = process.execArgv
+      process.execArgv = ['--import', 'tsx']
+      try {
+        const real = await call('one', ['--jobs', '2'], { worker: undefined })
+        expect(real.lines.at(-1)).toBe(
+          'closer 0, farther 0, unmatched 0, not scored 0',
+        )
+        expect(real.code).toBe(0)
+      } finally {
+        process.argv[1] = cli
+        process.execArgv = exec
+      }
+    }, 60_000)
   })
 })

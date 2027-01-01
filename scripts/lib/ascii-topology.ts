@@ -346,6 +346,8 @@ function frameEnds(
 /** Draws the sample and reads node spots and edge-end faces off the grid. */
 export function readGrid(
   source: string,
+  /** Draw without the layout provider, as the bare package does. */
+  bare = process.argv.includes('--no-hints'),
 ): GridRender & { direction: string; arrowGlyphs: number; text: string } {
   const parsed = parseMermaid(source)
   const dir = parsed.direction
@@ -408,9 +410,7 @@ export function readGrid(
       .filter((r) => !inNode(r))
       .map(({ x0, y0, x1, y1 }) => ({ x0, y0, x1, y1 }))
   }
-  registerAsciiLayout(
-    process.argv.includes('--no-hints') ? undefined : asciiLayoutProvider,
-  )
+  registerAsciiLayout(bare ? undefined : asciiLayoutProvider)
   const text = renderGraphAscii(
     parsed,
     {
@@ -994,8 +994,10 @@ export async function measureRealBends(
   misses: string[] = [],
   /** Test seam: where the real routes come from. */
   oracle: typeof oracleLayout = oracleLayout,
+  /** As `readGrid`'s. */
+  bare?: boolean,
 ): Promise<Counts & RealCounts & { unscored: number }> {
-  const grid = readGrid(source)
+  const grid = readGrid(source, bare)
   const { edges, direction } = grid
   const parsed = parseMermaid(source)
   const hints = asciiLayoutProvider.graph!(parsed)!
