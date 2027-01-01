@@ -9,10 +9,12 @@ import {
   compareScores,
   corpus,
   farther,
+  readBaseline,
   renders,
   runCorpus,
   scoreOf,
   slim,
+  writeBaseline,
 } from '../scripts/lib/ascii-corpus.ts'
 import {
   emptyCounts,
@@ -357,11 +359,11 @@ describe('runCorpus', { timeout: 60_000 }, () => {
       writeFileSync(files[f], JSON.stringify(now))
     }
     /** Edits the baseline's scores. Without fingerprints every render counts as redrawn. */
-    const rescore = (by: (scores: Baseline['scores']) => void) =>
-      change<Baseline>('baseline', (b) => {
-        by(b.scores)
-        b.drawings = {}
-      })
+    const rescore = (by: (scores: Baseline['scores']) => void) => {
+      const b = readBaseline(files.baseline)
+      by(b.scores)
+      writeBaseline(files.baseline, { scores: b.scores, drawings: {} })
+    }
     return { files, read, run, change, rescore }
   }
   const made = async () => {
@@ -383,7 +385,10 @@ describe('runCorpus', { timeout: 60_000 }, () => {
 
   it('writes a baseline, then passes against it with no browser', async () => {
     const c = await made()
-    const written = JSON.parse(c.read('baseline')) as Baseline
+    const written = readBaseline(c.files.baseline)
+    // One line per render, so a diff of the file names each one that changed.
+    expect(c.read('baseline').split('\n')).toHaveLength(31)
+    expect(c.read('layouts').split('\n')).toHaveLength(18)
     expect(Object.keys(written.scores)).toHaveLength(28)
     const prints = Object.values(written.drawings)
     expect(prints).toHaveLength(28)
@@ -399,21 +404,25 @@ describe('runCorpus', { timeout: 60_000 }, () => {
     )
   })
 
-  it('passes when a render is only closer, and offers --update', async () => {
+  it('fails as out of date, not as farther, when a render is only closer', async () => {
     const c = await made()
     // The baseline says this render had one more stacked run.
     c.rescore((s) => {
       s['8:0:TD']![STACKED]! += 1
     })
     const { code, lines } = await c.run()
-    expect(code).toBe(0)
+    expect(code).toBe(3)
     expect(
       lines.some((l) => /^closer {2}8:0:TD: stacked \d+->\d+$/.test(l)),
     ).toBe(true)
-    expect(lines.at(-1)).toContain(
+    expect(lines.at(-2)).toContain(
       'closer 1, traded for a crossing 0, farther 0',
     )
-    expect(lines.at(-1)).toContain('--update')
+    expect(lines.at(-1)).toContain('The baseline is out of date')
+    expect(lines.at(-1)).toContain('pnpm run corpus:check --update')
+    // Recorded, it passes, and going back to the worse score is now farther.
+    await c.run(['--update'])
+    expect((await c.run()).code).toBe(0)
   })
 
   it('fails with the render named when one is farther', async () => {
@@ -427,7 +436,50 @@ describe('runCorpus', { timeout: 60_000 }, () => {
     expect(
       lines.some((l) => /^FARTHER 8:2:TD: stacked -?\d+->\d+/.test(l)),
     ).toBe(true)
-    expect(lines.at(-1)).not.toContain('--update')
+    expect(lines.at(-1)).toContain('1 render(s) are farther')
+    expect(lines.at(-1)).toContain('corpus:check --show <key>')
+    expect(lines.at(-1)).toContain('corpus:check --update, and commit')
+  })
+
+  it('stops with 2 when the cached layouts are of another mermaid', async () => {
+    const c = await made()
+    const { code, lines } = await c.run([], { mermaid: '0.0.0' })
+    expect(code).toBe(2)
+    expect(lines.at(-1)).toContain('the repository pins 0.0.0')
+    expect(lines.at(-1)).toContain('--refresh-mermaid --update')
+  })
+
+  it('does not score a layout cached for another source', async () => {
+    const c = await made()
+    c.change<Record<string, { src: string }>>('layouts', (l) => {
+      l['8:0:TD']!.src = 'another'
+    })
+    const { code, lines } = await c.run()
+    expect(code).toBe(1)
+    expect(lines).toContain(
+      'NOT SCORED 8:0:TD: the cached mermaid layout is of another source (run --refresh-mermaid)',
+    )
+  })
+
+  it('draws a named render with mermaid’s routes and its score, and rejects an unknown one', async () => {
+    const c = await made()
+    const { code, lines } = await c.run(['--show', '8:0:TD,s0:LR:bare'])
+    expect(code).toBe(0)
+    const out = lines.join('\n')
+    expect(out).toContain('## 8:0:TD\n')
+    expect(out).toContain('## s0:LR:bare (drawn without the layout provider)')
+    expect(out).toContain('flowchart TD')
+    expect(out).toContain('mermaid routes (px, y down):')
+    expect(out).toMatch(/ {2}\S+ -> \S+: \(0,0\) \(0,90\)/)
+    expect(out).toMatch(/misses now: {6}lost \d+, hidden/)
+    expect(out).toMatch(/misses baseline: lost \d+/)
+    const unknown = await c.run(['--show', 'nope'])
+    expect(unknown.code).toBe(2)
+    expect(unknown.lines.at(-1)).toBe('nope: no such render')
+    // Without a baseline there is nothing to compare with.
+    rmSync(c.files.baseline)
+    const alone = await c.run(['--show', '8:0:TD'])
+    expect(alone.lines.at(-1)).toBe('misses baseline: none')
   })
 
   it('fails on a render the baseline does not have', async () => {

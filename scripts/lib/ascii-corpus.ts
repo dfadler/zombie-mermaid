@@ -25,6 +25,7 @@ import fc from 'fast-check'
 import { flowchartArb, subgraphSources } from './flowchart-arb.ts'
 import {
   measureRealBends,
+  readGrid,
   type Counts,
   type RealCounts,
 } from './ascii-topology.ts'
@@ -247,7 +248,46 @@ export const slim = (l: Layout): Layout => ({
 const readJson = <T>(file: string): T =>
   JSON.parse(readFileSync(file, 'utf8')) as T
 
+/** A layout as the cache holds it: with a fingerprint of the source it is of. */
+type Cached = Layout & { src?: string }
+
+const short = (text: string): string =>
+  createHash('sha256').update(text).digest('hex').slice(0, 8)
+
+/** One entry per line, so a diff of the file names each render that changed. */
+const byLine = (entries: [string, unknown][]): string =>
+  `{\n${entries.map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(',\n')}\n}\n`
+
+export const readBaseline = (file: string): Baseline => {
+  const rows = Object.entries(readJson<Record<string, [Score, string?]>>(file))
+  return {
+    scores: Object.fromEntries(rows.map(([k, [score]]) => [k, score])),
+    drawings: Object.fromEntries(
+      rows.flatMap(([k, [, drawing]]) => (drawing ? [[k, drawing]] : [])),
+    ),
+  }
+}
+
+export const writeBaseline = (file: string, b: Baseline): void =>
+  writeFileSync(
+    file,
+    byLine(
+      Object.entries(b.scores).map(([k, score]) => [k, [score, b.drawings[k]]]),
+    ),
+  )
+
+/** The mermaid version the repository pins, which the cached layouts have to be of. */
+const pinnedMermaid = (): string => {
+  const pkg = readJson<Record<string, Record<string, string> | undefined>>(
+    new URL('../../package.json', import.meta.url).pathname,
+  )
+  return (pkg['devDependencies']?.['mermaid'] ??
+    pkg['dependencies']?.['mermaid'])!
+}
+
 interface Deps {
+  /** The mermaid version to expect, when not the repository's. */
+  mermaid?: string
   /** Test seams: the real session and its layouts, a worker, and where lines go. */
   start?: typeof startRealMermaid
   oracle?: typeof oracleLayout
@@ -257,7 +297,7 @@ interface Deps {
 }
 
 interface Part {
-  layouts: Record<string, Layout>
+  layouts: Record<string, Cached>
   scores: Record<string, Score>
   drawings: Record<string, string>
   failed: string[]
@@ -279,9 +319,10 @@ async function readLayouts(
   const session = await (deps.start ?? startRealMermaid)()
   const out: Part['layouts'] = {}
   for (const [i, e] of list.entries())
-    out[e.layout] = slim(
-      await (deps.oracle ?? oracleLayout)(session, e.source, `c${i}`),
-    )
+    out[e.layout] = {
+      ...slim(await (deps.oracle ?? oracleLayout)(session, e.source, `c${i}`)),
+      src: short(e.source),
+    }
   await session.close()
   return out
 }
@@ -303,6 +344,13 @@ async function scoreRenders(
       )
       continue
     }
+    if (layout.src !== short(e.source)) {
+      // The generator or its library changed: the key now names another graph.
+      out.failed.push(
+        `${e.key}: the cached mermaid layout is of another source (run --refresh-mermaid)`,
+      )
+      continue
+    }
     try {
       // No browser: the cached layout stands in for the session's.
       const c = await measureRealBends(
@@ -320,10 +368,7 @@ async function scoreRenders(
         continue
       }
       out.scores[e.key] = scoreOf(c)
-      out.drawings[e.key] = createHash('sha256')
-        .update(c.text)
-        .digest('hex')
-        .slice(0, 8)
+      out.drawings[e.key] = short(c.text)
     } catch (err) {
       out.failed.push(`${e.key}: ${String(err).slice(0, 100)}`)
     }
@@ -332,9 +377,14 @@ async function scoreRenders(
 }
 
 /**
- * The CLI of `scripts/ascii-corpus.ts`; returns the exit code. 0: no render is
- * farther. 1: a render is farther, unmatched or could not be scored. 2: the
- * cache or the baseline is missing, or a worker failed.
+ * The CLI of `scripts/ascii-corpus.ts`; returns the exit code. 0: every render
+ * scores as the baseline says (or moved only in a class its verdict leaves out).
+ * 1: a render is farther, unmatched or could not be scored. 2: the cache or the
+ * baseline is missing or of another mermaid, or a worker failed. 3: nothing is
+ * farther but the baseline is out of date: a render is closer than it records,
+ * and would slip back unnoticed until `--update` records it.
+ *
+ * `--show <key>[,<key>]` draws renders beside mermaid's routes and scores them.
  *
  * With `--jobs` above 1 the list is dealt out to that many processes, each of
  * which runs this with `--part <layouts|scores> --shard <i>/<n> --out <file>`.
@@ -360,6 +410,7 @@ export async function runCorpus(
   const dir = arg('--dir', 'scripts/corpus')
   const layoutsFile = join(dir, 'mermaid-layouts.json')
   const baselineFile = join(dir, 'baseline.json')
+  const pin = deps.mermaid ?? pinnedMermaid()
   const cached = (): Part['layouts'] => readJson<Part['layouts']>(layoutsFile)
 
   const part = arg('--part', '')
@@ -420,13 +471,26 @@ export async function runCorpus(
           ? (await inWorkers('layouts')).layouts
           : await readLayouts(sources, deps)
       const keys = sources.map((e) => e.layout)
-      writeFileSync(layoutsFile, JSON.stringify(inOrder(keys, fresh)))
+      writeFileSync(
+        layoutsFile,
+        byLine([['_mermaid', pin], ...Object.entries(inOrder(keys, fresh))]),
+      )
       log(`mermaid layouts: ${keys.length} written to ${layoutsFile}`)
     }
     if (!existsSync(layoutsFile)) {
       log(`${layoutsFile} is missing: run with --refresh-mermaid first`)
       return 2
     }
+    const of = readJson<{ _mermaid?: string }>(layoutsFile)._mermaid
+    if (of !== pin) {
+      log(
+        `${layoutsFile} is of mermaid ${of}, the repository pins ${pin}: run with --refresh-mermaid --update`,
+      )
+      return 2
+    }
+    const shown = arg('--show', '')
+    if (shown)
+      return await show(shown.split(','), list, cached(), baselineFile, log)
     result =
       jobs > 1 ? await inWorkers('scores') : await scoreRenders(list, cached())
   } catch (err) {
@@ -455,7 +519,7 @@ export async function runCorpus(
       log('baseline not written: every render has to be scored')
       return 1
     }
-    writeFileSync(baselineFile, `${JSON.stringify(now)}\n`)
+    writeBaseline(baselineFile, now)
     log(`baseline written to ${baselineFile}`)
     return 0
   }
@@ -463,20 +527,64 @@ export async function runCorpus(
     log(`${baselineFile} is missing: run with --update to create it`)
     return 2
   }
-  const verdicts = compareScores(readJson<Baseline>(baselineFile), now)
+  const verdicts = compareScores(readBaseline(baselineFile), now)
   for (const l of verdicts.closer) log(`closer  ${l}`)
   for (const l of verdicts.unjudged) log(`no verdict ${l}`)
   for (const l of verdicts.traded) log(`TRADED  ${l}`)
   for (const l of verdicts.farther) log(`FARTHER ${l}`)
   for (const k of verdicts.unmatched) log(`UNMATCHED ${k}`)
+  const stale = verdicts.closer.length + verdicts.traded.length
   log(
-    `closer ${verdicts.closer.length}, traded for a crossing ${verdicts.traded.length}, farther ${verdicts.farther.length}, same drawing rescored ${verdicts.unseen.length}, unmatched ${verdicts.unmatched.length}, not scored ${failed.length}` +
-      (verdicts.closer.length + verdicts.traded.length &&
-      !verdicts.farther.length
-        ? ' (run with --update to record the closer renders)'
-        : ''),
+    `closer ${verdicts.closer.length}, traded for a crossing ${verdicts.traded.length}, farther ${verdicts.farther.length}, same drawing rescored ${verdicts.unseen.length}, unmatched ${verdicts.unmatched.length}, not scored ${failed.length}`,
   )
+  const record = `pnpm run corpus:check --update, and commit ${baselineFile}: its diff names each render`
+  if (verdicts.farther.length) {
+    log(
+      `\n${verdicts.farther.length} render(s) are farther from mermaid; each line above names one and what got worse.\n` +
+        `  See it drawn:  pnpm run corpus:check --show <key>   (run it on main too, to compare)\n` +
+        `  If it is meant to be so:  ${record}.`,
+    )
+  } else if (stale && !failed.length && !verdicts.unmatched.length) {
+    log(
+      `\nThe baseline is out of date: ${stale} render(s) are closer than it records, and could slip back unnoticed.\n` +
+        `  Record them:  ${record}.`,
+    )
+    return 3
+  }
   return verdicts.farther.length || verdicts.unmatched.length || failed.length
     ? 1
     : 0
+}
+
+/** `--show`: each named render, mermaid's routes for it, and its score. */
+async function show(
+  keys: string[],
+  list: Render[],
+  layouts: Part['layouts'],
+  baselineFile: string,
+  log: (line: string) => void,
+): Promise<number> {
+  const base = existsSync(baselineFile) ? readBaseline(baselineFile).scores : {}
+  const named = (s?: Score): string =>
+    s ? CLASSES.map((c, i) => `${c} ${s[i]}`).join(', ') : 'none'
+  for (const key of keys) {
+    const e = list.find((o) => o.key === key)
+    if (!e) {
+      log(`${key}: no such render`)
+      return 2
+    }
+    const layout = layouts[e.layout]
+    log(`\n## ${key}${e.bare ? ' (drawn without the layout provider)' : ''}`)
+    log(e.source)
+    log(readGrid(e.source, e.bare).text)
+    log('mermaid routes (px, y down):')
+    for (const r of layout?.edges ?? [])
+      log(
+        `  ${r.from} -> ${r.to}: ${r.pts.map((p) => `(${p.join(',')})`).join(' ')}`,
+      )
+    const now = (await scoreRenders([e], layouts)).scores[key]
+    log(`misses now:      ${named(now)}`)
+    log(`misses baseline: ${named(base[key])}`)
+  }
+  return 0
 }

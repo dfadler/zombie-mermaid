@@ -18,6 +18,7 @@
     "packages/svg-renderer/THIRD_PARTY_NOTICES.md",
     "packages/ascii-renderer/THIRD_PARTY_NOTICES.md",
     "etc/api/",
-    "samples/"
+    "samples/",
+    "scripts/corpus/"
   ]
 }

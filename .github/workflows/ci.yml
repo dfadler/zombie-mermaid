@@ -276,18 +276,42 @@ jobs:
       - name: Format check
         run: pnpm run format:check
 
+  # Every generated ASCII flowchart against mermaid, render by render
+  # (scripts/lib/ascii-corpus.ts). Reads the committed layouts and baseline in
+  # scripts/corpus, so it starts no browser. A dependency of `test`, so it blocks
+  # merges with no branch-protection edit.
+  corpus:
+    name: ASCII corpus check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # only checks out code and runs the check
+    # Same fork guard as `unit-tests`.
+    if: github.repository == 'dfadler/zombie-mermaid'
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm, Node.js and install
+        uses: ./.github/actions/setup
+
+      - name: Compare with the baseline
+        run: pnpm run corpus:check --jobs 4
+
   # The REQUIRED status check in branch protection is named `test`; this job
   # keeps that exact name (do not add a `name:` or rename the key) so the
   # split needs no branch-protection edit (#1786). `if: always()` makes it run
   # even when a dependency failed, was cancelled or was skipped (a plain job
   # would be skipped, and a skipped required check counts as passing). It then
-  # passes only if every dependency is exactly `success`. Both dependencies
+  # passes only if every dependency is exactly `success`. All dependencies
   # are unconditional apart from the fork guard, which is also on this job, so
   # `skipped` is never a legitimate outcome here.
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [unit-tests, static]
+    needs: [unit-tests, static, corpus]
     if: always() && github.repository == 'dfadler/zombie-mermaid'
     permissions: {}
     steps:

@@ -86,6 +86,7 @@ Keep PRs focused: one fix or feature per PR is much easier to review and, if nee
 CI (`.github/workflows/ci.yml`) runs on every push and PR against `main`; its job list is the source of truth for what must pass. A few jobs need contributor action:
 
 - `test` includes `pnpm run coverage:diff`: new and changed lines in `src/`, `packages/*/src/` and `scripts/**/*.ts` need 95% coverage (see "Testing scripts" below for run-on-import CLIs). It also runs `scripts/check-snapshot-allowlist.sh` (see "Testing conventions for demo/editor components" below).
+- `test` also needs the `ASCII corpus check` job: `pnpm run corpus:check` draws 10,000 generated flowcharts and scores each against mermaid's own layout (about a minute; also part of `pnpm run verify --ci-gates`). See "ASCII corpus check" below when it fails.
 - `visual-regression` is the Playwright suite; see "Visual regression tests" below.
 - `semgrep` is a SAST scan against Semgrep's free public rulesets. If it flags something in your PR, either fix the underlying issue or, for a genuine false positive, add a scoped `// nosemgrep: <rule-id>` comment on the flagged line explaining why. Don't disable the rule repo-wide.
 - `packed-smoke` fails when the committed public-API reports (`etc/api/*.api.md`) differ from what the build exports (#2480). If your change adds, removes or renames a public export on purpose, run `pnpm run build && pnpm run api:report` and commit the `etc/api/` diff; if the diff is unexpected, you leaked or dropped an export.
@@ -106,6 +107,22 @@ Every workflow under `.github/workflows/`, one line each:
 | `issue-bot.yml`                        | Calls the shared `dfadler/issue-bot` workflow on issue and PR review comments.                                                                                                                                                                                                                                             |
 
 Run `pnpm run test:coverage`, `pnpm run typecheck`, `pnpm run lint`, and `pnpm run format:check` locally first. Please also add or update tests for any behavioral change (package tests live in `src/__tests__/` and `packages/*/src/__tests__/`): this is a parser/renderer library, and regressions are easy to introduce silently in layout or parsing code. If the change alters rendered SVG or ASCII output, update the visual baselines too (`pnpm run test:visual:update`) and commit the changed PNGs. For ASCII output specifically, a passing visual-regression check is not the same as a real-terminal check; see "Visual regression tests" below.
+
+### ASCII corpus check
+
+`scripts/corpus/` holds mermaid's layout of every generated source and a baseline with one line per render: its count of misses against that layout, and a fingerprint of the drawing. The check fails in three ways, and says which:
+
+- **A render is farther from mermaid** (exit 1). Each is named with what got worse. Draw it, with mermaid's routes, with `pnpm run corpus:check --show <key>`, and run the same on `main` to compare. Fix the change, or, if the render is meant to be farther, record it (below) so that the line shows in your PR's diff for the reviewer to accept.
+- **The baseline is out of date** (exit 3): nothing is farther, but renders are closer than it records and could slip back unnoticed. Record them.
+- **The cache does not fit** (exit 1 or 2): the mermaid pin or the generator changed. Run `pnpm run corpus:check --refresh-mermaid --update` (about 2 minutes, headless Chromium).
+
+Record with:
+
+```bash
+pnpm run corpus:check --update
+```
+
+and commit `scripts/corpus/baseline.json`. Do it on a branch that holds the current `main`, so the baseline never records unmerged work. Two PRs that move different renders merge cleanly; if they move the same line, merge `main` and record again rather than editing the file by hand.
 
 ### `elkjs` optional peer
 
