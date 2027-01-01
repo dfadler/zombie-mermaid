@@ -644,11 +644,10 @@ jobs:
       - name: Run benchmark
         run: pnpm run bench -- --json=bench-current.json
 
-      # Gates against bench-baseline.json with a deliberately loose threshold
-      # (see scripts/bench-compare.ts) — shared runners are noisy enough that
-      # a tight threshold would flag CI variance rather than a real
-      # regression. The goal is catching an accidental algorithmic blowup,
-      # not micro-tuning render time.
+      # Gates against bench-baseline.json, relative to a reference workload
+      # timed in the same run so runner speed cancels out (#3348; limits and
+      # the raw-time fallback are in scripts/lib/bench-compare.ts). The goal
+      # is catching an accidental algorithmic blowup, not micro-tuning.
       - name: Compare against baseline
         run: pnpm run bench:compare -- bench-current.json
 

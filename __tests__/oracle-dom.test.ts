@@ -27,6 +27,19 @@ describe('readOracleDom (#3249)', () => {
     expect(nodes).toMatchObject([{ id: 'Docs', x: 88, y: 36 }])
   })
 
+  it('reads a frame by its subgraph id, its box from the rect, and skips one with no rect', () => {
+    const { groups } = readOracleDom(
+      `<svg id="q-1"><g class="clusters">` +
+        `<g class="cluster" id="q-1-In-ner"><rect x="36" y="63" width="200" height="120"/></g>` +
+        `<g class="cluster" id="other"><rect x="0" y="0" width="10" height="20"/></g>` +
+        `<g class="cluster" id="q-1-none"/></g></svg>`,
+    )
+    expect(groups).toEqual([
+      { id: 'In-ner', x: 136, y: 123, w: 200, h: 120 },
+      { id: 'other', x: 5, y: 10, w: 10, h: 20 },
+    ])
+  })
+
   it('reads edge routes and labels', () => {
     const pts = btoa(
       JSON.stringify([

@@ -1182,6 +1182,19 @@ export const allForkFixes: ForkFix[] = [
       'Before: the long label sits on one line in a wide box. After: it wraps onto four lines in a 136px box and the four regions form a 2 x 2 grid, as in mermaid 12.3.0.',
   },
   {
+    id: 'cjk-script-widths',
+    title: 'Chinese, Japanese and Korean labels measured too wide',
+    symptom:
+      'Every CJK character counted as the same, too wide, box, so edges between labels were longer than they should be, Korean most of all.',
+    source:
+      'flowchart LR\n  A[데이터베이스 서버] -->|확인 요청| B[사용자 인증 서비스]\n  B -->|いいえ| C[数据库服务器]',
+    fixCommit: '9363a1ca2',
+    pr: 3432,
+    render: 'svg',
+    lookFor:
+      'Before: a wider gap on each side of the edge labels. After: the label boxes fit their text, as in mermaid 12.3.0.',
+  },
+  {
     id: 'state-start-dot-composite-centre',
     title: 'State diagram: start dot off-centre from a composite',
     symptom:
@@ -1206,6 +1219,34 @@ export const allForkFixes: ForkFix[] = [
     render: 'ascii',
     lookFor:
       'Before (upstream): no regions are drawn, so the dot and the frame are not related. After: the dot and the arrow into the frame stand on its centre column, under the title `W`, and `Q` sits on the same column below. Before this fix the dot stood over the gap between the narrow and the wide region column.',
+  },
+  {
+    id: 'architecture-group-label-fontsize',
+    group: 'features',
+    title: 'Architecture fontSize did not widen a group to its labels',
+    symptom:
+      'With a non-default `architecture.fontSize`, a group kept the width it had for small labels. mermaid 12.3.0 widens it to hold each member label at that size.',
+    source:
+      '%%{init: {"architecture": {"fontSize": 32}}}%%\narchitecture-beta\n  group api(cloud)[API]\n  service db(database)[Primary Database] in api\n  service server(server)[Server] in api\n  db:L -- R:server',
+    fixCommit: '6c7d701bb',
+    pr: 3420,
+    render: 'svg',
+    lookFor:
+      'Before: the group border sits close to the tiles. After: it reaches further out on each side, to hold the labels at the configured size.',
+  },
+  {
+    id: 'architecture-default-group-label',
+    group: 'features',
+    title: 'An Architecture group did not widen to long member labels',
+    symptom:
+      'A group kept the width its tiles need, however long the labels under them. mermaid 12.3.0 widens it to hold each member label on one line.',
+    source:
+      'architecture-beta\n  group api(cloud)[API]\n  service db(database)[Primary Database Server] in api\n  service server(server)[Primary Database Server] in api\n  db:L -- R:server',
+    fixCommit: 'e6a5ca163',
+    pr: 3430,
+    render: 'svg',
+    lookFor:
+      'Before: the group border sits close to the labels. After: it reaches further out on each side, to hold each label on one line.',
   },
 ]
 

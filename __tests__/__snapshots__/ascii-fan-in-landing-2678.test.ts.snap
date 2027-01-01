@@ -1021,12 +1021,10 @@ exports[`fan-in landing cells (#2678) > parallel links > TD: snapshots SVG and A
 `;
 
 exports[`fan-in landing cells (#2678) > self-loop on the target > BT: snapshots SVG and ASCII (grid and ELK hints) > ascii-grid 1`] = `
-"      ┌───┐  
-      │   │  
-    ┌─┴─┐ │  
-    │   │ │  
-    │ D │◄┘  
-    │   │    
+"    ┌───┐    
+  ┌►│   │    
+  │ │ D │    
+  └─┤   │    
     └───┘    
       ▲      
       │      
@@ -1122,12 +1120,10 @@ exports[`fan-in landing cells (#2678) > self-loop on the target > TD: snapshots 
       │      
       ▼      
     ┌───┐    
-    │   │    
-    │ D │◄┐  
-    │   │ │  
-    └─┬─┘ │  
-      │   │  
-      └───┘  "
+  ┌─┤   │    
+  │ │ D │    
+  └►│   │    
+    └───┘    "
 `;
 
 exports[`fan-in landing cells (#2678) > self-loop on the target > TD: snapshots SVG and ASCII (grid and ELK hints) > ascii-hints 1`] = `

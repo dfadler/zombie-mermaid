@@ -445,6 +445,11 @@
     "maxLines": 150
   },
   {
+    "file": "scripts/ascii-corpus.ts",
+    "reason": "thin CLI: runs on import and exits with runCorpus's code; all logic is in scripts/lib/ascii-corpus.ts (tested by __tests__/ascii-corpus.test.ts)",
+    "maxLines": 20
+  },
+  {
     "file": "scripts/ascii-topology.ts",
     "reason": "thin CLI: runs on import and prints; all logic is in scripts/lib/ascii-topology.ts (tested by __tests__/ascii-topology.test.ts)",
     "maxLines": 60

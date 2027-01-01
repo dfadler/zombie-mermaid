@@ -13,9 +13,11 @@
  * - LR `a --> b`, `a --> c`, three loops on `c`: hooks over `c`'s top face.
  *
  * The grid now routes the loop as that hook, the same code the provider path
- * uses. Where the grid has stood another node in the grid line beside that
- * face (a node centred between two neighbours is half a node off their rows)
- * there is no room for a hook and the loop keeps the grid's own route.
+ * uses, also where another node's box includes the grid line beside that face
+ * (a node centred between two neighbours is half a node off their rows). The
+ * loop keeps the grid's own route only where an edge has no way but through the
+ * hook's cells, labelled nested hooks would widen that other box, or a
+ * decision would be widened round an arrowhead on its side.
  * Not checked on GitHub / mermaid.live.
  */
 import { describe, expect, it } from 'vitest'
@@ -45,6 +47,19 @@ const LABELLED_NEST =
 const NO_ROOM_TD = 'flowchart TD\n  x --> n0["a"]\n  y --> n0\n  n0 --> n0\n'
 const NO_ROOM_LR =
   'flowchart LR\n  n1 --> n0\n  n2 --> n0\n  n0 --> n0\n  n0 --> n0\n'
+
+const CROSSED =
+  'flowchart TD\n  n0 ==> n1\n  n3 -.-> n1\n  n3 ==>|9Y83| n3\n  n1 --> n1\n'
+const THROUGH =
+  'flowchart TD\n  n0("L2Td5ZA")\n  n1{"5"}\n  n2{"46IME3J"}\n  n0 -->|VkE3Q9| n1\n  n2 ==>|7uo| n1\n  n2 -->|F9Eu| n2\n  n1 --> n1\n  n0 -.-> n1\n  n0 -->|S19| n1\n  n2 ==>|nQ334z79| n2\n  n0 -.->|Owl2C5sh| n1\n'
+const WIDENS =
+  'flowchart TD\n  n0 --> n2\n  n1 --> n2\n  n1 -->|M752U0k3| n1\n  n1 -->|S96DCl| n1\n'
+
+const ROUND =
+  'flowchart TD\n  n0["u2T"]\n  n1("OR4")\n  n2{"qUO4W57Z"}\n  n3["ny5Om0g9"]\n  n4(["jYc25"])\n  n0 -->|gAQ80| n4\n  n3 -.-> n4\n  n4 --- n4\n'
+
+const BULGE =
+  'flowchart TD\n  n0["z"]\n  n1{"c8d"}\n  n2{"3P"}\n  n1 -->|Q992D| n2\n  n2 -.->|lI| n2\n  n0 -->|m6iWfmXd| n2\n'
 
 describe('bare package: a self-loop is mermaid’s hook (#3364)', () => {
   it.each(['TD', 'BT'])('%s: a hook on the left face', (dir) => {
@@ -138,28 +153,125 @@ describe('bare package: a self-loop is mermaid’s hook (#3364)', () => {
     ])
   })
 
-  it('TD: a node with another node’s column beside its left face keeps the grid’s loop', () => {
-    const rows = draw(NO_ROOM_TD)
-    expect(rows.slice(-7, -4)).toEqual([
+  it('TD: another node’s column beside the face, not in the hook’s rows: a hook', () => {
+    expect(draw(NO_ROOM_TD).slice(-5)).toEqual([
       '    ┌───┐',
-      '    │   │',
-      '    │ a │◄┐',
+      '  ┌─┤   │',
+      '  │ │ a │',
+      '  └►│   │',
+      '    └───┘',
     ])
+  })
+
+  it('TD: a labelled hook’s text runs out left of the diagram, no box widened', () => {
+    // mermaid@12.3.0: `x`, `a` and `y` are all 152 wide.
+    const rows = draw(
+      'flowchart TD\n  x --> n0["a"]\n  y --> n0\n  n0 ---|VES| n0\n',
+    )
+    expect(rows[0]).toBe('  ┌───┐   ┌───┐')
+    expect(rows.slice(-5)).toEqual([
+      '      ┌───┐',
+      '    ┌─┤   │',
+      'VES │ │ a │',
+      '    └─┤   │',
+      '      └───┘',
+    ])
+  })
+
+  it.each(['TD', 'BT'])(
+    '%s: nested hooks run out left of the diagram, no box widened',
+    (dir) => {
+      const src = `flowchart ${dir}\n  x --> n0["a"]\n  y --> n0\n  n0 ---|VES| n0\n  n0 -->|again| n0\n`
+      const rows = draw(src)
+      expect(rows).toContain('             │ x │   │ y │'.slice(2))
+      expect(rows.find((r) => r.includes('VES'))).toBe('again    VES   │ a │')
+    },
+  )
+
+  it('LR: nested hooks over a node with another node’s row above it', () => {
+    const rows = draw(NO_ROOM_LR)
+    expect(rows.slice(0, 7)).toEqual([
+      '┌────┐      ┌─────┐',
+      '│    │      │     │',
+      '│ n1 ├───┐  │ ┌─┐ │',
+      '│    │   │  │ │ ▼ ▼',
+      '└────┘   │ ┌┴─┴────┐',
+      '         └►│       │',
+      '           │   n0  │',
+    ])
+  })
+
+  it.each(['TD', 'BT'])(
+    '%s: an edge with no way but through the hook’s cells keeps the grid’s loop',
+    (dir) => {
+      // `n0 --> n1` leaves `n0`'s right face and drops in the column beside
+      // `n3`, which `n1`'s box spans; `n1`'s own hook takes its left face.
+      const rows = draw(CROSSED.replace('TD', dir))
+      const hooks = rows.filter((r) => /[┌└]─[┤►]/.test(r))
+      // One hook (`n1`’s): `n3` has none.
+      expect(hooks).toHaveLength(1)
+      expect(rows.join('\n')).toContain('9Y83')
+    },
+  )
+
+  it('LR: the same diagram hooks both nodes, with room over each', () => {
+    const rows = draw(CROSSED.replace('TD', 'LR'))
+    expect(rows.join('\n')).toContain('┌━━━┐')
+    expect(rows.join('\n')).toContain('┌─┐')
+  })
+
+  it('an edge of the node left no face by its hook: the grid’s loop, not a stroke through the node', () => {
+    const rows = draw(THROUGH)
     expect(rows.some((r) => /[┌└]─+[┤►]/.test(r))).toBe(false)
   })
 
-  it('LR: a node with another node’s row above it keeps the grid’s loop, whole', () => {
-    const rows = draw(NO_ROOM_LR)
-    // No stroke is cut off at the top of the canvas.
-    expect(rows[0]).not.toMatch(/[│┆┃]/)
-    expect(rows.slice(4, 11)).toEqual([
-      '└────┘   │ ┌────┐',
-      '         └►│    │',
-      '           │ n0 ├─┐',
-      '         ┌►│    │ │',
-      '┌────┐   │ └────┘ │',
-      '│    │   │    ▲   │',
-      '│ n2 ├───┘    └───┘',
+  it('an edge that would take the hook’s face goes round it', () => {
+    // mermaid@12.3.0 enters `jYc25` from above, clear of its loop.
+    const rows = draw(ROUND)
+    expect(rows.slice(-5)).toEqual([
+      '       ╭────────╮     ┆',
+      '   ┌───(        )     ┆',
+      '   │   ( jYc25  )◄┄┄┄┄┘',
+      '   └───(        )',
+      '       ╰────────╯',
+    ])
+  })
+
+  it('TD: three unlabelled hooks past the first column keep their legs on the canvas', () => {
+    const rows = draw(
+      'flowchart TD\n  x --> n0["a"]\n  y --> n0\n  n0 --> n0\n  n0 --> n0\n  n0 --> n0\n',
+    )
+    expect(rows.slice(-12, -10)).toEqual(['┌─────┤   │', '│     │   │'])
+  })
+
+  it('a decision whose hook would push an arrowhead inside its outline keeps the grid’s loop', () => {
+    const rows = draw(BULGE)
+    expect(rows.join('\n')).not.toMatch(/◄──┘>/)
+    expect(rows.slice(-3)).toEqual([
+      '             ╲╱     ┆',
+      '              ▲     ┆',
+      '              └┄lI┄┄┘',
+    ])
+  })
+
+  it('labelled nested hooks that would widen another node’s box keep the grid’s loop', () => {
+    // `n0` stands in `n1`'s rows and `n2`'s box spans the column between: the
+    // nest needs 3 + 8 cells a hook there.
+    const rows = draw(WIDENS)
+    expect(rows.some((r) => /[┌└]─+[┤►]/.test(r))).toBe(false)
+    expect(rows.slice(-5, -4)).toEqual(['     ┌────┐'])
+  })
+
+  it('a hook in a subgraph, beside another node’s column', () => {
+    const rows = draw(
+      'flowchart TD\n  subgraph s\n    x --> n0["a"]\n    y --> n0\n    n0 --> n0\n  end\n',
+    )
+    expect(rows.slice(-7, -2)).toEqual([
+      '│     ┌───┐     │',
+      '│   ┌─┤   │     │',
+      '│   │ │ a │     │',
+      '│   └►│   │     │',
+      '│     └───┘     │',
     ])
   })
 
@@ -171,8 +283,13 @@ describe('bare package: a self-loop is mermaid’s hook (#3364)', () => {
     ['nest TD', NEST_TD],
     ['nest LR', NEST_LR],
     ['labelled nest TD', LABELLED_NEST],
-    ['no room TD', NO_ROOM_TD],
-    ['no room LR', NO_ROOM_LR],
+    ['another node’s column TD', NO_ROOM_TD],
+    ['another node’s row LR', NO_ROOM_LR],
+    ['crossed TD', CROSSED],
+    ['through the node TD', THROUGH],
+    ['would widen TD', WIDENS],
+    ['round the hook TD', ROUND],
+    ['widened decision TD', BULGE],
   ])('%s: snapshots SVG and ASCII (grid and ELK hints)', (_n, src) => {
     expect(renderMermaidSVG(src)).toMatchSnapshot('svg')
     expect(draw(src, false).join('\n')).toMatchSnapshot('ascii-grid')

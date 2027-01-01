@@ -7,10 +7,13 @@
  *   --baseline   Path to the baseline summary. Defaults to this script's
  *                sibling scripts/bench-baseline.json.
  *   --threshold  Allowed regression, as a percent of the baseline's combined
- *                compared total (SVG + ASCII). Defaults to 75 — deliberately loose:
- *                shared GitHub-hosted runners are noisy enough that a tight
- *                threshold would flag CI variance, not real regressions. The
- *                goal is catching an accidental O(n^2), not micro-tuning.
+ *                compared total (SVG + ASCII). Defaults to 30 when both
+ *                summaries carry the reference workload's time, so runner
+ *                speed cancels out, and to 75 for raw times (#3348 has the
+ *                measured noise behind both). The goal is catching an
+ *                accidental O(n^2), not micro-tuning. With a reference, one
+ *                sample can also fail on its own: see SAMPLE_FACTOR in
+ *                scripts/lib/bench-compare.ts.
  *
  * IMPORTANT: bench-baseline.json must be generated on a GitHub Actions
  * runner, never on a local machine — a dev laptop measured roughly 2-2.5x
@@ -21,31 +24,36 @@
  * baseline after an intentional perf change: push a commit, let the `bench`
  * CI job run, download its `bench-result` artifact (`gh run download <run-id>
  * --name bench-result`), and commit that file as the new bench-baseline.json.
+ * One run can be an outlier, and every later PR is judged against it: re-run
+ * the job a few times and commit the run whose (svgTotalMs + asciiTotalMs) /
+ * referenceMs is in the middle. The #3348 baseline is the per-sample median
+ * of 60 runs. A baseline without `referenceMs` puts the gate back on raw times.
  */
 
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import {
   compareBench,
+  describeCategories,
   describeCompared,
+  describeReference,
   fmtMs,
   fmtPct,
+  gateFailures,
+  RAW_THRESHOLD_PCT,
+  REFERENCE_THRESHOLD_PCT,
+  type CategoryTiming,
   type SampleTiming,
 } from './lib/bench-compare.ts'
-
-interface BenchCategorySummary {
-  sampleCount: number
-  svgMs: number
-  asciiMs: number
-}
 
 interface BenchSummary {
   generatedAt: string
   sampleCount: number
   svgTotalMs: number
   asciiTotalMs: number
-  categories: Record<string, BenchCategorySummary>
+  categories: Record<string, CategoryTiming>
   samples?: SampleTiming[]
+  referenceMs?: number
 }
 
 // `pnpm run <script> -- <args>` forwards the literal `--` separator into this
@@ -71,7 +79,6 @@ if (!currentPath) {
 const baselinePath =
   argValue('--baseline=') ??
   fileURLToPath(new URL('./bench-baseline.json', import.meta.url))
-const thresholdPct = Number(argValue('--threshold=') ?? '75')
 
 async function readSummary(path: string): Promise<BenchSummary> {
   const raw = await readFile(path, 'utf-8')
@@ -86,7 +93,11 @@ const [baseline, current] = await Promise.all([
 const baselineTotal = baseline.svgTotalMs + baseline.asciiTotalMs
 const currentTotal = current.svgTotalMs + current.asciiTotalMs
 const compared = compareBench(baseline, current)
-const { deltaPct } = compared
+const { deltaPct, referenceScale } = compared
+const thresholdPct = Number(
+  argValue('--threshold=') ??
+    (referenceScale === null ? RAW_THRESHOLD_PCT : REFERENCE_THRESHOLD_PCT),
+)
 
 console.log('Benchmark comparison vs bench-baseline.json')
 console.log('─'.repeat(60))
@@ -96,29 +107,17 @@ console.log(
 console.log(
   `Current:  ${fmtMs(currentTotal)}ms (${current.sampleCount} samples, ${current.generatedAt})`,
 )
+console.log(describeReference(compared))
 console.log(describeCompared(compared))
 console.log(`Delta:    ${fmtPct(deltaPct)} (threshold: +${thresholdPct}%)`)
 
-console.log('\nBy category:')
-const allCategories = new Set([
-  ...Object.keys(baseline.categories),
-  ...Object.keys(current.categories),
-])
-for (const cat of allCategories) {
-  const b = baseline.categories[cat]
-  const c = current.categories[cat]
-  const bTotal = b ? b.svgMs + b.asciiMs : 0
-  const cTotal = c ? c.svgMs + c.asciiMs : 0
-  const catDelta = bTotal > 0 ? ((cTotal - bTotal) / bTotal) * 100 : 0
-  console.log(
-    `  ${cat.padEnd(16)} baseline: ${fmtMs(bTotal).padStart(8)}ms  current: ${fmtMs(cTotal).padStart(8)}ms  ${fmtPct(catDelta)}`,
-  )
-}
+console.log('\nBy category (raw times):')
+for (const line of describeCategories(baseline, current)) console.log(line)
 
-if (deltaPct > thresholdPct) {
-  console.error(
-    `\nFAIL: render total regressed ${fmtPct(deltaPct)}, exceeding the +${thresholdPct}% threshold.`,
-  )
+const failures = gateFailures(compared, thresholdPct)
+if (failures.length > 0) {
+  console.error('')
+  for (const failure of failures) console.error(`FAIL: ${failure}`)
   console.error(
     'If this regression is expected (e.g. a deliberate feature trade-off), refresh the baseline ' +
       'from a CI run, not a local machine — see the header comment in this file for why.',

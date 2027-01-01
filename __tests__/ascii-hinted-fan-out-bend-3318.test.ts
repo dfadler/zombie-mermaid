@@ -84,9 +84,12 @@ describe('a hinted fan-out Z in one gap bends where ELK bends it (#3318)', () =>
     expect(rows[at]!.indexOf('┘')).toBe(rows[head]!.indexOf('┌'))
   })
 
-  it('RL seed 12: a Z across two ranks keeps its bend beside the source, the label in the long run', () => {
+  // mermaid@12.3.0 steps `n3 ---|JwKB0r2c| n0` twice, once beside each end
+  // (#3317, `ascii-two-step-edge-3317.test.ts`): the bend beside the source
+  // stays, and the run turns once more into the target.
+  it('RL seed 12: an edge across two ranks keeps its bend beside the source, the label in the long run', () => {
     const rows = draw(seed12, true)
-    expect(rows.find((r) => r.includes('JwKB0r2c'))).toMatch(/\)─+JwKB0r2c─+┘$/)
+    expect(rows.find((r) => r.includes('JwKB0r2c'))).toMatch(/┌─+JwKB0r2c─+┘/)
   })
 
   it('LR: an unlabelled fan-out Z is bent at the hint too', () => {

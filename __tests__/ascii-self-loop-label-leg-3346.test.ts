@@ -93,17 +93,11 @@ describe('a self-loop label keeps clear of its loop’s corners (#3346, #3364)',
     expect(rows.slice(0, 4)).toEqual(['  VES', ' ┌───┐', ' │   │', '┌┴───┴┐'])
   })
 
-  it('a node with another node’s column beside its face keeps the grid’s loop', () => {
+  it('a node with another node’s column beside its face still gets its hook', () => {
     const rows = draw(
       'flowchart TD\n  x --> n0["a"]\n  y --> n0\n  n0 ---|VES| n0\n',
     )
-    expect(rows.slice(-5)).toEqual([
-      '    │ a ├─┐',
-      '    │   │ │',
-      '    └─┬─┘ │',
-      '      │   │',
-      '      └VES┘',
-    ])
+    expect(rows.find((r) => r.includes('VES'))).toBe('VES │ │ a │')
   })
 
   it('with a provider the lone loop stays a left hook, the label beside it', () => {

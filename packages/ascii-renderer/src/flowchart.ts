@@ -279,15 +279,23 @@ export function renderGraphAscii(
   }
   // #3295: likewise a straight exit pair that came out across another edge.
   const pairsOff = new Set<number>()
+  const hookOff = new Set<string>()
   for (let pass = 0; pass < 4; pass++) {
     const crossed = crossedExitPairs(graph)
-    if (!graph.faceLaneRejected?.size && !crossed.size) break
+    if (
+      !graph.faceLaneRejected?.size &&
+      !graph.hookRejected?.size &&
+      !crossed.size
+    )
+      break
     for (const i of graph.faceLaneRejected ?? []) off.add(i)
     for (const i of crossed) pairsOff.add(i)
+    for (const name of graph.hookRejected ?? []) hookOff.add(name)
     graph = convert()
     hooks.afterConvert?.(graph)
     graph.faceLaneOff = new Set(off)
     graph.exitPairOff = new Set(pairsOff)
+    graph.hookOff = new Set(hookOff)
     graph.topMargin = margin
     graph.leftMargin = leftMargin
     createMapping(graph)

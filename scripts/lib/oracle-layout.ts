@@ -34,6 +34,8 @@ export interface Layout {
   dir: string
   nodes: LNode[]
   edges: LEdge[]
+  /** Subgraph frames (centre and size); absent when there are none. */
+  groups?: { id: string; x: number; y: number; w: number; h: number }[]
 }
 
 export async function oracleLayout(
@@ -59,7 +61,12 @@ export async function oracleLayout(
     if (edges[i] && l.text)
       Object.assign(edges[i]!, { label: l.text, lw: l.w, lh: l.h })
   })
-  return { dir, nodes: out.nodes, edges }
+  return {
+    dir,
+    nodes: out.nodes,
+    edges,
+    ...(out.groups.length ? { groups: out.groups } : {}),
+  }
 }
 
 export { startRealMermaid }
