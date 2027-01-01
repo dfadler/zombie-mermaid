@@ -29,6 +29,7 @@ import {
   dirEquals,
   gridKey,
   requireCardinalDirection,
+  exitGutter,
 } from './types.ts'
 import type { AsciiFace } from './layout-hints.ts'
 import { routeEdge, mergePath } from './pathfinder.ts'
@@ -1530,14 +1531,24 @@ function bypassDip(
 }
 
 /** Out of `a`'s right face, one gap column on, along `row`, back into `c`'s left face. */
-const dipPath = (a: GridCoord, c: GridCoord, row: number): GridCoord[] => [
-  { x: a.x + 2, y: a.y + 1 },
-  { x: a.x + 3, y: a.y + 1 },
-  { x: a.x + 3, y: row },
-  { x: c.x - 1, y: row },
-  { x: c.x - 1, y: c.y + 1 },
-  { x: c.x, y: c.y + 1 },
-]
+const dipPath = (
+  a: GridCoord,
+  c: GridCoord,
+  row: number,
+  outX = a.x + 3,
+  inX = c.x - 1,
+): GridCoord[] => {
+  // A back edge leaves by the left face and enters by the right one.
+  const back = c.x < a.x
+  return [
+    { x: back ? a.x : a.x + 2, y: a.y + 1 },
+    { x: outX, y: a.y + 1 },
+    { x: outX, y: row },
+    { x: inX, y: row },
+    { x: inX, y: c.y + 1 },
+    { x: back ? c.x + 2 : c.x, y: c.y + 1 },
+  ]
+}
 
 /**
  * #3362: a labelled edge past a chain (`A --> B --> C`, `A -->|lab| C`).
@@ -1546,7 +1557,9 @@ const dipPath = (a: GridCoord, c: GridCoord, row: number): GridCoord[] => [
  * [396,79]`, a bump of 34 px, the label on the low run. The provider gives
  * the two steps (`AsciiEdgeHint.steps`: a row one way beside the source, a
  * row back beside the target); the grid draws the run on the border row of
- * the two ends, as `bypassDip` does. The path in grid cells, or undefined.
+ * the two ends, as `bypassDip` does. A back edge (`C -->|lab| A`) is the same
+ * bump the other way, and a frame's exit (`S -->|lab| C`) is one that turns
+ * outside the wall. The path in grid cells, or undefined.
  */
 function hintedBump(
   graph: AsciiGraph,
@@ -1562,40 +1575,74 @@ function hintedBump(
     // Ponytail: one- and two-row bumps only (the border row, the gap row past it); deeper ones keep the search
     Math.abs(out!.rows) > 2 ||
     out!.rows + back!.rows !== 0 ||
-    // A frame's exits and entries are planned with the frame (cluster-fans.ts,
-    // the exit plans).
-    (edge.clusterSource ?? edge.clusterTarget) ||
     // Out and back to one row: ends on different rows are a Z, not a bump.
     a.y !== c.y ||
-    // Neighbours have one gap column: no room for the run between two corners.
-    c.x - a.x <= 4 ||
+    // Ponytail: an entry into a frame has no steps: the frame's hint is keyed
+    // by its own id (`gridEdgeHints`), and keying it here merges two entries.
+    edge.clusterTarget !== undefined ||
     // Ponytail: a decision's ends are slants, with ports of their own; not drawn as bumps yet
     edge.from.shape === 'diamond' ||
     edge.to.shape === 'diamond'
   ) {
     return undefined
   }
+  const rev = c.x < a.x
+  let outX = rev ? a.x - 1 : a.x + 3
+  // A frame's exit turns in its plan's gutter, outside the wall.
+  if (edge.clusterSource) {
+    const plan = graph.clusterExitPlans?.get(edge.clusterSource)
+    if (!plan || rev) return undefined
+    outX = exitGutter(plan, edge).x
+  }
+  const inX = rev ? c.x + 3 : c.x - 1
+  // Neighbours have one gap column: no room for the run between two corners.
+  if (rev ? inX >= outX : inX <= outX) return undefined
   // Ponytail: an edge that bumps further out on the same side from or into one
   // of this edge's nodes comes back through this bump's corner cell (mermaid
   // draws the two descents 20 px apart; the grid has one gap column). This one
   // stays straight then; lift when `planJogRows` can place two descents in a gap.
+  // Not so where the source's edges differ in line style: the bump's stub then
+  // sends a sibling round the style conflict, off its face.
+  const mixed = graph.edges.some(
+    (o) => o.from === edge.from && o.style !== edge.style,
+  )
   const outer = graph.edges.some((o) => {
-    const first = graph.edgeHints!.get(o)?.steps?.[0]?.rows ?? 0
+    const theirs = graph.edgeHints!.get(o)?.steps
+    if (o === edge || !theirs?.length) return false
+    // Out of a shared node: where `o` first steps to. Into one: a bump's two
+    // ends agree, while a Z that only comes in from the other side (`B --> C`
+    // down into C) is not further out on this one.
+    const further = (rows: number): boolean =>
+      rows * out!.rows > 0 && Math.abs(rows) > Math.abs(out!.rows)
     return (
-      o !== edge &&
-      (o.from === edge.from || o.to === edge.to) &&
-      first * out!.rows > 0 &&
-      Math.abs(first) > Math.abs(out!.rows)
+      ((o.from === edge.from || (rev && o.from === edge.to)) &&
+        further(theirs[0]!.rows)) ||
+      ((o.to === edge.to || (rev && o.to === edge.from)) &&
+        further(theirs[0]!.rows) &&
+        (mixed || further(-theirs[theirs.length - 1]!.rows)))
     )
   })
   // One row: the ends' border row. Two: the gap row past it.
   const row = a.y + 1 + out!.rows
   if (outer || row < 0) return undefined
-  const path = dipPath(a, c, row)
-  // A node on the ends' own row has its border on the run's row.
-  return interiorCellsClearOfNodes(graph, pathCells(path), [edge.from, edge.to])
-    ? path
-    : undefined
+  const path = dipPath(a, c, row, outX, inX)
+  // A node on the ends' own row has its border on the run's row. Read from the
+  // nodes, not the grid: a style-conflict reroute (grid.ts) blocks cells for one
+  // call, and the bump would give way to a straight stroke.
+  const hit = pathCells(path).some((p) =>
+    graph.nodes.some((n) => {
+      const g = requireGridCoord(n)
+      return (
+        n !== edge.from &&
+        n !== edge.to &&
+        p.x >= g.x &&
+        p.x <= g.x + 2 &&
+        p.y >= g.y &&
+        p.y <= g.y + 2
+      )
+    }),
+  )
+  return hit ? undefined : path
 }
 
 /**
@@ -3418,9 +3465,19 @@ function routePath(graph: AsciiGraph, edge: AsciiEdge): void {
         hintedStairs(graph, edge))
       : undefined
   if (dip) {
-    edge.startDir = Right
-    edge.endDir = Left
+    const rev = dip[1]!.x < dip[0]!.x
+    edge.startDir = rev ? Left : Right
+    edge.endDir = rev ? Right : Left
     edge.path = dip
+    // `determineLabelLine` leaves a frame's planned exit and a later parallel
+    // lane to their route, so this one places the label: on the run.
+    if (
+      edge.text.length > 0 &&
+      (edge.parallelLane?.index ||
+        graph.clusterExitPlans?.get(edge.clusterSource!)?.edges.has(edge))
+    ) {
+      applyLabelLine(graph, edge, [dip[2]!, dip[3]!], displayWidth(edge.text))
+    }
     return
   }
 
