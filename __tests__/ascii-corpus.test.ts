@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
+import { parseMermaid } from '@zombie-mermaid/mermaid-parser'
 import {
   type Baseline,
   CLASSES,
@@ -297,211 +298,232 @@ describe('slim', () => {
 
 // Each case scores the list several times: room for a loaded machine.
 describe('runCorpus', { timeout: 60_000 }, () => {
-  const dir = mkdtempSync(join(tmpdir(), 'corpus-'))
-  afterAll(() => rmSync(dir, { recursive: true, force: true }))
-  const base = [
-    '--dir',
-    dir,
-    '--jobs',
-    '1',
-    '--seeds',
-    '8-8',
-    '--runs',
-    '8',
-    '--subgraphs',
-    '0',
-  ]
-  const run = async (...flags: string[]) => {
-    const lines: string[] = []
-    const code = await runCorpus([...base, ...flags], {
-      start: async () => ({ close: async () => {} }) as never,
-      // No nodes and no routes: only what the drawing alone shows is scored.
-      oracle: (async () => ({ dir: 'TD', nodes: [], edges: [] })) as never,
-      log: (l) => lines.push(l),
-    })
-    return { code, lines }
+  const root = mkdtempSync(join(tmpdir(), 'corpus-'))
+  afterAll(() => rmSync(root, { recursive: true, force: true }))
+  const deps = {
+    start: async () => ({ close: async () => {} }) as never,
+    // A route for every edge and no nodes: what the drawing alone shows is scored.
+    oracle: (async (_: unknown, source: string) => ({
+      dir: 'TD',
+      nodes: [],
+      edges: parseMermaid(source).edges.map((e, i) => ({
+        id: `L_${e.source}_${e.target}_${i}`,
+        from: e.source,
+        to: e.target,
+        pts: [
+          [0, 0],
+          [0, 90],
+        ],
+      })),
+    })) as never,
   }
-  const baseline = join(dir, 'baseline.json')
-  const edit = (f: (b: Record<string, number[]>) => void) => {
-    const b = JSON.parse(readFileSync(baseline, 'utf8')) as Baseline
-    f(b.scores)
-    // Without its fingerprint a render counts as redrawn: a moved score gets its verdict.
-    writeFileSync(baseline, JSON.stringify({ ...b, drawings: {} }))
+  /** A corpus folder of its own: 4 flat and 3 subgraph sources, each in TD and LR. */
+  const open = () => {
+    const dir = mkdtempSync(join(root, 'case-'))
+    const files = {
+      layouts: join(dir, 'mermaid-layouts.json'),
+      baseline: join(dir, 'baseline.json'),
+    }
+    const read = (f: keyof typeof files) => readFileSync(files[f], 'utf8')
+    const flags = ['--seeds', '8-8', '--runs', '4', '--subgraphs', '3']
+    const run = async (args: string[] = [], over: object = {}) => {
+      const lines: string[] = []
+      const shards: string[] = []
+      const code = await runCorpus(
+        [
+          '--dir',
+          dir,
+          ...flags,
+          ...(args.includes('--jobs') ? [] : ['--jobs', '1']),
+          ...args,
+        ],
+        {
+          ...deps,
+          log: (l) => lines.push(l),
+          worker: (a) => {
+            shards.push(
+              a[a.indexOf('--part') + 1]! + a[a.indexOf('--shard') + 1]!,
+            )
+            return runCorpus(a, { ...deps, log: () => {} })
+          },
+          ...over,
+        },
+      )
+      return { code, lines, shards }
+    }
+    const change = <T>(f: keyof typeof files, by: (now: T) => void) => {
+      const now = JSON.parse(read(f)) as T
+      by(now)
+      writeFileSync(files[f], JSON.stringify(now))
+    }
+    /** Edits the baseline's scores. Without fingerprints every render counts as redrawn. */
+    const rescore = (by: (scores: Baseline['scores']) => void) =>
+      change<Baseline>('baseline', (b) => {
+        by(b.scores)
+        b.drawings = {}
+      })
+    return { files, read, run, change, rescore }
+  }
+  const made = async () => {
+    const c = open()
+    expect((await c.run(['--refresh-mermaid', '--update'])).code).toBe(0)
+    return c
   }
 
   it('stops with 2 when the layouts or the baseline are missing', async () => {
-    const none = await run()
+    const c = open()
+    const none = await c.run()
     expect(none.code).toBe(2)
     expect(none.lines.at(-1)).toContain('run with --refresh-mermaid first')
-    const noBase = await run('--refresh-mermaid')
+    const noBase = await c.run(['--refresh-mermaid'])
     expect(noBase.code).toBe(2)
-    expect(noBase.lines[0]).toContain('mermaid layouts: 16 written')
+    expect(noBase.lines[0]).toContain('mermaid layouts: 14 written')
     expect(noBase.lines.at(-1)).toContain('run with --update')
   })
 
   it('writes a baseline, then passes against it with no browser', async () => {
-    const made = await run('--update')
-    expect(made.code).toBe(0)
-    expect(made.lines[0]).toMatch(
-      /^32 renders scored\. .*lost \d+ in \d+; hidden \d+ in \d+; stacked /,
-    )
-    const written = JSON.parse(readFileSync(baseline, 'utf8')) as Baseline
-    expect(Object.keys(written.scores)).toHaveLength(32)
+    const c = await made()
+    const written = JSON.parse(c.read('baseline')) as Baseline
+    expect(Object.keys(written.scores)).toHaveLength(28)
     const prints = Object.values(written.drawings)
-    expect(prints).toHaveLength(32)
+    expect(prints).toHaveLength(28)
     expect(prints.every((d) => /^[0-9a-f]{8}$/.test(d))).toBe(true)
-    const again = await runCorpus(base, {
+    const again = await c.run([], {
       start: async () => {
         throw new Error('no browser is started')
       },
-      log: () => {},
     })
-    expect(again).toBe(0)
+    expect(again.code).toBe(0)
+    expect(again.lines[0]).toMatch(
+      /^28 renders scored\. .*lost \d+ in \d+; hidden \d+ in \d+; stacked /,
+    )
   })
 
-  it('fails with the render named when one is farther, and offers --update when some are only closer', async () => {
-    // The baseline says the first render had one more stacked run: it is closer now.
-    edit((b) => {
-      b['8:0:TD']![STACKED]! += 1
+  it('passes when a render is only closer, and offers --update', async () => {
+    const c = await made()
+    // The baseline says this render had one more stacked run.
+    c.rescore((s) => {
+      s['8:0:TD']![STACKED]! += 1
     })
-    const closer = await run()
-    expect(closer.code).toBe(0)
+    const { code, lines } = await c.run()
+    expect(code).toBe(0)
     expect(
-      closer.lines.some((l) => /^closer {2}8:0:TD: stacked \d+->\d+$/.test(l)),
+      lines.some((l) => /^closer {2}8:0:TD: stacked \d+->\d+$/.test(l)),
     ).toBe(true)
-    expect(closer.lines.at(-1)).toContain(
+    expect(lines.at(-1)).toContain(
       'closer 1, traded for a crossing 0, farther 0',
     )
-    expect(closer.lines.at(-1)).toContain('--update')
-    // The baseline says another render had one stacked run fewer: it is farther now.
-    await run('--update')
-    edit((b) => {
-      b['8:6:TD'] = b['8:6:TD']!.map((n, i) => (i === STACKED ? n - 1 : n))
-    })
-    const farther = await run()
-    expect(farther.code).toBe(1)
-    expect(
-      farther.lines.some((l) => /^FARTHER 8:6:TD: stacked -?\d+->\d+/.test(l)),
-    ).toBe(true)
-    expect(farther.lines.at(-1)).not.toContain('--update')
+    expect(lines.at(-1)).toContain('--update')
   })
 
-  it('fails on a render the baseline does not have, and on one with no cached layout', async () => {
-    await run('--update')
-    edit((b) => {
-      delete b['8:0:TD']
+  it('fails with the render named when one is farther', async () => {
+    const c = await made()
+    // The baseline says this render had one stacked run fewer.
+    c.rescore((s) => {
+      s['8:2:TD']![STACKED]! -= 1
     })
-    const unmatched = await run()
-    expect(unmatched.code).toBe(1)
-    expect(unmatched.lines).toContain('UNMATCHED 8:0:TD')
-    await run('--update')
-    const layouts = join(dir, 'mermaid-layouts.json')
-    const l = JSON.parse(readFileSync(layouts, 'utf8')) as Record<
-      string,
-      object
-    >
-    delete l['8:1:LR']
-    l['8:2:TD'] = { dir: 'TD' }
-    writeFileSync(layouts, JSON.stringify(l))
-    const unscored = await run()
-    expect(unscored.code).toBe(1)
-    expect(unscored.lines).toContain(
+    const { code, lines } = await c.run()
+    expect(code).toBe(1)
+    expect(
+      lines.some((l) => /^FARTHER 8:2:TD: stacked -?\d+->\d+/.test(l)),
+    ).toBe(true)
+    expect(lines.at(-1)).not.toContain('--update')
+  })
+
+  it('fails on a render the baseline does not have', async () => {
+    const c = await made()
+    c.rescore((s) => {
+      delete s['8:0:TD']
+    })
+    const { code, lines } = await c.run()
+    expect(code).toBe(1)
+    expect(lines).toContain('UNMATCHED 8:0:TD')
+  })
+
+  it('fails on a render it cannot score, and then leaves the baseline as it was', async () => {
+    const c = await made()
+    const before = c.read('baseline')
+    c.change<Record<string, { edges?: unknown[] }>>('layouts', (l) => {
+      delete l['8:1:LR']
+      l['8:2:TD'] = {}
+      // A layout of another graph: it lacks the routes of this one.
+      l['s0:TD']!.edges = []
+    })
+    const { code, lines } = await c.run()
+    expect(code).toBe(1)
+    expect(lines).toContain(
       'NOT SCORED 8:1:LR: no cached mermaid layout (run --refresh-mermaid)',
     )
+    expect(lines.some((l) => l.startsWith('NOT SCORED 8:2:TD: '))).toBe(true)
     expect(
-      unscored.lines.some((l) => l.startsWith('NOT SCORED 8:2:TD: ')),
+      lines.some((l) =>
+        /^NOT SCORED s0:TD:prov: the cached mermaid layout lacks the route of \d/.test(
+          l,
+        ),
+      ),
     ).toBe(true)
-    expect((await run('--update')).code).toBe(1)
+    const update = await c.run(['--update'])
+    expect(update.code).toBe(1)
+    expect(update.lines.at(-1)).toContain('baseline not written')
+    expect(c.read('baseline')).toBe(before)
   })
 
-  describe('with workers', () => {
-    const own = mkdtempSync(join(tmpdir(), 'corpus-jobs-'))
-    afterAll(() => rmSync(own, { recursive: true, force: true }))
-    const flags = ['--seeds', '8-8', '--runs', '3', '--subgraphs', '3']
-    const file = (d: string, f: string) => readFileSync(join(d, f), 'utf8')
-    const deps = {
-      start: async () => ({ close: async () => {} }) as never,
-      oracle: (async () => ({ dir: 'TD', nodes: [], edges: [] })) as never,
-    }
-    const call = async (d: string, args: string[], over: object = {}) => {
-      const lines: string[] = []
-      const shards: string[] = []
-      const code = await runCorpus(['--dir', join(own, d), ...flags, ...args], {
-        ...deps,
-        log: (l) => lines.push(l),
-        worker: (a) => {
-          shards.push(
-            a[a.indexOf('--part') + 1]! + a[a.indexOf('--shard') + 1]!,
-          )
-          return runCorpus(a, { ...deps, log: () => {} })
-        },
-        ...over,
-      })
-      return { code, lines, shards }
-    }
+  it('writes the same files as one process, whatever the number of jobs', async () => {
+    const one = await made()
+    const three = open()
+    const { code, lines, shards } = await three.run([
+      '--jobs',
+      '3',
+      '--refresh-mermaid',
+      '--update',
+    ])
+    expect(code).toBe(0)
+    expect(shards).toEqual([
+      'layouts0/3',
+      'layouts1/3',
+      'layouts2/3',
+      'scores0/3',
+      'scores1/3',
+      'scores2/3',
+    ])
+    expect(lines[1]).toMatch(/^28 renders scored/)
+    expect(three.read('layouts')).toBe(one.read('layouts'))
+    expect(three.read('baseline')).toBe(one.read('baseline'))
+  })
 
-    it('writes the same files as one process, whatever the number of jobs', async () => {
-      const args = ['--refresh-mermaid', '--update']
-      const one = await call('one', ['--jobs', '1', ...args])
-      const three = await call('three', ['--jobs', '3', ...args])
-      expect([one.code, three.code]).toEqual([0, 0])
-      expect(one.shards).toEqual([])
-      expect(three.shards).toEqual([
-        'layouts0/3',
-        'layouts1/3',
-        'layouts2/3',
-        'scores0/3',
-        'scores1/3',
-        'scores2/3',
-      ])
-      // 3 flat and 3 subgraph sources in two directions, each drawn twice.
-      expect(three.lines[0]).toContain('mermaid layouts: 12 written')
-      expect(three.lines[1]).toMatch(/^24 renders scored/)
-      for (const f of ['mermaid-layouts.json', 'baseline.json'])
-        expect(file(join(own, 'three'), f)).toBe(file(join(own, 'one'), f))
-    })
-
-    it('reports what a worker could not score, and stops with 2 when one fails', async () => {
-      await call('bad', ['--jobs', '2', '--refresh-mermaid', '--update'])
-      const layouts = join(own, 'bad', 'mermaid-layouts.json')
-      const l = JSON.parse(readFileSync(layouts, 'utf8')) as Record<
-        string,
-        object
-      >
+  it('reports what a worker could not score, and stops with 2 when one fails', async () => {
+    const c = await made()
+    c.change<Record<string, object>>('layouts', (l) => {
       delete l['s1:LR']
-      writeFileSync(layouts, JSON.stringify(l))
-      const missing = await call('bad', ['--jobs', '2'])
-      expect(missing.code).toBe(1)
-      expect(
-        missing.lines.filter((x) => x.startsWith('NOT SCORED')).sort(),
-      ).toEqual([
-        'NOT SCORED s1:LR:bare: no cached mermaid layout (run --refresh-mermaid)',
-        'NOT SCORED s1:LR:prov: no cached mermaid layout (run --refresh-mermaid)',
-      ])
-      const failed = await call('bad', ['--jobs', '2'], {
-        worker: async () => 1,
-      })
-      expect(failed.code).toBe(2)
-      expect(failed.lines).toEqual([
-        'Error: a scores worker failed (exit 1, 1)',
-      ])
     })
+    const missing = await c.run(['--jobs', '2'])
+    expect(missing.code).toBe(1)
+    expect(
+      missing.lines.filter((x) => x.startsWith('NOT SCORED')).sort(),
+    ).toEqual([
+      'NOT SCORED s1:LR:bare: no cached mermaid layout (run --refresh-mermaid)',
+      'NOT SCORED s1:LR:prov: no cached mermaid layout (run --refresh-mermaid)',
+    ])
+    const failed = await c.run(['--jobs', '2'], { worker: async () => 1 })
+    expect(failed.code).toBe(2)
+    expect(failed.lines).toEqual(['Error: a scores worker failed (exit 1, 1)'])
+  })
 
-    it('starts real workers that run the CLI itself', async () => {
-      const cli = process.argv[1]!
-      process.argv[1] = resolve('scripts/ascii-corpus.ts')
-      const exec = process.execArgv
-      process.execArgv = ['--import', 'tsx']
-      try {
-        const real = await call('one', ['--jobs', '2'], { worker: undefined })
-        expect(real.lines.at(-1)).toBe(
-          'closer 0, traded for a crossing 0, farther 0, same drawing rescored 0, unmatched 0, not scored 0',
-        )
-        expect(real.code).toBe(0)
-      } finally {
-        process.argv[1] = cli
-        process.execArgv = exec
-      }
-    })
+  it('starts real workers that run the CLI itself', async () => {
+    const c = await made()
+    const cli = process.argv[1]!
+    const exec = process.execArgv
+    process.argv[1] = resolve('scripts/ascii-corpus.ts')
+    process.execArgv = ['--import', 'tsx']
+    try {
+      const real = await c.run(['--jobs', '2'], { worker: undefined })
+      expect(real.lines.at(-1)).toBe(
+        'closer 0, traded for a crossing 0, farther 0, same drawing rescored 0, unmatched 0, not scored 0',
+      )
+      expect(real.code).toBe(0)
+    } finally {
+      process.argv[1] = cli
+      process.execArgv = exec
+    }
   })
 })

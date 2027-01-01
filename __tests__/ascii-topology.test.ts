@@ -796,6 +796,25 @@ describe('measures against mermaid itself (#3346, #3269)', () => {
     ).toBe(0)
   })
 
+  it('takes no stroke from an invisible link, and no label from a frame title', () => {
+    const grid = readGrid('flowchart TD\n  A ~~~ B\n  A --> B')
+    expect(grid.edges.map((e) => e.pts === undefined)).toEqual([true, false])
+    expect(drawnGeometry(grid.edges).stacked).toBe(0)
+    const frames =
+      'flowchart TD\n  subgraph S[Two words]\n    a\n  end\n  subgraph T\n    b\n  end'
+    expect(readGrid(frames).labels).toEqual([])
+    expect(readGrid(`${frames}\n  a -->|yes| b`).labels).toHaveLength(1)
+  })
+
+  it('does not let a sub-pixel jog of mermaid reach over the next route', () => {
+    const jog = P([0, 0], [0, 10], [0.3, 10], [0.3, 20])
+    expect(routeCrossings([jog, P([0.8, 0], [0.8, 20])])).toBe(0)
+    // A last leg under two pixels is halved, not turned over.
+    expect(
+      routeCrossings([P([0, 0], [0, 10], [0.6, 10]), P([-0.2, 0], [-0.2, 20])]),
+    ).toBe(0)
+  })
+
   it('tells an edge hidden along its whole length from one that shares a stretch', () => {
     const long = edge('A', 'B', P([0, 5], [20, 5]))
     const under = edge('C', 'D', P([3, 5], [9, 5]))
@@ -962,6 +981,14 @@ describe('measures against mermaid itself (#3346, #3269)', () => {
   it('counts label words missing from the text and arrowheads not drawn', async () => {
     expect(lostText(['ab', 'cd', undefined], 'x ab y cd', 2, 2)).toBe(0)
     expect(lostText(['ab', 'cd'], 'x ab y', 2, 1)).toBe(2)
+    // A word inside a longer one is not drawn by it.
+    expect(lostText(['ab', 'abcd'], 'x abcd', 0, 0)).toBe(1)
+    expect(lostText(['ab', 'abcd'], '─ab─ abcd', 0, 0)).toBe(0)
+    expect(lostText(['ab'], '│ abcd │', 0, 0, ['abcd'])).toBe(1)
+    // Two labels drawn end to end touch, but neither is lost.
+    expect(lostText(['ab', 'cd'], '─abcd─', 0, 0)).toBe(0)
+    // A missing node label is not this measure's.
+    expect(lostText(['ab'], 'ab', 0, 0, ['gone'])).toBe(0)
     // The same label twice needs two drawings; more arrowheads than edges is no gain.
     expect(lostText(['ab', 'ab'], 'x ab y', 1, 3)).toBe(1)
     // A label that wraps or breaks is looked for word by word.

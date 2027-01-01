@@ -408,7 +408,11 @@ export function readGrid(
         arrows: Number(e.hasArrowStart) + Number(e.hasArrowEnd),
         bend: bendOf(fromFrame(g, e, horiz), horiz),
         runs: runsOf(fromFrame(g, e, horiz), horiz),
-        pts: e.path.length > 0 ? drawnPart(g, e) : undefined,
+        // An invisible link (`~~~`) has a path and no stroke.
+        pts:
+          e.path.length > 0 && e.style !== 'invisible'
+            ? drawnPart(g, e)
+            : undefined,
         bundle: e.bundle && `${e.bundle.type}:${e.bundle.sharedNode.name}`,
         wall: frameEnds(g, e, dir),
       })
@@ -423,7 +427,13 @@ export function readGrid(
           r.y0 >= n.drawingCoord.y &&
           r.y0 < n.drawingCoord.y + (n.drawing[0]?.length ?? 0),
       )
-    out.labels = (g.labelRects ?? [])
+    // `drawGraph` records the frames' titles after every other label.
+    const titles = g.subgraphs.filter(
+      (sg) => sg.nodes.length > 0 && !sg.region && sg.name.trim() !== '',
+    ).length
+    const rects = g.labelRects ?? []
+    out.labels = rects
+      .slice(0, rects.length - titles)
       .filter((r) => !inNode(r))
       .map(({ x0, y0, x1, y1 }) => ({ x0, y0, x1, y1 }))
   }
@@ -885,11 +895,19 @@ export function hiddenEdges(edges: GridRender['edges']): number {
 export function routeCrossings(routes: Cell[][]): number {
   const side = (p: Cell, q: Cell, r: Cell): number =>
     Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x))
-  // Each segment is shortened by a pixel at both ends, so routes that meet at a port do not count.
-  const trim = ({ a, b }: Seg): Seg => {
-    const l = Math.hypot(b.x - a.x, b.y - a.y) || 1
-    const [ux, uy] = [(b.x - a.x) / l, (b.y - a.y) / l]
-    return { a: { x: a.x + ux, y: a.y + uy }, b: { x: b.x - ux, y: b.y - uy } }
+  const toward = (a: Cell, b: Cell): Cell => {
+    const l = Math.hypot(b.x - a.x, b.y - a.y)
+    const by = Math.min(1, l / 2) / l
+    return { x: a.x + (b.x - a.x) * by, y: a.y + (b.y - a.y) * by }
+  }
+  // A route is shortened by a pixel (half a short leg) where it meets its nodes, so two
+  // that share a port do not count. Not at its corners: a sub-pixel jog would turn over.
+  const trimmed = (route: Cell[]): Seg[] => {
+    const legs = segsOf(route)
+    return legs.map(({ a, b }, i) => ({
+      a: i === 0 ? toward(a, b) : a,
+      b: i === legs.length - 1 ? toward(b, a) : b,
+    }))
   }
   const hit = (s: Seg, u: Seg): boolean =>
     side(s.a, s.b, u.a) * side(s.a, s.b, u.b) < 0 &&
@@ -897,13 +915,8 @@ export function routeCrossings(routes: Cell[][]): number {
   let n = 0
   for (let i = 0; i < routes.length; i++)
     for (let j = i + 1; j < routes.length; j++) {
-      const us = segsOf(routes[j]!).map(trim)
-      if (
-        segsOf(routes[i]!)
-          .map(trim)
-          .some((s) => us.some((u) => hit(s, u)))
-      )
-        n++
+      const us = trimmed(routes[j]!)
+      if (trimmed(routes[i]!).some((s) => us.some((u) => hit(s, u)))) n++
     }
   return n
 }
@@ -957,18 +970,24 @@ export function lostText(
   text: string,
   arrowsWant: number,
   arrowGlyphs: number,
+  /** Node labels: not counted when missing, but a word inside one is not an edge's. */
+  nodeLabels: string[] = [],
 ): number {
-  const words = labels.flatMap(
-    (l) =>
-      l?.replace(/<[^>]*>|[&#]\w+;|\bfa[a-z]?:[\w-]+/g, ' ').match(/\w+/g) ??
-      [],
-  )
+  const wordsOf = (l = ''): string[] =>
+    l.replace(/<[^>]*>|[&#]\w+;|\bfa[a-z]?:[\w-]+/g, ' ').match(/\w+/g) ?? []
+  const words = [
+    ...labels.flatMap(wordsOf).map((word) => ({ word, edge: true })),
+    ...nodeLabels.flatMap(wordsOf).map((word) => ({ word, edge: false })),
+  ].sort((a, b) => b.word.length - a.word.length)
   let lost = Math.max(0, arrowsWant - arrowGlyphs)
-  for (const l of new Set(words))
-    lost += Math.max(
-      0,
-      words.filter((w) => w === l).length - (text.split(l).length - 1),
-    )
+  // Longest first, each taking its place in the text: `ab` is not drawn because `abcd`
+  // is, while two labels drawn end to end (`abcd` for `ab` and `cd`) are both there.
+  let left = text
+  for (const { word, edge } of words) {
+    const at = left.indexOf(word)
+    if (at >= 0) left = `${left.slice(0, at)}\0${left.slice(at + word.length)}`
+    else if (edge) lost++
+  }
   return lost
 }
 
@@ -1148,6 +1167,7 @@ export async function measureRealBends(
       grid.text,
       edges.reduce((n, e) => n + e.arrows, 0),
       grid.arrowGlyphs,
+      [...parsed.nodes.values()].map((n) => n.label),
     ),
     unscored,
     text: grid.text,

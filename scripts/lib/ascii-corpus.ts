@@ -313,6 +313,12 @@ async function scoreRenders(
         async () => layout,
         e.bare,
       )
+      if (c.unscored > 0) {
+        out.failed.push(
+          `${e.key}: the cached mermaid layout lacks the route of ${c.unscored} edge(s) (run --refresh-mermaid)`,
+        )
+        continue
+      }
       out.scores[e.key] = scoreOf(c)
       out.drawings[e.key] = createHash('sha256')
         .update(c.text)
@@ -445,9 +451,13 @@ export async function runCorpus(
   for (const f of failed) log(`NOT SCORED ${f}`)
 
   if (argv.includes('--update')) {
+    if (failed.length) {
+      log('baseline not written: every render has to be scored')
+      return 1
+    }
     writeFileSync(baselineFile, `${JSON.stringify(now)}\n`)
     log(`baseline written to ${baselineFile}`)
-    return failed.length ? 1 : 0
+    return 0
   }
   if (!existsSync(baselineFile)) {
     log(`${baselineFile} is missing: run with --update to create it`)
