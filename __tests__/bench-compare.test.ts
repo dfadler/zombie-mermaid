@@ -182,7 +182,7 @@ describe('the reference workload', () => {
     }
     expect(run()).toBe(run())
     // A different number means the work changed: refresh bench-baseline.json.
-    expect(run()).toMatchInlineSnapshot(`1118505`)
+    expect(run()).toBe(1118505)
   })
 
   it('imports nothing, so a renderer regression cannot slow it', () => {

@@ -48,7 +48,7 @@ function coldCode(salt: number): number {
       `function f${i}(a){const o={k:a+${i + salt},s:'x'+a};const l=[];for(let j=0;j<12;j++)l.push(o.k*j);return l.filter(v=>v%2).length+o.s.length}`,
   )
   const calls = ids.map((i) => `f${i}(${i})`).join('+')
-  // oxlint-disable-next-line no-new-func -- fixed source, and compiling new code is the work being timed
+  // Fixed source: compiling code V8 has not seen is the work being timed.
   return (
     new Function(`${functions.join('\n')}\nreturn ${calls}`) as () => number
   )()
