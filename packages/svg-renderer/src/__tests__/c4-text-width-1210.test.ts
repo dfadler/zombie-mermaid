@@ -37,7 +37,12 @@ describe('C4 text widths (#1210)', () => {
     expect(p!.width).toBeCloseTo(216, 1)
   })
 
+  it('measures CJK unscaled, per script (#3251)', () => {
+    expect(c4TextWidth('请求', 16, 400)).toBeCloseTo(32.64, 1)
+    expect(c4TextWidth('확인', 16, 400)).toBeCloseTo(27.69, 1)
+  })
+
   it('falls back to a scaled estimate outside printable ASCII', () => {
-    expect(c4TextWidth('中文', C4.descrSize, 400)).toBeGreaterThan(0)
+    expect(c4TextWidth('→', C4.descrSize, 400)).toBeGreaterThan(0)
   })
 })
