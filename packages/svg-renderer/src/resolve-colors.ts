@@ -17,6 +17,10 @@
 //     from `svg { --_line: … }` declarations in `<style>` blocks. The
 //     renderer only ever declares them on the root, so one flat scope is
 //     exact; no cascade/specificity is modelled.
+//   - Declarations inside `@media` blocks are not read (#3309): none of the
+//     queries the renderer emits (forced-colors, prefers-contrast, reduced
+//     motion) applies to a static, default-environment render. The blocks
+//     stay in the output.
 //   - `color-mix()` is evaluated only `in srgb` (the only space the
 //     renderer emits) and only over colors `parseCssColor` understands
 //     (hex, `rgb()`/`rgba()`, `transparent`). Anything else is left as-is.
@@ -232,10 +236,18 @@ const ATTRIBUTE_RE = /(\s)([\w:.-]+)(=)("[^"]*"|'[^']*')/g
  */
 const SKIP_ATTRIBUTES = new Set(['data-src'])
 
+/**
+ * An `@media` block, with at most one level of rules nested inside it. The
+ * `@` exclusions stop a match attempt at the next `@media`, so the scan stays
+ * linear on hostile input.
+ */
+const MEDIA_BLOCK_RE = /@media[^{}@]*\{(?:[^{}@]*\{[^{}]*\})*[^{}@]*\}/g
+
 function collectDeclarations(css: string, scope: VarScope): void {
+  const unconditional = css.replace(MEDIA_BLOCK_RE, '')
   CUSTOM_PROPERTY_RE.lastIndex = 0
   let match: RegExpExecArray | null
-  while ((match = CUSTOM_PROPERTY_RE.exec(css)) !== null) {
+  while ((match = CUSTOM_PROPERTY_RE.exec(unconditional)) !== null) {
     const [, name, value] = match
     if (name !== undefined && value !== undefined) {
       scope.declare(name, value.trim())
