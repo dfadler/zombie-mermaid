@@ -766,10 +766,10 @@ const MAX_GUTTER_WIDENINGS = 64
  * exactly as it was.
  */
 export function widenClusterGutters(graph: AsciiGraph): boolean {
-  const plans = graph.clusterExitPlans
-  if (!plans) return false
   const vertical = graph.config.graphDirection !== 'LR'
-  let changed = false
+  let changed = vertical && clearExitTurns(graph)
+  const plans = graph.clusterExitPlans
+  if (!plans) return changed
   // Outermost first: widening an inner cluster's gutter shifts the columns
   // (rows) of any enclosing cluster's wall and gutter, so an outer plan
   // checked earlier would measure against a stale wall (#1213). Array.sort
@@ -792,6 +792,32 @@ export function widenClusterGutters(graph: AsciiGraph): boolean {
       if (clear === true) break
       const index = clear === 'wall' ? first : last
       sizes.set(index, (sizes.get(index) ?? 0) + 1)
+      changed = true
+    }
+  }
+  return changed
+}
+
+/**
+ * #3295: an exit the planner did not engage that turns on its frame's bottom
+ * wall itself (BT, where the title band is on this side) would run along the
+ * wall and start inside. Move the turn a row past it, where mermaid@12.3.0 has
+ * the whole run: below the cluster's border.
+ */
+function clearExitTurns(graph: AsciiGraph): boolean {
+  let changed = false
+  for (const edge of graph.edges) {
+    const sg = edge.clusterSource
+    const [from, turn, next] = edge.path
+    if (
+      !sg ||
+      !next ||
+      from!.x !== turn!.x ||
+      graph.clusterExitPlans?.get(sg)?.edges.has(edge)
+    )
+      continue
+    while (gridToDrawingCoord(graph, turn!).y === sg.maxY) {
+      graph.rowHeight.set(turn!.y, graph.rowHeight.get(turn!.y)! + 1)
       changed = true
     }
   }
