@@ -189,6 +189,27 @@ describe('an edge mermaid steps down twice has a turn beside each end (#3317)', 
     ).toBe(false)
   })
 
+  describe('another edge into the target from beyond the run', () => {
+    const framed = (exits: string): string =>
+      'flowchart LR\n  subgraph S\n    a\n    b\n    a --> b\n  end\n' +
+      `${exits}  a -->|x1| D\n  S -->|one3<br/>two3| E\n  S --> E\n`
+    const up: Steps = [
+      { at: 0.1, rows: -1 },
+      { at: 0.75, rows: -1 },
+    ]
+
+    it('holds the edge to its route: their rises would cross its run', () => {
+      // mermaid@12.3.0 turns `x1` up at x 474, before `lab0` does at 549; the
+      // grid has one column for both rises.
+      const src = framed('  S -->|lab0| D\n  S -->|x2| D\n')
+      expect(bends(src, 'a>D', {}, up)).toBe(false)
+    })
+
+    it('with none, the edge turns beside each end', () => {
+      expect(bends(framed(''), 'a>D', {}, up)).toBe(true)
+    })
+  })
+
   it('no second turn for one of two edges between the same nodes', () => {
     const src =
       'flowchart LR\n  n0["rl"]\n  n1(["97jDa"])\n  n2["Y5K"]\n  n3(["3"])\n' +

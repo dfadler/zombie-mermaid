@@ -1660,7 +1660,18 @@ function hintedStairs(
   const share = Math.round((drop * out!.rows) / (out!.rows + back!.rows))
   // Never on an end's own row: that is one turn, not two.
   const off = Math.min(Math.abs(drop) - 1, Math.max(1, Math.abs(share)))
-  const path = dipPath(a, c, a.y + 1 + Math.sign(drop) * off)
+  const row = a.y + 1 + Math.sign(drop) * off
+  // An edge into the same target from beyond the run rises through it into
+  // that target; mermaid turns this one first, the grid has one column for
+  // both rises, so the two would cross.
+  const crossed = graph.edges.some(
+    (o) =>
+      o !== edge &&
+      o.to === edge.to &&
+      (requireGridCoord(o.from).y + 1 - row) * (c.y + 1 - row) < 0,
+  )
+  if (crossed) return undefined
+  const path = dipPath(a, c, row)
   return interiorCellsClearOfNodes(graph, pathCells(path), [edge.from, edge.to])
     ? path
     : undefined
@@ -3960,6 +3971,7 @@ function routePath(graph: AsciiGraph, edge: AsciiEdge): void {
       // this one: the search keeps each its own.
       !graph.edges.some(
         (o) =>
+          o !== edge &&
           o !== edge &&
           o.to === edge.to &&
           graph.edgeHints!.get(o)?.end.face === hint.end.face,
