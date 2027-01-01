@@ -13,6 +13,7 @@ import { registerAsciiLayout } from '@zombie-mermaid/ascii-renderer'
 import { renderMermaidASCII } from '../packages/ascii-renderer/src/index.ts'
 import { renderMermaidSVG } from '../packages/svg-renderer/src/index.ts'
 import { asciiLayoutProvider } from '../src/ascii-layout-provider.ts'
+import { crossingCount } from '../packages/ascii-renderer/src/stroke-crossings.ts'
 
 const render = (src: string, hints: boolean, paddingY = 5): string[] => {
   if (hints) registerAsciiLayout(asciiLayoutProvider)
@@ -368,6 +369,54 @@ describe('a labelled vertical exit starts on the wall with the line on both side
       // Four into C, and a --> b.
       expect(lines.join('').match(/[▲▼◄►]/g)).toHaveLength(5)
     })
+  }
+
+  it('counts a crossing at a point a straight run passes through, not a fork', () => {
+    const down = [
+      { x: 2, y: 0 },
+      { x: 2, y: 2 },
+      { x: 2, y: 4 },
+    ]
+    const across = [
+      { x: 0, y: 2 },
+      { x: 4, y: 2 },
+    ]
+    expect(crossingCount(down, across)).toBe(1)
+    expect(crossingCount(across, down)).toBe(1)
+    // A run that forks off the stroke.
+    expect(
+      crossingCount(down, [
+        { x: 2, y: 2 },
+        { x: 4, y: 2 },
+      ]),
+    ).toBe(0)
+  })
+
+  // Where the two strokes would add a crossing mermaid@12.3.0 does not have
+  // (it orders the ports so that it does not), the grid's route stays.
+  const REFUSED: [string, string][] = [
+    [
+      'a stroke would cross a member edge',
+      'S -->|x0| E\n  S --> E\n  C --> D\n  a -->|longer one3| D',
+    ],
+    [
+      'a stroke would cross a fan beside an exit and a member edge',
+      'S --> C\n  a -->|x1| C\n  S --> D\n  S --> D\n  S -->|lab4| D',
+    ],
+  ]
+  for (const [name, edges] of REFUSED) {
+    for (const dir of ['TD', 'BT']) {
+      it(`${dir}: no straight pair where ${name}`, () => {
+        const out = render(
+          `flowchart ${dir}\n  subgraph S\n    a\n  end\n  ${edges}\n`,
+          false,
+        ).join('\n')
+        // Two exit tees on the frame's flow-side wall.
+        expect(out).not.toMatch(
+          dir === 'TD' ? /└─*┬[─┼]*┬[─┼]*┘/ : /┌─*┴[─┼]*┴[─┼]*┐/,
+        )
+      })
+    }
   }
 
   // With no room left of the first stroke its label would be drawn over the

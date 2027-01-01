@@ -1503,14 +1503,18 @@ function straightExitPair(
     )
   )
     return undefined
+  const group = graph.edges.filter(
+    (e) => e.parallelLane?.usedOffsets === edge.parallelLane!.usedOffsets,
+  )
+  // Not a pair whose strokes came out across another edge.
+  if (group.some((e) => graph.exitPairOff?.has(graph.edges.indexOf(e))))
+    return undefined
   const a = gridCoordDirection(requireGridCoord(edge.from), Down)
   const b = gridCoordDirection(requireGridCoord(edge.to), Up)
   // Known ceiling: the first stroke's label goes on its left, and one wider than
   // this can be left no room there and drawn over the wall, so such a pair
   // keeps the side lane. Lift when the columns are sized for it.
-  const [lead] = graph.edges.filter(
-    (e) => e.parallelLane?.usedOffsets === edge.parallelLane!.usedOffsets,
-  )
+  const [lead] = group
   return a.x === b.x &&
     a.y < b.y &&
     maxLineWidth(lead!.text) <= 4 &&
@@ -3287,6 +3291,7 @@ function routePath(graph: AsciiGraph, edge: AsciiEdge): void {
   edge.farSideBack = false
   edge.zLane = false
   edge.gutterBack = false
+  edge.straightExit = false
   // A planned same-pair flow-face lane (assignFlowLanes): a straight stem
   // between the facing faces; the Z is drawn from the plan (flowLanePolyline).
   if (flowLanes.has(edge)) {
@@ -3696,6 +3701,7 @@ function routePath(graph: AsciiGraph, edge: AsciiEdge): void {
     edge.startDir = Down
     edge.endDir = Up
     edge.hintedLane = true
+    edge.straightExit = true
     edge.path = straight
     if (edge.text.length > 0) {
       applyLabelLine(

@@ -31,6 +31,7 @@ import { convertToAsciiGraph } from './converter.ts'
 import { createMapping } from './grid.ts'
 import type { AsciiLayoutHints } from './layout-hints.ts'
 import { drawGraph } from './draw.ts'
+import { crossedExitPairs } from './draw-arrows.ts'
 import {
   canvasToString,
   flipCanvasVertically,
@@ -276,11 +277,17 @@ export function renderGraphAscii(
     graph.leftMargin = leftMargin
     createMapping(graph)
   }
-  for (let pass = 0; pass < 4 && graph.faceLaneRejected?.size; pass++) {
-    for (const i of graph.faceLaneRejected) off.add(i)
+  // #3295: likewise a straight exit pair that came out across another edge.
+  const pairsOff = new Set<number>()
+  for (let pass = 0; pass < 4; pass++) {
+    const crossed = crossedExitPairs(graph)
+    if (!graph.faceLaneRejected?.size && !crossed.size) break
+    for (const i of graph.faceLaneRejected ?? []) off.add(i)
+    for (const i of crossed) pairsOff.add(i)
     graph = convert()
     hooks.afterConvert?.(graph)
     graph.faceLaneOff = new Set(off)
+    graph.exitPairOff = new Set(pairsOff)
     graph.topMargin = margin
     graph.leftMargin = leftMargin
     createMapping(graph)

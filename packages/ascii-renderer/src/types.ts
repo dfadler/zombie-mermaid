@@ -302,6 +302,8 @@ export interface AsciiEdge {
   hintedLane?: boolean
   /** Routed between ELK's faces (the hint held), not the grid's own. */
   hintedFaces?: boolean
+  /** One of two exits of a cluster routed straight to one target (`straightExitPair`, #3295). */
+  straightExit?: boolean
   /** A later lane of a pair between neighbouring layers, on its lead's Z (`nearZLead`, #3346). */
   zLane?: boolean
   /** A Z whose two corners share a grid cell, between a crowded decision and the node in its column (`decisionColumnZ`, #3269). */
@@ -573,6 +575,8 @@ export interface AsciiGraph {
   faceLaneOff?: ReadonlySet<number>
   /** Planned face lanes that were rejected by this layout (#2121). */
   faceLaneRejected?: Set<number>
+  /** Exit pairs (by edge index) not to route straight: they crossed an edge (#3295). */
+  exitPairOff?: ReadonlySet<number>
   /** Layout keeps a free grid row above the top node row (loops on a top face, #2100). */
   topMargin?: boolean
   /** A self-loop wanted a top face but the first row has no room above it. */

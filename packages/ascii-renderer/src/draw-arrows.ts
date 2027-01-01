@@ -11,7 +11,9 @@ import {
   pathToDrawing,
   pathScope,
   portShifts,
+  withPortShifts,
 } from './port-offsets.ts'
+import { crossingCount } from './stroke-crossings.ts'
 import type {
   Canvas,
   DrawingCoord,
@@ -264,6 +266,48 @@ function backWallEnd(
       : undefined
   }
   return sg.maxY < from.y ? { x: end.x, y: sg.maxY } : undefined
+}
+
+/** Any edge's drawn strokes, with its frame ends. */
+function strokes(graph: AsciiGraph, edge: AsciiEdge): DrawingCoord[] {
+  const end = clusterWallEnd(graph, edge)
+  const drop = end
+    ? clusterEntryDrop(graph, edge, end)
+    : clusterExitDrop(graph, edge, clusterWallStart(graph, edge))
+  return drop?.points ?? pathToDrawing(graph, edge)
+}
+
+/**
+ * #3295: the straight exit pairs (their edges' indices) with a stroke that runs
+ * across an edge outside the pair. mermaid@12.3.0 orders the ports so that it
+ * does not; without that order the pair keeps the side lane.
+ */
+export function crossedExitPairs(graph: AsciiGraph): Set<number> {
+  const crossed = new Set<number>()
+  const straight = graph.edges.filter((e) => e.straightExit)
+  if (straight.length === 0) return crossed
+  withPortShifts(graph, () => {
+    for (const exit of straight) {
+      const group = graph.edges.filter(
+        (e) => e.parallelLane?.usedOffsets === exit.parallelLane!.usedOffsets,
+      )
+      // Both strokes moved off the centre, the partner's too.
+      const across = group.some((edge) => {
+        // An exit is drawn from the wall, not from inside the frame.
+        const [from, to] = pathToDrawing(graph, edge)
+        const y = edge.clusterSource?.maxY ?? from!.y
+        const drawn = [{ x: from!.x, y }, to!]
+        return graph.edges.some(
+          (o) =>
+            !group.includes(o) &&
+            o.path.length > 1 &&
+            crossingCount(drawn, strokes(graph, o)) > 0,
+        )
+      })
+      if (across) for (const e of group) crossed.add(graph.edges.indexOf(e))
+    }
+  })
+  return crossed
 }
 
 /**
