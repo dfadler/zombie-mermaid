@@ -463,7 +463,18 @@ export async function runCorpus(
     log(`${baselineFile} is missing: run with --update to create it`)
     return 2
   }
-  const verdicts = compareScores(readJson<Baseline>(baselineFile), now)
+  const base = readJson<Baseline>(baselineFile)
+  // A score of another length would be compared class against the wrong class.
+  if (
+    !base.scores ||
+    Object.values(base.scores).some((s) => s.length !== CLASSES.length)
+  ) {
+    log(
+      `${baselineFile} is of another score format: run with --update on the revision to compare with`,
+    )
+    return 2
+  }
+  const verdicts = compareScores(base, now)
   for (const l of verdicts.closer) log(`closer  ${l}`)
   for (const l of verdicts.unjudged) log(`no verdict ${l}`)
   for (const l of verdicts.traded) log(`TRADED  ${l}`)

@@ -1127,9 +1127,8 @@ export async function measureRealBends(
     direction === 'LR' || direction === 'RL',
     misses,
   )
-  const unscored = hints.edges.filter(
-    (h) => h.from !== h.to && !routes[h.index],
-  ).length
+  // A self-loop's route too: the side it hangs on is scored from it.
+  const unscored = hints.edges.filter((h) => !routes[h.index]).length
   const path = (e: { pts: [number, number][] }): Cell[] =>
     e.pts.map(([x, y]) => ({ x, y }))
   // mermaid's layout in the provider's hint shape: `index` is the position in `named`.

@@ -468,6 +468,18 @@ describe('runCorpus', { timeout: 60_000 }, () => {
     expect(c.read('baseline')).toBe(before)
   })
 
+  it('rejects a baseline of another score format', async () => {
+    const c = await made()
+    c.rescore((s) => {
+      s['8:0:TD']!.pop()
+    })
+    const short = await c.run()
+    expect(short.code).toBe(2)
+    expect(short.lines.at(-1)).toContain('another score format')
+    writeFileSync(c.files.baseline, '{}')
+    expect((await c.run()).code).toBe(2)
+  })
+
   it('writes the same files as one process, whatever the number of jobs', async () => {
     const one = await made()
     const three = open()
