@@ -2,8 +2,9 @@
 # Fast local verify: typecheck (3 tsc projects in parallel), oxlint + oxfmt
 # on files changed vs origin/main, then vitest on tests affected by the change.
 # --full mirrors CI: whole-repo lint/format and test:coverage.
-# --ci-gates adds the cheap deterministic CI gates that otherwise fail late:
-# build + API-report match + bundle-size budget (~20s); --full includes them.
+# --ci-gates adds the deterministic CI gates that otherwise fail late:
+# build + API-report match + bundle-size budget + the ASCII corpus check (~2 min);
+# --full includes them.
 # The snapshot allow-list gate (~2s) always runs.
 set -euo pipefail
 
@@ -57,6 +58,8 @@ if [ "$gates" -eq 1 ]; then
     exit 1
   fi
   pnpm run check:bundle-size
+  # ASCII flowcharts against mermaid, render by render (~1 min), as CI's corpus job does.
+  pnpm run corpus:check
 fi
 
 if [ "$full" -eq 1 ]; then

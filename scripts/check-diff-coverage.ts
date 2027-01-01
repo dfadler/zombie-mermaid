@@ -19,8 +19,9 @@ const LCOV_PATH = 'coverage/lcov.info'
 // Broad git pathspec for the diff itself (see getChangedLines) — narrowed to
 // config/vitest.config.ts's actual coverage.include pattern by isTrackedTsFile()
 // below, so a package-root file outside <package>/src/ isn't counted here
-// when Vitest doesn't count it either.
-const DIFF_PATHS = ['src/', 'packages/', 'scripts/']
+// when Vitest doesn't count it either. JSON is left out: it has no lines to
+// cover, and a large data file (scripts/corpus/) overflows execFileSync's buffer.
+export const DIFF_PATHS = ['src/', 'packages/', 'scripts/', ':(exclude)*.json']
 const PACKAGE_SRC_PREFIX = /^packages\/[^/]+\/src\//
 // Thin CLI entry points that run on import and so can't be covered in-process.
 // Reviewed list with a required reason per entry — see scripts/coverage-exempt.json
