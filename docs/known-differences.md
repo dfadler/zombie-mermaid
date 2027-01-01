@@ -1861,8 +1861,8 @@ labels and dashes, box positions and the drawing size agree on every gallery sam
 - **Font and kerning.** Text is drawn in the render's font (mermaid's own stack by default) inside
   boxes sized for Trebuchet MS, as Mermaid sizes them. The kerning table was
   measured in Chromium on macOS; a machine without Trebuchet MS sizes boxes from
-  another face in Mermaid, which this library cannot follow. CJK widths are
-  macOS's fallback fonts, per script; other characters outside printable ASCII are estimated.
+  another face in Mermaid, which this library cannot follow. Characters outside
+  printable ASCII are estimated (a full em for CJK).
 - **Palette.** Box fills are the theme's node colours; Mermaid's default look has a
   purple border and `#ECECFF` fill, and its `neo` look a drop shadow.
 - **Styling order.** `classDef`, `class` and `style` resolve in the library's usual
