@@ -46,6 +46,7 @@ import type { Direction, DiagramType, RenderLimits } from '@zombie-mermaid/core'
 import { setMonospaceMetrics, setTrebuchetMetrics } from '@zombie-mermaid/core'
 import { asciiRegistry } from './registry.ts'
 import { addCoordsOverlay } from './coords.ts'
+import { AsciiWidthError, COMPACT_SPACING, maxLineWidth } from './max-width.ts'
 import { colorizeText } from './ansi.ts'
 import { displayWidth } from './display-width.ts'
 import {
@@ -61,6 +62,7 @@ import {
 } from './types.ts'
 
 export { LimitExceededError } from '@zombie-mermaid/core'
+export { AsciiWidthError }
 export { registerAsciiLayout, getAsciiLayout } from './layout-hints.ts'
 export type {
   AsciiFace,
@@ -142,6 +144,17 @@ export interface AsciiRenderOptions {
    */
   hyperlinks?: boolean
   /**
+   * Hard limit on output width, in terminal columns (color codes, OSC 8
+   * links and, for `colorMode: 'html'`, tags are not counted). Unset (the
+   * default; no profile sets it) means no limit and output is unchanged.
+   * When set: render normally; if wider, retry once with compact spacing
+   * (`paddingX: 1`, `paddingY: 1`, `boxBorderPadding: 0`, each only if that
+   * tightens the value in effect); if still wider, throw `AsciiWidthError`.
+   * Diagram structure is never wrapped, flipped or truncated. Must be a
+   * positive integer.
+   */
+  maxWidth?: number
+  /**
    * Honour a diagram's own `%%{init: {"themeVariables": {...}}}%%` colours
    * (default true since #2856, as in Mermaid; pass `false` to ignore them). Maps `lineColor` → `line`/`corner`,
    * `primaryBorderColor` → `border`/`junction`, `primaryTextColor` → `fg`
@@ -213,6 +226,61 @@ export function renderMermaidASCII(
   source: string,
   options: AsciiRenderOptions = {},
 ): string {
+  const max = options.maxWidth
+  if (max === undefined) return renderOnce(source, options)
+  if (!Number.isInteger(max) || max < 1) {
+    throw new RangeError(`maxWidth must be a positive integer, got: ${max}`)
+  }
+  const html = resolveColorMode(options) === 'html'
+  let out = renderOnce(source, options)
+  let width = maxLineWidth(out, html)
+  let compactApplied = false
+  if (width > max) {
+    // Only retry when compacting tightens something (explicit values at or
+    // below compact levels have nothing left to give).
+    const compact = {
+      paddingX: Math.min(
+        options.paddingX ?? DEFAULT_PADDING_X,
+        COMPACT_SPACING.paddingX,
+      ),
+      paddingY: Math.min(
+        options.paddingY ?? DEFAULT_PADDING_Y,
+        COMPACT_SPACING.paddingY,
+      ),
+      boxBorderPadding: Math.min(
+        options.boxBorderPadding ?? DEFAULT_BOX_BORDER_PADDING,
+        COMPACT_SPACING.boxBorderPadding,
+      ),
+    }
+    if (
+      compact.paddingX < (options.paddingX ?? DEFAULT_PADDING_X) ||
+      compact.paddingY < (options.paddingY ?? DEFAULT_PADDING_Y) ||
+      compact.boxBorderPadding <
+        (options.boxBorderPadding ?? DEFAULT_BOX_BORDER_PADDING)
+    ) {
+      const retry = renderOnce(source, { ...options, ...compact })
+      const retryWidth = maxLineWidth(retry, html)
+      if (retryWidth < width) {
+        out = retry
+        width = retryWidth
+        compactApplied = true
+      }
+    }
+  }
+  if (width > max) throw new AsciiWidthError(width, max, compactApplied)
+  return out
+}
+
+/** The colour mode a render will use: `profile: 'markdown'` defaults to none; 'auto'/unset detect. */
+function resolveColorMode(options: AsciiRenderOptions): ColorMode {
+  return options.colorMode === undefined && options.profile === 'markdown'
+    ? 'none'
+    : options.colorMode === 'auto' || options.colorMode === undefined
+      ? detectColorMode()
+      : options.colorMode
+}
+
+function renderOnce(source: string, options: AsciiRenderOptions): string {
   // The ASCII layout keeps the Inter estimate; an earlier SVG render must not switch it.
   setTrebuchetMetrics(false)
   setMonospaceMetrics(false)
@@ -227,12 +295,7 @@ export function renderMermaidASCII(
   }
 
   // Resolve color mode ('auto' or unset → detect environment, otherwise use specified mode)
-  const colorMode: ColorMode =
-    options.colorMode === undefined && md
-      ? 'none'
-      : options.colorMode === 'auto' || options.colorMode === undefined
-        ? detectColorMode()
-        : options.colorMode
+  const colorMode = resolveColorMode(options)
 
   // Merge user theme with defaults
   checkLimit('maxInputLength', source.length, options.limits)
