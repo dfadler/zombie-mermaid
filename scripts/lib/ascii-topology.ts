@@ -20,6 +20,7 @@ import {
 import { renderMermaidASCII } from '../../src/index.ts'
 import { bendOf } from '../../src/ascii-layout-provider.ts'
 import { pathToDrawing } from '../../packages/ascii-renderer/src/port-offsets.ts'
+import { strokeShift } from '../../packages/ascii-renderer/src/draw-arrows.ts'
 import { renderGraphAscii } from '../../packages/ascii-renderer/src/flowchart.ts'
 import type { AsciiGraph } from '../../packages/ascii-renderer/src/types.ts'
 import {
@@ -291,7 +292,11 @@ export function fromWall(pts: Cell[], r: Rect): Cell[] {
  * stacked run nobody can see.
  */
 function drawnPart(g: AsciiGraph, e: AsciiGraph['edges'][number]): Cell[] {
-  const pts = pathToDrawing(g, e)
+  // `drawArrow` moves a straight vertical reciprocal pair's strokes a cell
+  // apart outside `pathToDrawing` (#1284): unshifted, the two read as one.
+  const dx = strokeShift(g, e)
+  const routed = pathToDrawing(g, e)
+  const pts = dx ? routed.map((p) => ({ x: p.x + dx, y: p.y })) : routed
   if (!e.ends || !(e.clusterSource || e.clusterTarget)) return pts
   const from = startAt(pts, e.ends.start)
   const head = e.clusterSource ? fromWall(from, e.clusterSource) : from
