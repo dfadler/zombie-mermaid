@@ -45,3 +45,19 @@ describe('bare duplicate edges on one Z route', () => {
     expect(a!.pts).toEqual(b!.pts)
   })
 })
+
+describe('bare LR duplicate edges on one Z route', () => {
+  it('grows the side faces so that both strokes fit', () => {
+    const { edges } = readGrid(
+      `flowchart LR
+  n0("32x4vML")
+  n1(["dL0vJo2"])
+  n2("x6q")
+  n2 --> n1
+  n0 -.->|ae| n1
+  n0 --- n1`,
+      true,
+    )
+    expect(hiddenEdges(edges)).toBe(0)
+  })
+})

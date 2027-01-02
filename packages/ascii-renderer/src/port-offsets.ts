@@ -1124,12 +1124,14 @@ function spreadDuplicateZs(
     const turn =
       sign(pts[2]![cross] - pts[1]![cross]) *
       sign(pts[1]![along] - pts[0]![along])
-    // Every bend moves toward the source, so that the leg into the target keeps
-    // a row below the corner for a label. The source leg keeps a cell of stroke.
+    // Down a column, every bend moves toward the source, so that the leg into
+    // the target keeps a row below the corner for a label (a label along a row
+    // needs length, not rows). The source leg keeps a cell of stroke.
     const reach = Math.max(...offsets)
-    const toward = sign(pts[1]![along] - pts[0]![along])
+    const toward =
+      start.axis === 'v' ? sign(pts[1]![along] - pts[0]![along]) : 0
     const source = Math.abs(pts[1]![along] - pts[0]![along])
-    if (source < 2 * reach + 2) continue
+    if (source < (toward ? 2 : 1) * reach + 2) continue
     group.forEach((edge, i) => {
       const o = offsets[i]!
       const points = edge.path.map(() => ({ x: 0, y: 0 }))
