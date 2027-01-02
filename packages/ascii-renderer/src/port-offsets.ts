@@ -1100,10 +1100,10 @@ function spreadDuplicateZs(
     // Only strokes drawn alike: ones already moved apart stay as they are.
     const moved = result.get(first)
     const same = JSON.stringify(moved)
-    if (group.length < 2) continue
+    if (group.length < 2 || moved?.points) continue
     if (group.some((e) => JSON.stringify(result.get(e)) !== same)) continue
-    const { start, end } = runsOf(first) ?? {}
-    if (!start || !end || start.axis !== end.axis) continue
+    // A four-point route has a run at each end, both on one axis.
+    const { start, end } = runsOf(first) as Required<EdgeRuns>
     const offsets = group.map(
       (_, i) => STROKE_SPACING * i - (STROKE_SPACING * (group.length - 1)) / 2,
     )
@@ -1129,16 +1129,11 @@ function spreadDuplicateZs(
     const reach = Math.max(...offsets)
     const toward = sign(pts[1]![along] - pts[0]![along])
     const source = Math.abs(pts[1]![along] - pts[0]![along])
-    if (turn === 0 || source < 2 * reach + 2) continue
+    if (source < 2 * reach + 2) continue
     group.forEach((edge, i) => {
       const o = offsets[i]!
       const points = edge.path.map(() => ({ x: 0, y: 0 }))
-      for (const [k, p] of points.entries()) {
-        const by = moved?.points?.[k]
-        p.x = by?.x ?? 0
-        p.y = by?.y ?? 0
-        p[cross] += o
-      }
+      for (const p of points) p[cross] = o
       for (const k of [1, 2]) points[k]![along] -= o * turn + reach * toward
       result.set(edge, { start: 0, end: 0, ...moved, points })
     })

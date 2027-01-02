@@ -25,4 +25,23 @@ describe('bare duplicate edges on one Z route', () => {
     expect(a!.endCell).not.toBe(b!.endCell)
     expect(hiddenEdges(edges)).toBe(0)
   })
+
+  it('leaves them on one route where the source leg has no room', () => {
+    const { edges } = readGrid(
+      `flowchart LR
+  n0(["9jvB6"])
+  n1("i33j5c")
+  n2["1T74lC"]
+  n3["A4X"]
+  n4("JgC0w8")
+  n2 -->|gC6y2Ui6| n4
+  n1 -.-> n3
+  n1 -->|hs| n4
+  n4 ---|LdNMs| n3
+  n1 -.->|kW2nn| n3`,
+      true,
+    )
+    const [a, b] = edges.filter((e) => e.from === 'n1' && e.to === 'n3')
+    expect(a!.pts).toEqual(b!.pts)
+  })
 })
