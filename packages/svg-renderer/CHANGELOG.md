@@ -1,5 +1,32 @@
 # @zombie-mermaid/svg-renderer
 
+## 5.19.0
+
+### Patch Changes
+
+- [#3430](https://github.com/dfadler/zombie-mermaid/pull/3430) [`e6a5ca1`](https://github.com/dfadler/zombie-mermaid/commit/e6a5ca163c8cc6c669efdd171d920bdc94afaed0) Thanks [@dfadler](https://github.com/dfadler)! - Output change, SVG: an `architecture-beta` group widens to hold a long member label at the default font size too, as mermaid@12.3.0 does ([#3422](https://github.com/dfadler/zombie-mermaid/issues/3422)). Groups whose labels fit their tiles, and ASCII output, are unchanged.
+
+- [#3430](https://github.com/dfadler/zombie-mermaid/pull/3430) [`6c7d701`](https://github.com/dfadler/zombie-mermaid/commit/6c7d701bbbc813a0cd05a69a690ba3922b7e081c) Thanks [@dfadler](https://github.com/dfadler)! - Output change, SVG: in an `architecture-beta` diagram with a non-default `architecture.fontSize`, a group widens to hold each member's label at that size, as mermaid@12.3.0 does ([#3222](https://github.com/dfadler/zombie-mermaid/issues/3222)). ASCII output is unchanged.
+
+- [#3288](https://github.com/dfadler/zombie-mermaid/pull/3288) [`9300399`](https://github.com/dfadler/zombie-mermaid/commit/93003990f6993c3222fc72fd003ff49a671afdfc) Thanks [@dfadler](https://github.com/dfadler)! - The ASCII layout provider breaks the cycle of a reciprocal pair the way mermaid@12.3.0 does: the first-declared edge is the forward one, so its target is no longer mirrored ([#3286](https://github.com/dfadler/zombie-mermaid/issues/3286)). With ELK hints, an edge that lands on its own cell of the target no longer shares its source's fan-out trunk, so two edges into a narrow node keep an arrowhead each ([#3288](https://github.com/dfadler/zombie-mermaid/issues/3288)).
+
+- [#3432](https://github.com/dfadler/zombie-mermaid/pull/3432) [`9363a1c`](https://github.com/dfadler/zombie-mermaid/commit/9363a1ca2c1f6f8c103422d1b1b0e2058792aeb3) Thanks [@dfadler](https://github.com/dfadler)! - Output change, SVG: in the default font, CJK labels are measured per script (Han 1.02em, kana 1em, Hangul 0.865em) instead of a flat 1.08em, so their boxes match mermaid@12.3.0's on macOS ([#3251](https://github.com/dfadler/zombie-mermaid/issues/3251)). On a system whose Hangul font is wider, Korean labels sit closer to their box. A pie legend with CJK or other non-ASCII labels is no longer measured too narrow. ASCII output is unchanged.
+
+- [#3271](https://github.com/dfadler/zombie-mermaid/pull/3271) [`672cb0e`](https://github.com/dfadler/zombie-mermaid/commit/672cb0e7f9b8bf1c5b2850dc326c53097b8c4bfd) Thanks [@dfadler](https://github.com/dfadler)! - Fix, SVG and ASCII: a flowchart with a subgraph is laid out with mermaid@12.3.0's `elk.spacing.portsSurrounding`, so edge ends sit as close together on a node as in mermaid (nine edges into one node spread over 22px, not 39px). The distance from a cluster to the target of several labelled exits in TD and BT is now exact for `Five`, `Six` and `Nine Cluster Exit Siblings`, and the ASCII layout hints use mermaid's edge-label boxes for LR and RL graphs with a cluster fan.
+
+- [#3421](https://github.com/dfadler/zombie-mermaid/pull/3421) [`0e059e7`](https://github.com/dfadler/zombie-mermaid/commit/0e059e7cfb87a2bc4f629f23c96932fc1a8019f4) Thanks [@dfadler](https://github.com/dfadler)! - Output change: `resolveColors` (CLI `--resolve-colors` and `--png`) no longer reads custom properties from `@media` blocks, so edges, node outlines and arrowheads get their theme colors instead of the forced-colors keyword `CanvasText`, which rasterizers cannot paint ([#3309](https://github.com/dfadler/zombie-mermaid/issues/3309)). The `@media` blocks stay in the SVG.
+
+- [#3253](https://github.com/dfadler/zombie-mermaid/pull/3253) [`fab448e`](https://github.com/dfadler/zombie-mermaid/commit/fab448ee5a6a6174cf36f6f375dd7a9d647a1960) Thanks [@dfadler](https://github.com/dfadler)! - Output change, SVG: a flowchart with a subgraph now lays its edge labels out in the boxes mermaid@12.3.0 uses (the text's width by a 24px line, laid out as 16px text, whatever size is drawn) and spaces parallel edges 20px apart as mermaid does, instead of 70px. In `Five Cluster Exit Siblings` (LR) the target now sits level with Start and the exits straddle its ports, as in mermaid; before, it sat 43px above them. `Nine Cluster Exit Siblings` (TD) puts the target 336px below the cluster, as mermaid does. Flowcharts without a subgraph are unchanged.
+
+- [#3285](https://github.com/dfadler/zombie-mermaid/pull/3285) [`802056e`](https://github.com/dfadler/zombie-mermaid/commit/802056ec8581694a2cd8855bd423fd3941dc0265) Thanks [@dfadler](https://github.com/dfadler)! - Fix, SVG: a flowchart without a subgraph is now laid out the way mermaid@12.3.0 lays it out: label boxes at 16px, its ports-surrounding margin and parallel-edge spacing, so `Dense Duplicate Edges` bends its `b --> c` pair at 0.40 and 0.20 as mermaid does (it was 0.50), and a node thinner than 24px (a small circle) sits on the edge that reaches it. Parallelograms and trapezoids are 39px tall (the alt trapezoid 54px), as in mermaid.
+
+- [#3240](https://github.com/dfadler/zombie-mermaid/pull/3240) [`d869d77`](https://github.com/dfadler/zombie-mermaid/commit/d869d77765c5e63f52d565f0073b283c9df8609a) Thanks [@dfadler](https://github.com/dfadler)! - Internal layout option `layoutEdgeLabelFontSize` boxes flowchart edge labels at a font size other than the drawn one (mermaid@12.3.0 boxes them at 16px). Off by default, so no SVG or ASCII output changes.
+
+- [#3330](https://github.com/dfadler/zombie-mermaid/pull/3330) [`6295971`](https://github.com/dfadler/zombie-mermaid/commit/62959715b3131478ea53ee11e88ee08b46dc3ede) Thanks [@dfadler](https://github.com/dfadler)! - Output change, SVG: flowcharts and state diagrams straighten the small jog ELK leaves at an edge's end, as mermaid@12.3.0 does. Labelled edges that leave a subgraph for one node now run straight out of their ports and share its bend rows. ASCII output is unchanged.
+- Updated dependencies [[`9363a1c`](https://github.com/dfadler/zombie-mermaid/commit/9363a1ca2c1f6f8c103422d1b1b0e2058792aeb3)]:
+  - @zombie-mermaid/core@5.19.0
+  - @zombie-mermaid/mermaid-parser@5.19.0
+
 ## 5.18.0
 
 ### Minor Changes

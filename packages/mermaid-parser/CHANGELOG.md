@@ -1,5 +1,12 @@
 # @zombie-mermaid/mermaid-parser
 
+## 5.19.0
+
+### Patch Changes
+
+- Updated dependencies [[`9363a1c`](https://github.com/dfadler/zombie-mermaid/commit/9363a1ca2c1f6f8c103422d1b1b0e2058792aeb3)]:
+  - @zombie-mermaid/core@5.19.0
+
 ## 5.18.0
 
 ### Minor Changes

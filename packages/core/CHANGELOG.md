@@ -1,5 +1,11 @@
 # @zombie-mermaid/core
 
+## 5.19.0
+
+### Patch Changes
+
+- [#3432](https://github.com/dfadler/zombie-mermaid/pull/3432) [`9363a1c`](https://github.com/dfadler/zombie-mermaid/commit/9363a1ca2c1f6f8c103422d1b1b0e2058792aeb3) Thanks [@dfadler](https://github.com/dfadler)! - Output change, SVG: in the default font, CJK labels are measured per script (Han 1.02em, kana 1em, Hangul 0.865em) instead of a flat 1.08em, so their boxes match mermaid@12.3.0's on macOS ([#3251](https://github.com/dfadler/zombie-mermaid/issues/3251)). On a system whose Hangul font is wider, Korean labels sit closer to their box. A pie legend with CJK or other non-ASCII labels is no longer measured too narrow. ASCII output is unchanged.
+
 ## 5.18.0
 
 ### Minor Changes
