@@ -752,6 +752,34 @@ export function increaseGridSizeForPath(
  * over a hard failure" the render-wide `PathBudget` already applies to A*
  * itself.
  */
+/**
+ * Without layout hints, duplicates of a diagonal LR pair can take one route,
+ * which `spreadDuplicateZs` (port-offsets.ts) parts: give the two side faces a
+ * row for each stroke and one either side, for a port already pushed off
+ * centre.
+ */
+function growDuplicateRouteFaces(graph: AsciiGraph): void {
+  if (graph.edgeHints || graph.config.graphDirection !== 'LR') return
+  const routes = new Map<string, { edge: AsciiEdge; count: number }>()
+  for (const edge of graph.edges) {
+    if (edge.from === edge.to || edge.path.length !== 4) continue
+    if (edge.bundle || edge.clusterSource || edge.clusterTarget) continue
+    // A decision's vertex takes no strokes side by side, however tall it is.
+    if (edge.from.shape === 'diamond' || edge.to.shape === 'diamond') continue
+    const key = `${edge.from.index}>${edge.to.index}:${edge.path.map(gridKey).join(' ')}`
+    const route = routes.get(key)
+    if (route) route.count++
+    else routes.set(key, { edge, count: 1 })
+  }
+  for (const { edge, count } of routes.values()) {
+    if (count < 2) continue
+    for (const node of [edge.from, edge.to]) {
+      const at = requireGridCoord(node).y + 1
+      graph.rowHeight.set(at, Math.max(graph.rowHeight.get(at)!, 2 * count + 3))
+    }
+  }
+}
+
 const MAX_STYLE_CONFLICT_REROUTES = 8
 
 /**
@@ -3736,6 +3764,7 @@ export function createMapping(graph: AsciiGraph): void {
     claimPathOwners(nodeOnlyGrid, cellOwners, edge.path, edge)
   }
 
+  growDuplicateRouteFaces(graph)
   noteRejectedFaceLanes(graph)
   graph.wantsTopMargin = graph.edges.some((e) => e.loopTopWanted)
   graph.wantsLeftMargin = graph.edges.some((e) => e.loopLeftWanted)
