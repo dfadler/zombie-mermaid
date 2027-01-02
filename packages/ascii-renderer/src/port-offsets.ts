@@ -1072,7 +1072,77 @@ function computePortShifts(graph: AsciiGraph): Map<AsciiEdge, PortShift> {
     spreadCellZs(graph, diamond, result)
     shortenDenseRisers(graph, result)
   }
+  spreadDuplicateZs(graph, result)
   return result
+}
+
+/**
+ * Duplicate edges left on one Z route (no lane offset is clear for a diagonal
+ * pair without layout hints) hide each other. mermaid@12.3.0 draws them side by
+ * side between the same two faces: give each a stroke of its own, a stroke
+ * spacing apart at both ends, the bends nested so that they do not cross.
+ */
+function spreadDuplicateZs(
+  graph: AsciiGraph,
+  result: Map<AsciiEdge, PortShift>,
+): void {
+  const groups = new Map<string, AsciiEdge[]>()
+  for (const e of graph.edges) {
+    if (e.from === e.to || e.path.length !== 4 || e.bundle) continue
+    if (e.clusterSource || e.clusterTarget) continue
+    const key = `${e.from.index}>${e.to.index}:${e.path.map((c) => `${c.x},${c.y}`).join(' ')}`
+    const group = groups.get(key)
+    if (group) group.push(e)
+    else groups.set(key, [e])
+  }
+  for (const group of groups.values()) {
+    const [first] = group as [AsciiEdge]
+    // Only strokes drawn alike: ones already moved apart stay as they are.
+    const moved = result.get(first)
+    const same = JSON.stringify(moved)
+    if (group.length < 2) continue
+    if (group.some((e) => JSON.stringify(result.get(e)) !== same)) continue
+    const { start, end } = runsOf(first) ?? {}
+    if (!start || !end || start.axis !== end.axis) continue
+    const offsets = group.map(
+      (_, i) => STROKE_SPACING * i - (STROKE_SPACING * (group.length - 1)) / 2,
+    )
+    const fits = [
+      [start, moved?.start ?? 0] as const,
+      [end, moved?.end ?? 0] as const,
+    ].every(([run, by]) => {
+      const geo = portGeometry(graph, run)
+      return (
+        geo && offsets.every((o) => attachesAt(run, geo.centre + by + o, geo))
+      )
+    })
+    if (!fits) continue
+    // `along` runs with the two end legs, `cross` with the bend between them.
+    const [along, cross] =
+      start.axis === 'v' ? (['y', 'x'] as const) : (['x', 'y'] as const)
+    const pts = first.path.map((c) => gridToDrawingCoord(graph, c))
+    const turn =
+      sign(pts[2]![cross] - pts[1]![cross]) *
+      sign(pts[1]![along] - pts[0]![along])
+    // Every bend moves toward the source, so that the leg into the target keeps
+    // a row below the corner for a label. The source leg keeps a cell of stroke.
+    const reach = Math.max(...offsets)
+    const toward = sign(pts[1]![along] - pts[0]![along])
+    const source = Math.abs(pts[1]![along] - pts[0]![along])
+    if (turn === 0 || source < 2 * reach + 2) continue
+    group.forEach((edge, i) => {
+      const o = offsets[i]!
+      const points = edge.path.map(() => ({ x: 0, y: 0 }))
+      for (const [k, p] of points.entries()) {
+        const by = moved?.points?.[k]
+        p.x = by?.x ?? 0
+        p.y = by?.y ?? 0
+        p[cross] += o
+      }
+      for (const k of [1, 2]) points[k]![along] -= o * turn + reach * toward
+      result.set(edge, { start: 0, end: 0, ...moved, points })
+    })
+  }
 }
 
 /**
