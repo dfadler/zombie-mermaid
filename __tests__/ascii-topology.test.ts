@@ -348,6 +348,12 @@ describe('readGrid and measureSample', () => {
     }
   })
 
+  it('reads a vertical reciprocal pair where its strokes are drawn', () => {
+    const { edges } = readGrid('graph TD\n  A --> B\n  B --> A', true)
+    expect(edges[0]!.pts![0]!.x).not.toBe(edges[1]!.pts![0]!.x)
+    expect(hiddenEdges(edges)).toBe(0)
+  })
+
   it('sums counts', () => {
     const a = measureSample('graph TD\n  A --> B')
     expect(addCounts(a, emptyCounts())).toEqual(a)
