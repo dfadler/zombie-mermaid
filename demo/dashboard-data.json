@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-14T14:02:29.280Z",
+  "generatedAt": "2026-12-21T14:01:41.244Z",
   "fork": {
     "owner": "dfadler",
     "name": "zombie-mermaid",
     "url": "https://github.com/dfadler/zombie-mermaid",
-    "lastPushedAt": "2026-12-14T13:14:34Z",
-    "openIssues": 129,
-    "openPRs": 11,
-    "mergedPRs": 1748,
+    "lastPushedAt": "2026-12-21T06:57:11Z",
+    "openIssues": 137,
+    "openPRs": 17,
+    "mergedPRs": 1754,
     "releaseCount": 30,
     "latestRelease": {
       "tag": "zombie-mermaid@5.18.0",
@@ -20,7 +20,7 @@
     "url": "https://github.com/lukilabs/beautiful-mermaid",
     "lastPushedAt": "2026-05-06T10:53:19Z",
     "openIssues": 55,
-    "openPRs": 45,
+    "openPRs": 44,
     "mergedPRs": 13,
     "releaseCount": 6,
     "latestRelease": {
@@ -248,7 +248,7 @@
   },
   "responseTime": {
     "sampleSize": 20,
-    "medianHours": 9.4,
+    "medianHours": 11.6,
     "note": "Median time from issue open to first comment, over the most recently commented issues. zombie-mermaid is a low-traffic, solo-maintained fork — treat this as directional, not an SLA."
   }
 }
