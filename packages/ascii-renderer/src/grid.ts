@@ -775,10 +775,7 @@ function growDuplicateRouteFaces(graph: AsciiGraph): void {
     if (count < 2) continue
     for (const node of [edge.from, edge.to]) {
       const at = requireGridCoord(node).y + 1
-      graph.rowHeight.set(
-        at,
-        Math.max(graph.rowHeight.get(at)!, 2 * count + 3),
-      )
+      graph.rowHeight.set(at, Math.max(graph.rowHeight.get(at)!, 2 * count + 3))
     }
   }
 }
